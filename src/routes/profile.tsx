@@ -729,8 +729,6 @@ function SettingsTab() {
 
   return (
     <div className="space-y-6">
-      <PlatformStore />
-
       {/* 18+ access leads: it gates what the rest of the app can show. */}
       <Section title="Parental controls" subtitle="18+ section">
         <GroupCard>
@@ -938,6 +936,14 @@ function SettingsTab() {
 
       <Section title="Account">
         <GroupCard>
+          <RowLink
+            to="/platforms"
+            icon={<ShoppingCart className="size-4" />}
+            tone="primary"
+            label="Platforms"
+            description="Browse subscription services"
+          />
+          <GroupSeparator />
           <RowLink
             to="/account"
             icon={<UserIcon className="size-4" />}

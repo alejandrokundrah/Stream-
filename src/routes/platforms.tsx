@@ -1,0 +1,248 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ArrowLeft, Check, CreditCard, ShoppingCart, Trash2 } from "lucide-react";
+import { MobileHeader } from "../components/MobileHeader";
+import { triggerHaptic } from "../lib/haptics";
+
+export const Route = createFileRoute("/platforms")({
+  component: PlatformsPage,
+  head: () => ({
+    meta: [
+      { title: "Platforms | STREAM+" },
+      { name: "description", content: "Browse streaming and music subscription platforms." },
+    ],
+  }),
+});
+
+type Platform = {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  logo: string;
+  logoAlt: string;
+};
+
+type CartItem = Platform & { months: number };
+
+const platforms: Platform[] = [
+  {
+    id: "netflix",
+    name: "Netflix",
+    description: "Movies, series, and originals",
+    price: 15.99,
+    logo: "https://cdn.simpleicons.org/netflix/E50914",
+    logoAlt: "Netflix logo",
+  },
+  {
+    id: "prime-video",
+    name: "Amazon Prime Video",
+    description: "Prime Video entertainment",
+    price: 8.99,
+    logo: "https://cdn.simpleicons.org/primevideo/00A8E1",
+    logoAlt: "Prime Video logo",
+  },
+  {
+    id: "spotify",
+    name: "Spotify",
+    description: "Music and podcasts",
+    price: 11.99,
+    logo: "https://cdn.simpleicons.org/spotify/1DB954",
+    logoAlt: "Spotify logo",
+  },
+  {
+    id: "disney-plus",
+    name: "Disney+",
+    description: "Disney, Pixar, Marvel, and more",
+    price: 13.99,
+    logo: "https://cdn.simpleicons.org/disneyplus/113CCF",
+    logoAlt: "Disney Plus logo",
+  },
+  {
+    id: "apple-music",
+    name: "Apple Music",
+    description: "Over 100 million songs",
+    price: 10.99,
+    logo: "https://cdn.simpleicons.org/applemusic/FA233B",
+    logoAlt: "Apple Music logo",
+  },
+  {
+    id: "apple-tv",
+    name: "Apple TV+",
+    description: "Award-winning Apple Originals",
+    price: 9.99,
+    logo: "https://cdn.simpleicons.org/appletv/FFFFFF",
+    logoAlt: "Apple TV logo",
+  },
+];
+
+const subscriptionLengths = [1, 3, 6, 12];
+
+function PlatformsPage() {
+  const [selectedId, setSelectedId] = useState(platforms[0].id);
+  const [months, setMonths] = useState(1);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [checkoutNotice, setCheckoutNotice] = useState(false);
+  const selected = platforms.find((platform) => platform.id === selectedId) ?? platforms[0];
+  const total = cart.reduce((sum, item) => sum + item.price * item.months, 0);
+
+  function addToCart() {
+    triggerHaptic("medium");
+    setCheckoutNotice(false);
+    setCart((current) => {
+      const existing = current.find((item) => item.id === selected.id);
+      if (existing) {
+        return current.map((item) =>
+          item.id === selected.id ? { ...item, months: item.months + months } : item,
+        );
+      }
+      return [...current, { ...selected, months }];
+    });
+  }
+
+  return (
+    <div className="min-h-screen bg-[#090a0f] pb-28 text-foreground">
+      <MobileHeader />
+      <main className="mx-auto max-w-6xl px-4 pb-8 pt-5 sm:px-6 lg:px-8">
+        <Link
+          to="/profile"
+          className="mb-5 inline-flex items-center gap-2 text-xs font-bold text-muted-foreground transition hover:text-white"
+        >
+          <ArrowLeft className="size-4" /> Back to profile
+        </Link>
+
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow text-primary/90">STREAM+ PLATFORMS</p>
+            <h1 className="font-display mt-1 text-3xl font-black tracking-tight text-white sm:text-4xl">
+              Choose your service
+            </h1>
+            <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+              Pick a streaming or music platform, choose the subscription length, and add it to your cart.
+            </p>
+          </div>
+          <div className="hidden shrink-0 rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3 sm:block">
+            <ShoppingCart className="size-5 text-primary" />
+          </div>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:items-start">
+          <section>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {platforms.map((platform) => {
+                const active = platform.id === selectedId;
+                return (
+                  <button
+                    key={platform.id}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic("selection");
+                      setSelectedId(platform.id);
+                      setCheckoutNotice(false);
+                    }}
+                    className={`relative rounded-2xl border p-4 text-left transition active:scale-[0.98] ${
+                      active
+                        ? "border-primary bg-primary/[0.1] ring-1 ring-primary/50"
+                        : "border-white/[0.08] bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.06]"
+                    }`}
+                  >
+                    {active && <Check className="absolute right-3 top-3 size-4 text-primary" />}
+                    <span className="flex size-12 items-center justify-center rounded-2xl bg-black/30 p-2.5">
+                      <img src={platform.logo} alt={platform.logoAlt} className="max-h-full max-w-full object-contain" />
+                    </span>
+                    <p className="mt-4 text-sm font-bold text-white">{platform.name}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{platform.description}</p>
+                    <p className="mt-4 text-sm font-black text-white">
+                      ${platform.price.toFixed(2)} <span className="text-[10px] font-medium text-muted-foreground">/ month</span>
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <aside className="rounded-3xl border border-white/[0.08] bg-white/[0.04] p-4 shadow-2xl shadow-black/20 lg:sticky lg:top-24">
+            <h2 className="font-display text-lg font-extrabold text-white">Build your order</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{selected.name}</p>
+
+            <p className="mb-2 mt-5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              Subscription length
+            </p>
+            <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/[0.08] bg-black/15 p-1">
+              {subscriptionLengths.map((length) => (
+                <button
+                  key={length}
+                  type="button"
+                  onClick={() => setMonths(length)}
+                  className={`rounded-xl px-2 py-2.5 text-xs font-bold transition ${
+                    months === length ? "bg-white text-black" : "text-white/60 hover:bg-white/[0.06] hover:text-white"
+                  }`}
+                >
+                  {length} {length === 1 ? "month" : "months"}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-4">
+              <span className="text-xs text-muted-foreground">Current selection</span>
+              <span className="text-base font-black text-white">${(selected.price * months).toFixed(2)}</span>
+            </div>
+            <button
+              type="button"
+              onClick={addToCart}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-xs font-black text-white shadow-lg shadow-primary/20 transition hover:bg-primary/90 active:scale-[0.98]"
+            >
+              <ShoppingCart className="size-4" /> Add to cart
+            </button>
+
+            {cart.length > 0 && (
+              <div className="mt-5 border-t border-white/[0.08] pt-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                    Cart ({cart.length})
+                  </p>
+                  <p className="text-sm font-black text-white">${total.toFixed(2)}</p>
+                </div>
+                <div className="mt-3 space-y-2">
+                  {cart.map((item) => (
+                    <div key={item.id} className="flex items-center gap-2 rounded-xl bg-white/[0.04] p-2.5">
+                      <img src={item.logo} alt="" className="size-6 rounded-md bg-black/30 p-1 object-contain" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-white">{item.name}</p>
+                        <p className="text-[10px] text-muted-foreground">{item.months} months</p>
+                      </div>
+                      <p className="text-xs font-bold text-white">${(item.price * item.months).toFixed(2)}</p>
+                      <button
+                        type="button"
+                        onClick={() => setCart((current) => current.filter((entry) => entry.id !== item.id))}
+                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-white/[0.08] hover:text-white"
+                        aria-label={`Remove ${item.name} from cart`}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("medium");
+                    setCheckoutNotice(true);
+                  }}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 py-3 text-xs font-black text-white hover:bg-primary/20"
+                >
+                  <CreditCard className="size-4" /> Continue to checkout
+                </button>
+                {checkoutNotice && (
+                  <p className="mt-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.07] px-3 py-2 text-center text-[10px] leading-relaxed text-amber-200">
+                    Stripe checkout will be connected here in a future update.
+                  </p>
+                )}
+              </div>
+            )}
+          </aside>
+        </div>
+      </main>
+    </div>
+  );
+}
