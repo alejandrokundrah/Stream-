@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Search, Bell } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
 import { useAdultPinGate, useSettings } from "../lib/library";
+import { useProfiles } from "../lib/profiles";
 
 type MobileHeaderProps = {
   onOpenSearch?: () => void;
@@ -15,6 +16,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   const pathname = location.pathname;
   const settings = useSettings();
   const gate = useAdultPinGate();
+  const { activeProfile } = useProfiles();
   const showNotifBadge =
     settings.notifications?.newReleases || settings.notifications?.watchlistUpdates;
 
@@ -27,13 +29,13 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   // 18+ stays out of the rail until it is switched on in Profile. Enabling it
   // there forces an access PIN first, so requiring both also covers the case
   // where the setting is on but the PIN was later removed.
-  const matureEnabled = mounted && settings.app.matureContent && gate.hasPin;
+  const matureEnabled = mounted && !activeProfile.isKids && settings.app.matureContent && gate.hasPin;
 
   const categories = [
     { label: "Home", href: "/" },
     { label: "Movies", href: "/movies" },
     { label: "Series", href: "/series" },
-    { label: "Sports", href: "/sports" },
+    ...(!activeProfile.isKids ? [{ label: "Sports", href: "/sports" }] : []),
     { label: "Kids", href: "/kids" },
     ...(matureEnabled ? [{ label: "18+", href: "/mature" }] : []),
   ];

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -37,6 +37,7 @@ import {
 } from "../lib/eporner";
 import { triggerHaptic } from "../lib/haptics";
 import { useAdultPinGate } from "../lib/library";
+import { useProfiles } from "../lib/profiles";
 
 export const Route = createFileRoute("/mature")({
   // No loader: nothing from the 18+ catalog is fetched or rendered server-side,
@@ -67,6 +68,13 @@ const PERIOD_LABELS: Record<MaturePeriod, string> = {
 };
 
 function MaturePage() {
+  const navigate = useNavigate();
+  const { activeProfile } = useProfiles();
+  useEffect(() => {
+    if (activeProfile.isKids) void navigate({ to: "/" });
+  }, [activeProfile.isKids, navigate]);
+
+  if (activeProfile.isKids) return null;
   const gate = useAdultPinGate();
 
   // The PIN lives in localStorage, which is unavailable during SSR and on the

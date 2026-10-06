@@ -1,11 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { ArrowUpRight, CalendarDays, Play, Radio, Trophy, Tv } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "../components/MobileHeader";
 import { SportsPlayerModal, type SportsStream } from "../components/SportsPlayerModal";
+import { useProfiles } from "../lib/profiles";
 
 export const Route = createFileRoute("/sports")({
   head: () => ({
@@ -200,6 +201,13 @@ function ResourceCard({ resource }: { resource: Resource }) {
 }
 
 function SportsPage() {
+  const navigate = useNavigate();
+  const { activeProfile } = useProfiles();
+  useEffect(() => {
+    if (activeProfile.isKids) void navigate({ to: "/" });
+  }, [activeProfile.isKids, navigate]);
+
+  if (activeProfile.isKids) return null;
   const [activeSport, setActiveSport] = useState("live");
   const [selectedMatch, setSelectedMatch] = useState<SportsMatch | null>(null);
   const {
