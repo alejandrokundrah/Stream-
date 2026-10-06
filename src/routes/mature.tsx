@@ -82,10 +82,6 @@ function MaturePage() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  useEffect(() => {
-    if (mounted && !gate.hasPin) void navigate({ to: "/" });
-  }, [gate.hasPin, mounted, navigate]);
-
   const [sheetMode, setSheetMode] = useState<PinGateMode | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
 
@@ -181,7 +177,7 @@ function MaturePage() {
     setRevealed({});
   }
 
-  if (activeProfile?.isKids || (mounted && !gate.hasPin)) return null;
+  if (activeProfile?.isKids) return null;
 
   return (
     <div className="min-h-screen bg-[#090a0f] pb-24 text-foreground">
