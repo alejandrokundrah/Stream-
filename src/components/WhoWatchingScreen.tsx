@@ -2,6 +2,13 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { avatarOptions, MAX_PROFILES, useProfiles } from "../lib/profiles";
+import { getProfileSettings } from "../lib/settings";
+import {
+  getAdultPinLockRemaining,
+  hasAdultPinSync,
+  setAdultPin,
+  verifyAdultPin,
+} from "../lib/library";
 
 const avatarColors: Record<string, string> = {
   "avatar-blue": "from-sky-400 to-blue-700",
@@ -48,6 +55,9 @@ export function WhoWatchingScreen() {
   const [avatar, setAvatar] = useState(avatarOptions[0] ?? "avatar-blue");
   const [isKids, setIsKids] = useState(false);
   const [error, setError] = useState("");
+  const [manageProfiles, setManageProfiles] = useState(false);
+  const [pendingProfileId, setPendingProfileId] = useState<string | null>(null);
+  const [pin, setPin] = useState("");
 
   const submit = async () => {
     const saved = editingId
@@ -69,7 +79,33 @@ export function WhoWatchingScreen() {
   };
 
   const choose = async (id: string) => {
-    await profiles.setActiveProfile(id);
+    const targetSettings = await getProfileSettings(id);
+    if (
+      (profiles.activeProfile?.isKids && targetSettings.requirePinToSwitch) ||
+      targetSettings.profileLocked
+    ) {
+      setPendingProfileId(id);
+      setPin("");
+      setError("");
+      return;
+    }
+    const switched = await profiles.setActiveProfile(id);
+    if (!switched) {
+      setError("That PIN was incorrect or this profile is temporarily locked.");
+      return;
+    }
+    void navigate({ to: "/" });
+  };
+
+  const submitPin = async () => {
+    if (!/^\d{4}$/.test(pin)) return setError("Enter exactly 4 digits.");
+    if (getAdultPinLockRemaining() > 0)
+      return setError("Too many attempts. Try again in 30 seconds.");
+    const valid = hasAdultPinSync() ? await verifyAdultPin(pin) : (await setAdultPin(pin)).ok;
+    if (!valid) return setError("That PIN was incorrect.");
+    const switched = await profiles.setActiveProfile(pendingProfileId!, { skipPin: true });
+    if (!switched) return setError("The profile could not be opened. Please try again.");
+    setPendingProfileId(null);
     void navigate({ to: "/" });
   };
 
@@ -103,19 +139,35 @@ export function WhoWatchingScreen() {
         <p className="mt-2 text-center text-sm text-muted-foreground">
           Choose a profile to keep everyone&apos;s library separate.
         </p>
+        {profiles.profiles.length > 0 && (
+          <div className="mt-5 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setManageProfiles((value) => !value)}
+              className="min-h-11 rounded-xl border border-white/10 px-4 text-xs font-bold text-white hover:bg-white/[0.06]"
+            >
+              {manageProfiles ? "Done" : "Manage profiles"}
+            </button>
+          </div>
+        )}
 
         {profiles.profiles.length > 0 && (
           <div className="mt-9 grid grid-cols-2 justify-items-center gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-5">
             {profiles.profiles.map((profile) => (
               <div key={profile.id} className="group relative flex flex-col items-center gap-2">
-                <AvatarTile avatar={profile.image} onClick={() => void choose(profile.id)} />
+                <AvatarTile
+                  avatar={profile.image}
+                  onClick={() => (manageProfiles ? beginEdit(profile.id) : void choose(profile.id))}
+                />
                 <span className="max-w-24 truncate text-sm font-semibold">{profile.name}</span>
                 {profile.isKids && (
                   <span className="-mt-1 text-[10px] font-bold uppercase tracking-wider text-pink-300">
                     Kids
                   </span>
                 )}
-                <div className="absolute -top-2 -right-3 hidden gap-1 group-hover:flex">
+                <div
+                  className={`${manageProfiles ? "flex" : "hidden group-hover:flex"} absolute -top-2 -right-3 gap-1`}
+                >
                   <button
                     type="button"
                     onClick={() => beginEdit(profile.id)}
@@ -151,8 +203,13 @@ export function WhoWatchingScreen() {
             )}
           </div>
         )}
+        {error && !showForm && (
+          <p role="alert" className="mt-5 text-center text-xs text-red-300">
+            {error}
+          </p>
+        )}
 
-        {showForm && profiles.canAddProfile && (
+        {showForm && (profiles.canAddProfile || editingId !== null) && (
           <div className="mx-auto mt-10 max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-5">
             <h2 className="font-display text-lg font-bold">
               {editingId ? "Edit profile" : "Create a profile"}
@@ -216,6 +273,60 @@ export function WhoWatchingScreen() {
             <p className="mt-3 text-center text-[10px] text-muted-foreground">
               {profiles.profiles.length}/{MAX_PROFILES} profiles used
             </p>
+          </div>
+        )}
+        {pendingProfileId && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center">
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#12151d] p-5 shadow-2xl"
+            >
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
+                Parental controls
+              </p>
+              <h2 className="font-display mt-2 text-xl font-extrabold text-white">
+                Enter PIN to switch profile
+              </h2>
+              <p className="mt-2 text-xs text-muted-foreground">
+                This profile is protected. Your PIN is stored only as a hash on this device.
+              </p>
+              <input
+                autoFocus
+                inputMode="numeric"
+                type="password"
+                maxLength={4}
+                value={pin}
+                onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
+                className="mt-5 h-14 w-full rounded-2xl border border-white/10 bg-black/20 text-center text-2xl tracking-[0.5em] text-white outline-none focus:border-primary"
+                placeholder="••••"
+              />
+              {error && (
+                <p role="alert" className="mt-3 text-xs text-red-300">
+                  {error}
+                </p>
+              )}
+              <div className="mt-5 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingProfileId(null);
+                    setPin("");
+                    setError("");
+                  }}
+                  className="min-h-12 flex-1 rounded-xl border border-white/10 text-sm font-bold text-muted-foreground"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void submitPin()}
+                  className="min-h-12 flex-1 rounded-xl bg-primary text-sm font-bold text-white"
+                >
+                  Continue
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </section>

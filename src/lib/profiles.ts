@@ -106,12 +106,16 @@ export function useProfiles() {
   );
   const standardProfileCount = state.profiles.filter((profile) => !profile.isKids).length;
 
-  const setActiveProfile = async (id: string) => {
+  const setActiveProfile = async (id: string, options?: { skipPin?: boolean }) => {
     const profile = state.profiles.find((item) => item.id === id);
-    if (!profile) return;
+    if (!profile) return false;
     const current = activeProfile;
+    if (current?.id === id) return true;
     const targetSettings = await getProfileSettings(profile.id);
-    if (targetSettings.profileLocked || (current?.isKids && targetSettings.requirePinToSwitch)) {
+    if (
+      !options?.skipPin &&
+      (targetSettings.profileLocked || (current?.isKids && targetSettings.requirePinToSwitch))
+    ) {
       const pin = window.prompt(
         hasAdultPinSync()
           ? "Enter the parental PIN to leave Kids mode"
