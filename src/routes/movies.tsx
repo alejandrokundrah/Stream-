@@ -44,12 +44,23 @@ const genres: Record<number, string> = {
   10749: "Romance",
 };
 
+const genreOptions = Object.entries(genres).map(([id, name]) => ({
+  id: Number(id),
+  name,
+}));
+
 async function fetchMovies(
   page: number,
+  genreId?: number,
 ): Promise<{ movies: Movie[]; page: number; totalPages: number }> {
   const data = await tmdbFetch<{ results: TmdbMovie[]; page: number; total_pages: number }>(
     "discover/movie",
-    { page, sort_by: "popularity.desc", include_video: "false" },
+    {
+      page,
+      sort_by: "popularity.desc",
+      include_video: "false",
+      ...(genreId ? { with_genres: genreId } : {}),
+    },
   );
   return {
     page: data.page,
@@ -63,10 +74,7 @@ async function fetchMovies(
         overview: movie.overview,
         year: movie.release_date?.slice(0, 4) || "—",
         rating: movie.vote_average && movie.vote_average > 0 ? movie.vote_average.toFixed(1) : undefined,
-        genres: (movie.genre_ids ?? [])
-          .map((id) => genres[id])
-          .filter(Boolean)
-          .slice(0, 2),
+        genres: (movie.genre_ids ?? []).map((id) => genres[id]).filter(Boolean),
       })),
   };
 }
@@ -79,8 +87,12 @@ function MoviesPage() {
 
   const { data, isLoading, isError, isFetchingNextPage, hasNextPage, fetchNextPage } =
     useInfiniteQuery({
-      queryKey: ["tmdb-movies"],
-      queryFn: ({ pageParam }) => fetchMovies(pageParam),
+      queryKey: ["tmdb-movies", selectedGenre],
+      queryFn: ({ pageParam }) =>
+        fetchMovies(
+          pageParam,
+          genreOptions.find((genre) => genre.name === selectedGenre)?.id,
+        ),
       initialPageParam: 1,
       getNextPageParam: (lastPage) =>
         lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
@@ -88,11 +100,6 @@ function MoviesPage() {
     });
 
   const movies = useMemo(() => data?.pages.flatMap((page) => page.movies) ?? [], [data]);
-
-  const genreOptions = useMemo(
-    () => ["All", ...Array.from(new Set(movies.flatMap((movie) => movie.genres)))],
-    [movies],
-  );
 
   useEffect(() => {
     const sentinel = loadMoreRef.current;
@@ -153,20 +160,20 @@ function MoviesPage() {
 
         {/* Scrollable Genre Chips */}
         <div className="no-scrollbar mb-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
-          {genreOptions.map((genre) => (
+          {[{ id: undefined, name: "All" }, ...genreOptions].map((genre) => (
             <button
-              key={genre}
+              key={genre.name}
               onClick={() => {
                 triggerHaptic("selection");
-                setSelectedGenre(genre);
+                setSelectedGenre(genre.name);
               }}
               className={`shrink-0 rounded-full px-3.5 py-1 text-xs font-bold transition active:scale-95 ${
-                selectedGenre === genre
+                selectedGenre === genre.name
                   ? "bg-primary text-white shadow-md shadow-primary/20"
                   : "bg-white/[0.06] text-white/70 hover:bg-white/10 hover:text-white"
               }`}
             >
-              {genre}
+              {genre.name}
             </button>
           ))}
         </div>
