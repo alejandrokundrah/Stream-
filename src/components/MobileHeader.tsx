@@ -65,9 +65,9 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   const location = useLocation();
   const pathname = location.pathname;
   const settings = useSettings();
-  const profileSettings = useProfileSettings();
+  const { isKids, setKidsMode, activeProfile } = useProfiles();
+  const profileSettings = useProfileSettings(activeProfile?.id);
   const gate = useAdultPinGate();
-  const { isKids, setKidsMode } = useProfiles();
 
   const [mounted, setMounted] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
