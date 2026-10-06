@@ -31,6 +31,7 @@ import {
   Sun,
   Trash2,
   UserRound,
+  Users,
   Volume2,
   Wifi,
   X,
@@ -528,7 +529,7 @@ export function ProfileSettingsHub() {
                 onClick={() => void navigate({ to: "/profiles" })}
                 className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] text-xs font-bold text-white hover:bg-white/[0.08]"
               >
-                <Sparkles className="size-3.5" />
+                <Users className="size-3.5" />
                 Switch profile
               </button>
             </div>
