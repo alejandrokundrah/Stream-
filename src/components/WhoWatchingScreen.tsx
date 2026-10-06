@@ -68,7 +68,9 @@ export function WhoWatchingScreen() {
       setError(
         !name.trim()
           ? "Enter a name"
-          : "That name is already in use, or the profile limit was reached",
+          : profiles.profiles.length === 0 && isKids
+            ? "Create a normal profile first. You can add a Kids profile afterward."
+            : "That name is already in use, or the profile limit was reached",
       );
       return;
     }
@@ -233,8 +235,9 @@ export function WhoWatchingScreen() {
                 type="button"
                 role="switch"
                 aria-checked={isKids}
+                disabled={profiles.profiles.length === 0 && editingId === null}
                 onClick={() => setIsKids((value) => !value)}
-                className={`rounded-full px-3 py-1 text-xs font-bold ${isKids ? "bg-pink-500 text-white" : "bg-white/10 text-muted-foreground"}`}
+                className={`rounded-full px-3 py-1 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40 ${isKids ? "bg-pink-500 text-white" : "bg-white/10 text-muted-foreground"}`}
               >
                 {isKids ? "On" : "Off"}
               </button>

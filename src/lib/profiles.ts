@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { hasAdultPinSync, setAdultPin, verifyAdultPin } from "./library";
 import { getProfileSettings } from "./settings";
 import {
@@ -72,6 +72,7 @@ export function readProfileState(): ProfileState {
 
 export function useProfiles() {
   const [state, setState] = useState<ProfileState>(readProfileState);
+  const startupSelection = useRef(true);
 
   const refresh = async () => {
     try {
@@ -79,10 +80,17 @@ export function useProfiles() {
       const records = await listLocalProfiles();
       const profiles = records.map(toProfile).sort((a, b) => a.createdAt - b.createdAt);
       const storedActiveId = await getLocalActiveProfile();
-      const activeId = profiles.some((profile) => profile.id === storedActiveId)
-        ? storedActiveId
-        : (profiles[0]?.id ?? null);
+      const normalProfile = profiles.find((profile) => !profile.isKids);
+      const activeId = startupSelection.current
+        ? (normalProfile?.id ??
+          profiles.find((profile) => profile.id === storedActiveId)?.id ??
+          profiles[0]?.id ??
+          null)
+        : profiles.some((profile) => profile.id === storedActiveId)
+          ? storedActiveId
+          : (profiles[0]?.id ?? null);
       if (activeId && activeId !== storedActiveId) await setLocalActiveProfile(activeId);
+      startupSelection.current = false;
       setState({ profiles, activeId, loading: false });
     } catch {
       setState((current) => ({ ...current, loading: false }));
@@ -146,6 +154,7 @@ export function useProfiles() {
   const createProfile = async (values: { name: string; image?: string; isKids?: boolean }) => {
     const name = values.name.trim().slice(0, 20);
     if (!name || state.profiles.length >= MAX_PROFILES) return null;
+    if (state.profiles.length === 0 && values.isKids) return null;
     if (
       state.profiles.some(
         (profile) => profile.name.localeCompare(name, undefined, { sensitivity: "accent" }) === 0,
