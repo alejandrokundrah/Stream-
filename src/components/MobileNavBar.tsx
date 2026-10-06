@@ -37,9 +37,9 @@ export function MobileNavBar() {
   return (
     <nav
       aria-label="Bottom Navigation"
-      className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-3xl border border-white/[0.12] bg-[#07090e]/85 p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.8),0_0_20px_rgba(229,9,20,0.06)] backdrop-blur-2xl transition-all md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#090a0f]/95 p-1 backdrop-blur-2xl transition-all md:hidden"
     >
-      <div className="flex items-center justify-around px-1">
+      <div className="mx-auto max-w-screen-xl flex items-center justify-around px-2">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = tab.isActive;
