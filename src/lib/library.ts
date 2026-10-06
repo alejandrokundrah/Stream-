@@ -336,6 +336,109 @@ export type NotificationPrefs = {
   marketingEmails: boolean;
 };
 
+export type NotificationType =
+  | "new_release"
+  | "new_episode"
+  | "passcode_changed"
+  | "profile_switched"
+  | "download_complete"
+  | "recommendation";
+
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  timestamp: number;
+  read: boolean;
+  data?: Record<string, unknown>;
+}
+
+const NOTIFICATIONS_STORAGE_KEY = "streamplus:notifications:list";
+const MAX_NOTIFICATIONS = 50;
+
+function readNotifications(): Notification[] {
+  try {
+    const raw = window.localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as Notification[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeNotifications(notifications: Notification[]): void {
+  try {
+    window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(notifications));
+  } catch {
+    /* noop */
+  }
+}
+
+export function loadNotificationsList(): Notification[] {
+  return readNotifications();
+}
+
+export function saveNotificationsList(notifications: Notification[]): void {
+  writeNotifications(notifications);
+  notifyLibraryChanged();
+}
+
+export function addNotification(
+  notification: Omit<Notification, "id" | "timestamp" | "read">,
+): Notification {
+  const notifications = readNotifications();
+  const newNotification: Notification = {
+    ...notification,
+    id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    timestamp: Date.now(),
+    read: false,
+  };
+  const updated = [newNotification, ...notifications].slice(0, MAX_NOTIFICATIONS);
+  writeNotifications(updated);
+  notifyLibraryChanged();
+  return newNotification;
+}
+
+export function markNotificationRead(id: string): void {
+  const notifications = readNotifications();
+  const updated = notifications.map((n) => (n.id === id ? { ...n, read: true } : n));
+  writeNotifications(updated);
+  notifyLibraryChanged();
+}
+
+export function markAllNotificationsRead(): void {
+  const notifications = readNotifications();
+  const updated = notifications.map((n) => ({ ...n, read: true }));
+  writeNotifications(updated);
+  notifyLibraryChanged();
+}
+
+export function clearAllNotifications(): void {
+  writeNotifications([]);
+  notifyLibraryChanged();
+}
+
+export function getUnreadNotificationCount(): number {
+  return readNotifications().filter((n) => !n.read).length;
+}
+
+export function useNotifications() {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    setNotifications(readNotifications());
+    const onChange = () => setNotifications(readNotifications());
+    window.addEventListener("streamplus:library-changed", onChange);
+    return () => window.removeEventListener("streamplus:library-changed", onChange);
+  }, []);
+
+  return { notifications, mounted };
+}
+
 export type AppSettings = {
   darkMode: boolean;
   autoPlay: boolean;
@@ -532,12 +635,12 @@ const MATURE_KEYWORDS = [
 ];
 
 export function isMatureTitle(opts: {
-  title?: string;
-  name?: string;
-  overview?: string;
-  genres?: string[];
-  rating?: string | number;
-  voteAverage?: number;
+  title?: string | undefined;
+  name?: string | undefined;
+  overview?: string | undefined;
+  genres?: string[] | undefined;
+  rating?: string | number | undefined;
+  voteAverage?: number | undefined;
 }): boolean {
   const text = [opts.title, opts.name, opts.overview, ...(opts.genres ?? [])]
     .filter(Boolean)

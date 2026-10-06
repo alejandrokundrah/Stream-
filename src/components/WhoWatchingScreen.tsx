@@ -21,22 +21,28 @@ const avatarColors: Record<string, string> = {
 
 function AvatarTile({
   avatar,
+  name,
   selected = false,
   onClick,
 }: {
   avatar: string;
+  name?: string;
   selected?: boolean;
   onClick?: () => void;
 }) {
+  const displayInitial = name?.trim()
+    ? name.trim().slice(0, 1).toUpperCase()
+    : avatar === "avatar-kids"
+      ? "★"
+      : "✦";
+
   return (
     <button
       type="button"
       onClick={onClick}
       className={`relative flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br ${avatarColors[avatar] ?? avatarColors["avatar-blue"]} shadow-lg transition active:scale-95 ${selected ? "ring-2 ring-white ring-offset-2 ring-offset-[#090a0f]" : "hover:scale-105"}`}
     >
-      <span className="font-display text-2xl font-black text-white/90">
-        {avatar === "avatar-kids" ? "★" : avatar.replace("avatar-", "").slice(0, 1).toUpperCase()}
-      </span>
+      <span className="font-display text-2xl font-black text-white/90">{displayInitial}</span>
       {selected && (
         <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-primary text-white">
           <Check className="size-3" />
@@ -134,15 +140,19 @@ export function WhoWatchingScreen() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#090a0f] px-5 py-12 text-white">
-      <section className="w-full max-w-2xl">
-        <p className="text-center text-xs font-bold uppercase tracking-[0.3em] text-primary">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#05060a] px-5 py-12 text-white">
+      {/* Ambient background glow */}
+      <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 size-[650px] rounded-full bg-primary/15 blur-[160px]" />
+      <div className="pointer-events-none absolute -bottom-40 right-1/4 size-[500px] rounded-full bg-cyan-500/10 blur-[150px]" />
+
+      <section className="relative z-10 w-full max-w-2xl">
+        <p className="text-center text-xs font-black uppercase tracking-[0.35em] text-primary drop-shadow-[0_0_12px_rgba(229,9,20,0.5)]">
           STREAM+
         </p>
-        <h1 className="font-display mt-4 text-center text-3xl font-extrabold tracking-tight">
+        <h1 className="font-display mt-4 text-center text-3xl font-black tracking-tight sm:text-4xl">
           Who&apos;s watching?
         </h1>
-        <p className="mt-2 text-center text-sm text-muted-foreground">
+        <p className="mt-2 text-center text-sm text-white/60">
           Choose a profile to keep everyone&apos;s library separate.
         </p>
         {profiles.profiles.length > 0 && (
@@ -163,6 +173,7 @@ export function WhoWatchingScreen() {
               <div key={profile.id} className="group relative flex flex-col items-center gap-2">
                 <AvatarTile
                   avatar={profile.image}
+                  name={profile.name}
                   onClick={() => (manageProfiles ? beginEdit(profile.id) : void choose(profile.id))}
                 />
                 <span className="max-w-24 truncate text-sm font-semibold">{profile.name}</span>
@@ -250,6 +261,7 @@ export function WhoWatchingScreen() {
                 <AvatarTile
                   key={option}
                   avatar={option}
+                  name={name}
                   selected={avatar === option}
                   onClick={() => setAvatar(option)}
                 />

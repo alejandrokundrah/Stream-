@@ -74,7 +74,6 @@ function MaturePage() {
     if (activeProfile?.isKids) void navigate({ to: "/" });
   }, [activeProfile?.isKids, navigate]);
 
-  if (activeProfile?.isKids) return null;
   const gate = useAdultPinGate();
 
   // The PIN lives in localStorage, which is unavailable during SSR and on the
@@ -82,6 +81,10 @@ function MaturePage() {
   // first paint identical on both sides instead of flashing the wrong screen.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (mounted && !gate.hasPin) void navigate({ to: "/" });
+  }, [gate.hasPin, mounted, navigate]);
 
   const [sheetMode, setSheetMode] = useState<PinGateMode | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -177,6 +180,8 @@ function MaturePage() {
     setSearch("");
     setRevealed({});
   }
+
+  if (activeProfile?.isKids || (mounted && !gate.hasPin)) return null;
 
   return (
     <div className="min-h-screen bg-[#090a0f] pb-24 text-foreground">

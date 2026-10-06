@@ -1,7 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { WhoWatchingScreen } from "../components/WhoWatchingScreen";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/profiles")({
-  head: () => ({ meta: [{ title: "Who's watching? | STREAM+" }] }),
-  component: WhoWatchingScreen,
+  component: RedirectToProfile,
 });
+
+function RedirectToProfile() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    void navigate({ to: "/profile" });
+  }, [navigate]);
+  return null;
+}

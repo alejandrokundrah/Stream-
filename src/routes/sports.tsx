@@ -101,10 +101,12 @@ type SportsMatch = {
   category: string;
   date: number;
   popular: boolean;
-  teams?: {
-    home?: { name: string; badge: string };
-    away?: { name: string; badge: string };
-  };
+  teams?:
+    | {
+        home?: { name: string; badge: string };
+        away?: { name: string; badge: string };
+      }
+    | undefined;
   sources: MatchSource[];
 };
 
@@ -123,18 +125,23 @@ function normalizeMatches(payload: unknown): SportsMatch[] {
     .map((row, index) => {
       if (typeof row !== "object" || row === null) return null;
       const match = row as Record<string, unknown>;
-      const sources = Array.isArray(match.sources) ? (match.sources as MatchSource[]) : [];
-      const title = typeof match.title === "string" ? match.title : null;
+      const rawSources = match["sources"];
+      const sources = Array.isArray(rawSources) ? (rawSources as MatchSource[]) : [];
+      const rawTitle = match["title"];
+      const title = typeof rawTitle === "string" ? rawTitle : null;
       if (!title || !sources.length) return null;
+      const rawCat = match["category"];
+      const rawDate = match["date"];
+      const rawTeams = match["teams"];
       return {
-        id: String(match.id ?? index),
+        id: String(match["id"] ?? index),
         title,
-        category: typeof match.category === "string" ? match.category : "sports",
-        date: typeof match.date === "number" ? match.date : 0,
-        popular: match.popular === true,
+        category: typeof rawCat === "string" ? rawCat : "sports",
+        date: typeof rawDate === "number" ? rawDate : 0,
+        popular: match["popular"] === true,
         teams:
-          typeof match.teams === "object" && match.teams !== null
-            ? (match.teams as SportsMatch["teams"])
+          typeof rawTeams === "object" && rawTeams !== null
+            ? (rawTeams as SportsMatch["teams"])
             : undefined,
         sources,
       };
@@ -158,14 +165,14 @@ async function resolveStreams(match: SportsMatch): Promise<SportsStream[]> {
       return streams.flatMap((stream, streamIndex) => {
         if (typeof stream !== "object" || stream === null) return [];
         const row = stream as Record<string, unknown>;
-        const url = [row.embed_url, row.embedUrl, row.url, row.stream_url].find(
+        const url = [row["embed_url"], row["embedUrl"], row["url"], row["stream_url"]].find(
           (value): value is string => typeof value === "string" && value.startsWith("http"),
         );
         if (!url) return [];
+        const rawName = row["name"];
         return [
           {
-            name:
-              typeof row.name === "string" ? row.name : `Source ${index + 1}.${streamIndex + 1}`,
+            name: typeof rawName === "string" ? rawName : `Source ${index + 1}.${streamIndex + 1}`,
             url,
           },
         ];
@@ -207,7 +214,6 @@ function SportsPage() {
     if (activeProfile?.isKids) void navigate({ to: "/" });
   }, [activeProfile?.isKids, navigate]);
 
-  if (activeProfile?.isKids) return null;
   const [activeSport, setActiveSport] = useState("live");
   const [selectedMatch, setSelectedMatch] = useState<SportsMatch | null>(null);
   const {
@@ -225,6 +231,8 @@ function SportsPage() {
     queryFn: () => resolveStreams(selectedMatch!),
     enabled: selectedMatch !== null,
   });
+
+  if (activeProfile?.isKids) return null;
 
   return (
     <div className="min-h-screen bg-[#090a0f] pb-24 text-foreground">

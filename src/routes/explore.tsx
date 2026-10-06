@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Compass, Flame, Play, Search, Sparkles, Star, Tv, X, Zap } from "lucide-react";
+import { Flame, Orbit, Play, Search, Skull, Sparkles, Star, X, Zap } from "lucide-react";
 import { tmdbFetch } from "../lib/tmdb-client";
 import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "../components/MobileHeader";
@@ -40,7 +40,7 @@ type ExploreTitle = {
   poster: string;
   type: "movie" | "tv";
   year: string;
-  rating?: string;
+  rating?: string | undefined;
   genreIds: number[];
 };
 
@@ -63,21 +63,21 @@ const sections = [
     key: "scifi",
     label: "Sci-Fi & Cyberpunk",
     eyebrow: "WORLDS BEYOND OURS",
-    icon: Compass,
+    icon: Orbit,
     params: "with_genres=878&sort_by=popularity.desc",
   },
   {
     key: "anime",
     label: "Anime & Fantasy",
     eyebrow: "ANIMATION & ADVENTURE",
-    icon: Tv,
+    icon: Sparkles,
     params: "with_genres=16&with_original_language=ja&sort_by=popularity.desc",
   },
   {
     key: "horror",
     label: "Horror & Suspense",
     eyebrow: "DARK STORIES FOR BRAVE VIEWERS",
-    icon: Sparkles,
+    icon: Skull,
     params: "with_genres=27&sort_by=popularity.desc",
   },
 ];
@@ -101,9 +101,7 @@ async function searchTitles(query: string): Promise<ExploreTitle[]> {
 async function discover(params: string, key: string, kidsOnly = false): Promise<ExploreTitle[]> {
   const media = key === "anime" ? "tv" : "movie";
   const data = await tmdbFetch<{ results: TmdbItem[] }>(`discover/${media}`, {
-    ...Object.fromEntries(
-      new URLSearchParams(kidsOnly ? "with_genres=16|10751|10762" : params),
-    ),
+    ...Object.fromEntries(new URLSearchParams(kidsOnly ? "with_genres=16|10751|10762" : params)),
     vote_count: "80",
   });
   return data.results
@@ -141,7 +139,9 @@ function ExplorePage() {
           rating: t.rating,
         }),
         settings.app.matureContent,
-      ).filter((title) => !kidsOnly || title.genreIds.some((id) => [16, 10751, 10762].includes(id))),
+      ).filter(
+        (title) => !kidsOnly || title.genreIds.some((id) => [16, 10751, 10762].includes(id)),
+      ),
     [kidsOnly, search.data, settings.app.matureContent],
   );
 
@@ -232,12 +232,12 @@ function ExplorePage() {
           /* Curated Explore Rails */
           <div className="space-y-8">
             {sections.map((section) => (
-                <ExploreRail
-                  key={section.key}
-                  section={section}
-                  allowMature={settings.app.matureContent}
-                  kidsOnly={kidsOnly}
-                />
+              <ExploreRail
+                key={section.key}
+                section={section}
+                allowMature={settings.app.matureContent}
+                kidsOnly={kidsOnly}
+              />
             ))}
           </div>
         )}
@@ -267,11 +267,9 @@ function ExploreRail({
   const Icon = section.icon;
   const items = useMemo(
     () =>
-      filterMatureContent(
-        data,
-        (t) => ({ name: t.name, rating: t.rating }),
-        allowMature,
-      ).filter((title) => !kidsOnly || title.genreIds.some((id) => [16, 10751, 10762].includes(id))),
+      filterMatureContent(data, (t) => ({ name: t.name, rating: t.rating }), allowMature).filter(
+        (title) => !kidsOnly || title.genreIds.some((id) => [16, 10751, 10762].includes(id)),
+      ),
     [data, allowMature, kidsOnly],
   );
 

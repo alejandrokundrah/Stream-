@@ -8,10 +8,13 @@ import {
   ChevronRight,
   Flame,
   Info,
+  Orbit,
   Play,
   Search,
+  Skull,
   Sparkles,
   Star,
+  Trophy,
   X,
   Zap,
 } from "lucide-react";
@@ -262,6 +265,17 @@ function StreamApp() {
   const [query, setQuery] = useState("");
   const normalizedQuery = query.trim();
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   // Continue Watching (recently played titles)
   const [recentlyWatched, setRecentlyWatched] = useState<LibraryEntry[]>([]);
   useEffect(() => {
@@ -368,12 +382,12 @@ function StreamApp() {
   }, [catalog, canShow, kidsOnly, normalizedQuery, searchTitles]);
 
   const quickFilters = [
-    { label: "Trending", icon: Flame, targetId: "trending-section" },
-    { label: "Top 10", icon: Sparkles, targetId: "top10-section" },
-    { label: "Action", icon: Zap, targetId: "action-section" },
-    { label: "Sci-Fi", icon: Zap, targetId: "scifi-section" },
-    { label: "Anime", icon: Sparkles, targetId: "anime-section" },
-    { label: "Horror", icon: Flame, targetId: "horror-section" },
+    { label: "Trending", icon: Flame, color: "text-amber-500", targetId: "trending-section" },
+    { label: "Top 10", icon: Trophy, color: "text-yellow-400", targetId: "top10-section" },
+    { label: "Action", icon: Zap, color: "text-rose-500", targetId: "action-section" },
+    { label: "Sci-Fi", icon: Orbit, color: "text-cyan-400", targetId: "scifi-section" },
+    { label: "Anime", icon: Sparkles, color: "text-purple-400", targetId: "anime-section" },
+    { label: "Horror", icon: Skull, color: "text-red-400", targetId: "horror-section" },
   ];
 
   const scrollToSection = (id: string) => {
@@ -448,7 +462,7 @@ function StreamApp() {
 
       <main id="top" className="pb-8">
         {/* Hero Section */}
-        <section className="stream-hero relative flex h-[72vh] min-h-[520px] max-h-[720px] w-full flex-col justify-end overflow-hidden pb-6">
+        <section className="stream-hero cinema-grain relative flex h-[72vh] min-h-[520px] max-h-[720px] w-full flex-col justify-end overflow-hidden pb-6">
           {/* Background backdrop with multi-layer cinematic vignette */}
           <div className="absolute inset-0">
             <img
@@ -483,7 +497,10 @@ function StreamApp() {
             </div>
 
             {/* Title */}
-            <h1 className="font-display text-3xl font-black tracking-tight text-white drop-shadow-md sm:text-5xl md:text-6xl line-clamp-2">
+            <h1
+              className="font-display text-3xl font-black tracking-tight text-white drop-shadow-md sm:text-5xl md:text-6xl line-clamp-2"
+              style={{ textShadow: "0 0 60px rgba(0,0,0,0.8), 0 2px 4px rgba(0,0,0,0.9)" }}
+            >
               {hero.name}
             </h1>
 
@@ -589,7 +606,7 @@ function StreamApp() {
                 onClick={() => scrollToSection(filter.targetId)}
                 className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3.5 py-1.5 text-xs font-semibold text-white/80 transition-all active:scale-95 hover:border-white/20 hover:bg-white/10 hover:text-white"
               >
-                <Icon className="size-3.5 text-primary" />
+                <Icon className={`size-3.5 ${filter.color}`} />
                 {filter.label}
               </button>
             );
@@ -755,8 +772,8 @@ function SectionHeading({
 }: {
   eyebrow: string;
   title: string;
-  seeMoreHref?: string;
-  children?: React.ReactNode;
+  seeMoreHref?: string | undefined;
+  children?: React.ReactNode | undefined;
 }) {
   return (
     <div className="section-heading mb-3 flex items-end justify-between px-4 sm:px-6">
@@ -846,58 +863,93 @@ function TitleRail({
   );
 }
 
-function TitleCard({ title }: { title: Title }) {
+function TitleCard({
+  title,
+  isSaved,
+  onToggleWatchlist,
+}: {
+  title: Title;
+  isSaved?: boolean | undefined;
+  onToggleWatchlist?: ((title: Title) => void) | undefined;
+}) {
   const mediaKind = title.mediaType === "tv" ? "tv" : "movie";
 
   return (
-    <div className="stream-title-card group relative w-[31vw] min-w-[110px] max-w-[145px] shrink-0 snap-start text-left sm:w-[150px] sm:max-w-none">
-      <Link
-        to="/title/$id/$type"
-        params={{ id: String(title.id), type: mediaKind }}
-        onClick={() => triggerHaptic("light")}
-        className="poster-card block aspect-[2/3] w-full cursor-pointer bg-surface/60 overflow-hidden active:scale-95 transition-transform"
-      >
-        <img
-          src={title.image}
-          alt={title.name}
-          loading="lazy"
-          className="size-full object-cover transition duration-300 group-hover:scale-105"
-        />
-
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent opacity-70 transition-opacity duration-300 sm:opacity-0 sm:group-hover:opacity-100" />
-
-        <div className="absolute inset-x-2 bottom-2 hidden translate-y-2 transition-transform duration-300 sm:block sm:group-hover:translate-y-0">
-          <p className="truncate text-[9px] font-bold uppercase tracking-wider text-white/70">
-            {title.type} · {title.year}
-          </p>
-        </div>
-
-        {/* Rating badge top right */}
-        {title.rating && (
-          <span className="absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded bg-black/70 px-1 py-0.5 text-[9px] font-bold text-emerald-400 backdrop-blur-md">
-            <Star className="size-2.5 fill-current" /> {title.rating}
-          </span>
-        )}
-
-        {/* Media type badge */}
-        <span className="absolute left-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[8px] font-bold tracking-wider text-white/90 backdrop-blur-md">
-          {title.type}
-        </span>
-      </Link>
-
-      <div className="mt-1.5">
+    <div className="stream-title-card group relative w-[31vw] min-w-[115px] max-w-[150px] shrink-0 snap-start text-left sm:w-[160px] sm:max-w-none">
+      <div className="poster-card relative aspect-[2/3] w-full overflow-hidden bg-surface/80">
         <Link
           to="/title/$id/$type"
           params={{ id: String(title.id), type: mediaKind }}
           onClick={() => triggerHaptic("light")}
-          className="block truncate text-xs font-bold text-white/90 hover:text-white"
+          className="block size-full"
+        >
+          <img
+            src={title.image}
+            alt={title.name}
+            loading="lazy"
+            className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+
+          {/* Cinematic hover gradient scrim */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+        </Link>
+
+        {/* Top Badges */}
+        <div className="pointer-events-none absolute inset-x-1.5 top-1.5 flex items-center justify-between gap-1">
+          <span className="rounded bg-black/70 px-1.5 py-0.5 text-[8px] font-extrabold tracking-wider text-white/90 backdrop-blur-md border border-white/10">
+            {title.mediaType === "tv" ? "SERIES" : "4K"}
+          </span>
+
+          {title.rating && (
+            <span className="flex items-center gap-0.5 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-amber-400 backdrop-blur-md border border-white/10">
+              <Star className="size-2.5 fill-current text-amber-400" /> {title.rating}
+            </span>
+          )}
+        </div>
+
+        {/* Quick actions overlay on hover */}
+        {onToggleWatchlist && (
+          <div className="absolute bottom-2 right-2 flex items-center gap-1.5 opacity-0 transition-all duration-200 group-hover:opacity-100">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                triggerHaptic("selection");
+                onToggleWatchlist(title);
+              }}
+              title={isSaved ? "Remove from Watchlist" : "Add to Watchlist"}
+              className={`flex size-8 items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-90 ${
+                isSaved
+                  ? "bg-primary text-white shadow-md shadow-primary/40"
+                  : "border border-white/20 bg-black/60 text-white hover:bg-black/90 hover:border-white/40"
+              }`}
+            >
+              {isSaved ? (
+                <Check className="size-3.5 text-white" />
+              ) : (
+                <Bookmark className="size-3.5" />
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-2">
+        <Link
+          to="/title/$id/$type"
+          params={{ id: String(title.id), type: mediaKind }}
+          onClick={() => triggerHaptic("light")}
+          className="block truncate text-xs font-bold text-white transition hover:text-primary"
         >
           {title.name}
         </Link>
-        <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
-          <span>{title.year}</span>
-          <span>•</span>
-          <span className="truncate">{title.genres[0] ?? title.type}</span>
+        <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-white/50">
+          <span className="font-medium text-white/70">{title.year}</span>
+          <span className="text-white/30">•</span>
+          <span className="truncate">
+            {title.genres[0] ?? (title.mediaType === "tv" ? "Series" : "Movie")}
+          </span>
         </p>
       </div>
     </div>
@@ -906,6 +958,8 @@ function TitleCard({ title }: { title: Title }) {
 
 function TopTen({
   items,
+  savedTitles,
+  onToggleWatchlist,
 }: {
   items: Title[];
   savedTitles?: Set<string>;
@@ -914,30 +968,68 @@ function TopTen({
   return (
     <section>
       <SectionHeading eyebrow="COMMUNITY CHARTS" title="Top 10 Today" />
-      <div className="touch-rail no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-2 pt-1 sm:px-6 [scrollbar-width:none]">
+      <div className="touch-rail no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-3 pt-2 sm:px-6 [scrollbar-width:none]">
         {items.slice(0, 10).map((title, index) => {
           const mediaKind = title.mediaType === "tv" ? "tv" : "movie";
+          const isSaved = savedTitles?.has(`${title.mediaType}-${title.id}`);
           return (
-            <Link
+            <div
               key={title.id}
-              to="/title/$id/$type"
-              params={{ id: String(title.id), type: mediaKind }}
-              onClick={() => triggerHaptic("light")}
-              className="group relative flex h-44 w-[48vw] min-w-[170px] max-w-[210px] shrink-0 snap-start items-end active:scale-95 transition-transform"
+              className="group relative flex h-48 w-[50vw] min-w-[185px] max-w-[225px] shrink-0 snap-start items-end transition-transform"
             >
-              {/* Massive ranking number */}
-              <span className="top10-number -mr-5 translate-y-3">{index + 1}</span>
+              {/* Massive 3D ranking number */}
+              <span className="top10-number -mr-6 translate-y-3 shrink-0">{index + 1}</span>
 
               {/* Poster Card */}
-              <div className="poster-card relative z-10 aspect-[2/3] h-40 w-28 shrink-0 overflow-hidden bg-surface">
-                <img
-                  src={title.image}
-                  alt={title.name}
-                  loading="lazy"
-                  className="size-full object-cover transition-transform group-hover:scale-105"
-                />
+              <div className="poster-card relative z-10 aspect-[2/3] h-44 w-32 shrink-0 overflow-hidden bg-surface/90">
+                <Link
+                  to="/title/$id/$type"
+                  params={{ id: String(title.id), type: mediaKind }}
+                  onClick={() => triggerHaptic("light")}
+                  className="block size-full"
+                >
+                  <img
+                    src={title.image}
+                    alt={title.name}
+                    loading="lazy"
+                    className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                </Link>
+
+                {/* Rating badge */}
+                {title.rating && (
+                  <span className="pointer-events-none absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded bg-black/75 px-1 py-0.5 text-[8px] font-bold text-amber-400 backdrop-blur-md border border-white/10">
+                    <Star className="size-2 fill-current" /> {title.rating}
+                  </span>
+                )}
+
+                {/* Quick Add button */}
+                {onToggleWatchlist && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      triggerHaptic("selection");
+                      onToggleWatchlist(title);
+                    }}
+                    title={isSaved ? "In Watchlist" : "Add to Watchlist"}
+                    className={`absolute bottom-2 right-2 flex size-7 items-center justify-center rounded-full opacity-0 transition-all duration-200 group-hover:opacity-100 ${
+                      isSaved
+                        ? "bg-primary text-white shadow-md shadow-primary/40"
+                        : "border border-white/20 bg-black/70 text-white hover:bg-black"
+                    }`}
+                  >
+                    {isSaved ? (
+                      <Check className="size-3 text-white" />
+                    ) : (
+                      <Bookmark className="size-3" />
+                    )}
+                  </button>
+                )}
               </div>
-            </Link>
+            </div>
           );
         })}
       </div>

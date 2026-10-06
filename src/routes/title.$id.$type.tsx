@@ -346,7 +346,7 @@ function TitleDetailsPage() {
             type="button"
             onClick={() => {
               triggerHaptic("light");
-              void navigate(-1);
+              window.history.back();
             }}
             className="flex size-10 items-center justify-center rounded-full bg-black/50 backdrop-blur text-white hover:bg-black/70 active:scale-95 transition"
             aria-label="Back"

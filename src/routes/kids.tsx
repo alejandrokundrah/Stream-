@@ -55,7 +55,7 @@ async function fetchKids(
         year: show.first_air_date?.slice(0, 4) || "—",
         genres: (show.genre_ids ?? [])
           .map((id) => genres[id])
-          .filter(Boolean)
+          .filter((g): g is string => Boolean(g))
           .slice(0, 2),
       })),
   };

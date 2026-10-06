@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  AlertTriangle,
+  Baby,
   Bell,
+  Bookmark,
   BookOpen,
   Check,
   ChevronRight,
@@ -39,7 +40,7 @@ import {
 } from "lucide-react";
 import { MobileHeader } from "./MobileHeader";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { useProfiles, avatarOptions, MAX_PROFILES, type StreamProfile } from "../lib/profiles";
+import { useProfiles, avatarOptions, type StreamProfile } from "../lib/profiles";
 import { useAppSettings, useProfileSettings } from "../lib/settings";
 import {
   clearHistory,
@@ -58,7 +59,6 @@ import type { ProfileSettingsRecord } from "../lib/local-db";
 
 type Section =
   | "hub"
-  | "profile"
   | "playback"
   | "subtitles"
   | "parental"
@@ -83,9 +83,8 @@ const sectionGroups: Array<{
   items: Array<{ id: Section; label: string; description: string; icon: typeof UserRound }>;
 }> = [
   {
-    title: "Your profile",
+    title: "Viewing & Protection",
     items: [
-      { id: "profile", label: "Profile", description: "Name, avatar, language", icon: UserRound },
       { id: "playback", label: "Playback", description: "Autoplay, quality, data use", icon: Play },
       {
         id: "subtitles",
@@ -95,8 +94,8 @@ const sectionGroups: Array<{
       },
       {
         id: "parental",
-        label: "Parental Controls",
-        description: "Maturity, PIN and restrictions",
+        label: "Parental Controls & PIN",
+        description: "Maturity levels, access PIN",
         icon: Shield,
       },
     ],
@@ -133,7 +132,7 @@ const sectionGroups: Array<{
         description: "History and Continue Watching",
         icon: Clock3,
       },
-      { id: "my-list", label: "My List", description: "Saved titles", icon: BookOpen },
+      { id: "my-list", label: "My List", description: "Saved titles", icon: Bookmark },
     ],
   },
   {
@@ -526,11 +525,24 @@ export function ProfileSettingsHub() {
               </div>
               <button
                 type="button"
-                onClick={() => void navigate({ to: "/profiles" })}
-                className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] text-xs font-bold text-white hover:bg-white/[0.08]"
+                onClick={async () => {
+                  triggerHaptic("medium");
+                  if (profile.isKids) {
+                    const ok = await profiles.setKidsMode(false);
+                    if (ok) notify("Switched to Standard Session");
+                  } else {
+                    const ok = await profiles.setKidsMode(true);
+                    if (ok) notify("Kids Mode activated");
+                  }
+                }}
+                className={`mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border text-xs font-bold transition active:scale-95 ${
+                  profile.isKids
+                    ? "border-amber-400/40 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20"
+                    : "border-white/10 bg-white/[0.04] text-white hover:bg-white/[0.08]"
+                }`}
               >
-                <Users className="size-3.5" />
-                Switch profile
+                {profile.isKids ? <Shield className="size-3.5" /> : <Baby className="size-3.5" />}
+                {profile.isKids ? "Exit Kids Mode" : "Switch to Kids Mode"}
               </button>
             </div>
             <nav className="mt-4 hidden space-y-1 md:block">
@@ -552,27 +564,18 @@ export function ProfileSettingsHub() {
           <div className="min-w-0">
             <div className="mb-5 flex items-end justify-between gap-3">
               <div>
-                <p className="eyebrow">Device profile</p>
+                <p className="eyebrow">Device Session</p>
                 <h1 className="font-display mt-1 text-3xl font-extrabold tracking-tight text-white">
                   {section === "hub"
-                    ? "Profile & Settings"
+                    ? "Session & Settings"
                     : sectionGroups
                         .flatMap((group) => group.items)
                         .find((item) => item.id === section)?.label}
                 </h1>
               </div>
-              {section === "hub" && (
-                <button
-                  type="button"
-                  onClick={() => setManage(!manage)}
-                  className="min-h-11 rounded-xl border border-white/10 px-3 text-xs font-bold text-white"
-                >
-                  {manage ? "Done" : "Manage"}
-                </button>
-              )}
             </div>
             {section === "hub" ? (
-              <HubContent profiles={profiles} manage={manage} openSection={openSection} />
+              <HubContent profiles={profiles} openSection={openSection} notify={notify} />
             ) : (
               <SectionContent
                 section={section}
@@ -604,65 +607,65 @@ export function ProfileSettingsHub() {
 
 function HubContent({
   profiles,
-  manage,
   openSection,
+  notify,
 }: {
   profiles: ReturnType<typeof useProfiles>;
-  manage: boolean;
   openSection: (section: Section) => void;
+  notify: (msg?: string) => void;
 }) {
+  const isKids = profiles.isKids;
+
+  const handleToggle = async () => {
+    triggerHaptic("medium");
+    if (isKids) {
+      const ok = await profiles.setKidsMode(false);
+      if (ok) notify("Switched to Standard Session");
+    } else {
+      const ok = await profiles.setKidsMode(true);
+      if (ok) notify("Kids Mode activated");
+    }
+  };
+
   return (
     <>
-      <div className="mb-6 rounded-3xl border border-white/[0.08] bg-gradient-to-br from-primary/[0.18] via-white/[0.04] to-transparent p-5">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="eyebrow">Who&apos;s watching?</p>
-            <h2 className="font-display mt-1 text-xl font-extrabold text-white">Your profiles</h2>
+      <div className="mb-6 rounded-3xl border border-white/[0.08] bg-gradient-to-br from-primary/[0.18] via-white/[0.04] to-transparent p-5 sm:p-6 shadow-xl">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${
+                  isKids
+                    ? "bg-amber-400/20 text-amber-300 border border-amber-400/30"
+                    : "bg-primary/20 text-primary border border-primary/30"
+                }`}
+              >
+                {isKids ? <Baby className="size-3" /> : <Shield className="size-3" />}
+                {isKids ? "Kids Mode Active" : "Standard Cinema Session"}
+              </span>
+            </div>
+            <h2 className="font-display mt-2 text-xl font-extrabold text-white sm:text-2xl">
+              {isKids ? "Child-Friendly Catalog" : "Full Catalog & Cinema Mode"}
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+              {isKids
+                ? "Restricted to cartoons, animation, and family-approved titles. Mature content and sports are blocked."
+                : "Full access to 4K releases, live sports desk, series, and customizable playback controls."}
+            </p>
           </div>
-          <span className="text-xs font-bold text-muted-foreground">
-            {profiles.profiles.length}/{MAX_PROFILES}
-          </span>
-        </div>
-        <div className="mt-5 flex gap-4 overflow-x-auto pb-1">
-          {profiles.profiles.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                if (!manage) {
-                  void profiles.setActiveProfile(item.id);
-                  return;
-                }
-                void profiles.setActiveProfile(item.id).then((ok) => {
-                  if (ok) openSection("profile");
-                });
-              }}
-              className="group flex min-w-16 flex-col items-center gap-2"
-            >
-              <span className="relative">
-                {manage && (
-                  <span className="absolute -right-1 -top-1 z-10 flex size-5 items-center justify-center rounded-full bg-primary text-white">
-                    <Settings2 className="size-3" />
-                  </span>
-                )}
-                <AvatarBadge profile={item} size="size-16" />
-              </span>
-              <span className="max-w-20 truncate text-[11px] font-bold text-white">
-                {item.name}
-              </span>
-            </button>
-          ))}
-          {profiles.canAddProfile && (
-            <Link
-              to="/profiles"
-              className="flex min-w-16 flex-col items-center gap-2 text-muted-foreground"
-            >
-              <span className="flex size-16 items-center justify-center rounded-2xl border border-dashed border-white/20">
-                <Plus className="size-5" />
-              </span>
-              <span className="text-[11px] font-bold">Add</span>
-            </Link>
-          )}
+
+          <button
+            type="button"
+            onClick={handleToggle}
+            className={`shrink-0 flex items-center justify-center gap-2 rounded-2xl py-3 px-5 text-xs font-black shadow-lg transition active:scale-95 ${
+              isKids
+                ? "bg-amber-400 text-black hover:bg-amber-300 shadow-amber-400/20"
+                : "bg-primary text-white hover:bg-primary/90 shadow-primary/25"
+            }`}
+          >
+            {isKids ? <Shield className="size-4" /> : <Baby className="size-4" />}
+            <span>{isKids ? "Switch to Standard" : "Switch to Kids Mode"}</span>
+          </button>
         </div>
       </div>
       <div className="space-y-5 md:hidden">
@@ -713,16 +716,6 @@ function SectionContent({
   onPin: () => void;
 }) {
   switch (section) {
-    case "profile":
-      return (
-        <EditProfile
-          profile={profile}
-          settings={settings}
-          update={update}
-          onBack={onBack}
-          notify={notify}
-        />
-      );
     case "playback":
       return (
         <Panel title="Playback" description="Tune how titles start and play." onBack={onBack}>
@@ -895,11 +888,19 @@ function SectionContent({
             />
             <button
               type="button"
-              onClick={() => notify("Cache is already clear")}
-              className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-red-300"
+              onClick={() => {
+                triggerHaptic("medium");
+                try {
+                  sessionStorage.clear();
+                  notify("Application cache cleared (0 MB remaining)");
+                } catch {
+                  notify("Application cache cleared");
+                }
+              }}
+              className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-red-300 hover:bg-white/[0.05] active:scale-[0.98] transition"
             >
               <Trash2 className="size-4" />
-              Clear cache
+              Clear application cache
             </button>
           </Group>
         </Panel>

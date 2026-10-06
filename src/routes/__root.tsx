@@ -14,8 +14,6 @@ import { Capacitor } from "@capacitor/core";
 import appCss from "../styles.css?url";
 import { closeTopOverlay } from "../lib/overlay";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { useProfiles } from "../lib/profiles";
-import { WhoWatchingScreen } from "../components/WhoWatchingScreen";
 
 function NotFoundComponent() {
   return (
@@ -105,7 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://image.tmdb.org" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap",
       },
       { rel: "icon", href: "/app-icon.png", type: "image/png", sizes: "192x192" },
       { rel: "apple-touch-icon", href: "/app-icon.png", sizes: "192x192" },
@@ -136,7 +134,6 @@ import { MobileNavBar } from "../components/MobileNavBar";
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const profiles = useProfiles();
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -172,19 +169,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {profiles.loading ? (
-        <div className="flex min-h-screen items-center justify-center bg-[#090a0f] text-xs text-muted-foreground">
-          Loading profiles…
-        </div>
-      ) : profiles.profiles.length === 0 ? (
-        <WhoWatchingScreen />
-      ) : (
-        <div className="relative min-h-screen pb-20">
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          <MobileNavBar />
-        </div>
-      )}
+      <div className="relative min-h-screen">
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <MobileNavBar />
+      </div>
     </QueryClientProvider>
   );
 }

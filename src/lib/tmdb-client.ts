@@ -13,9 +13,7 @@ export async function tmdbFetch<T>(
   directUrl.searchParams.set("api_key", apiKey);
   directUrl.searchParams.set("language", "en-US");
   directUrl.searchParams.set("include_adult", "false");
-  Object.entries(params).forEach(([key, value]) =>
-    directUrl.searchParams.set(key, String(value)),
-  );
+  Object.entries(params).forEach(([key, value]) => directUrl.searchParams.set(key, String(value)));
 
   const isServer = typeof window === "undefined";
   const isBundledApp = !isServer && Capacitor.isNativePlatform();
