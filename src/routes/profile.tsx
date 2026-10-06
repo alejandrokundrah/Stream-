@@ -4,7 +4,9 @@ import {
   Bell,
   Bookmark,
   Captions,
+  Check,
   Clock,
+  CreditCard,
   Download,
   Eye,
   EyeOff,
@@ -18,6 +20,7 @@ import {
   MonitorSpeaker,
   Moon,
   Play,
+  Plus,
   Shield,
   Sun,
   Trash2,
@@ -25,6 +28,7 @@ import {
   User as UserIcon,
   Unlock,
   Wifi,
+  ShoppingCart,
 } from "lucide-react";
 import { Separator } from "../components/ui/separator";
 import { Switch } from "../components/ui/switch";
@@ -96,6 +100,70 @@ function useAuth(): AuthState {
 /** Remembers the open section. Scoped to the profile tab bar, deliberately not
  *  `streamplus:settings` — that key belongs to the app preferences themselves. */
 const TAB_STORAGE_KEY = "streamplus:profile:tab";
+
+type PlatformPlan = {
+  id: string;
+  name: string;
+  shortName: string;
+  description: string;
+  price: number;
+  accent: string;
+};
+
+type PlatformCartItem = PlatformPlan & { months: number };
+
+const platformPlans: PlatformPlan[] = [
+  {
+    id: "netflix",
+    name: "Netflix",
+    shortName: "N",
+    description: "Movies, series, and originals",
+    price: 15.99,
+    accent: "bg-[#e50914]",
+  },
+  {
+    id: "prime-video",
+    name: "Amazon Prime Video",
+    shortName: "P",
+    description: "Prime Video entertainment",
+    price: 8.99,
+    accent: "bg-[#00a8e1]",
+  },
+  {
+    id: "spotify",
+    name: "Spotify",
+    shortName: "S",
+    description: "Music and podcasts",
+    price: 11.99,
+    accent: "bg-[#1db954]",
+  },
+  {
+    id: "disney-plus",
+    name: "Disney+",
+    shortName: "D+",
+    description: "Disney, Pixar, Marvel, and more",
+    price: 13.99,
+    accent: "bg-[#113ccf]",
+  },
+  {
+    id: "apple-music",
+    name: "Apple Music",
+    shortName: "♪",
+    description: "Over 100 million songs",
+    price: 10.99,
+    accent: "bg-[#fa233b]",
+  },
+  {
+    id: "apple-tv",
+    name: "Apple TV+",
+    shortName: "tv",
+    description: "Award-winning Apple Originals",
+    price: 9.99,
+    accent: "bg-[#353535]",
+  },
+];
+
+const subscriptionLengths = [1, 3, 6, 12];
 
 function ProfilePage() {
   const [tab, setTab] = useState<Tab>(() => {
@@ -433,6 +501,173 @@ function LibraryTab() {
 
 /* ------------------------------- Settings ----------------------------------- */
 
+function PlatformStore() {
+  const [selectedPlatform, setSelectedPlatform] = useState(platformPlans[0].id);
+  const [months, setMonths] = useState(1);
+  const [cart, setCart] = useState<PlatformCartItem[]>([]);
+  const [checkoutNotice, setCheckoutNotice] = useState(false);
+
+  const selected = platformPlans.find((platform) => platform.id === selectedPlatform) ?? platformPlans[0];
+  const total = cart.reduce((sum, item) => sum + item.price * item.months, 0);
+
+  function addToCart() {
+    triggerHaptic("medium");
+    setCheckoutNotice(false);
+    setCart((current) => {
+      const existing = current.find((item) => item.id === selected.id);
+      if (existing) {
+        return current.map((item) =>
+          item.id === selected.id ? { ...item, months: item.months + months } : item,
+        );
+      }
+      return [...current, { ...selected, months }];
+    });
+  }
+
+  function removeFromCart(id: string) {
+    triggerHaptic("light");
+    setCart((current) => current.filter((item) => item.id !== id));
+  }
+
+  return (
+    <Section title="Platforms" subtitle="Subscriptions">
+      <div className="rounded-3xl border border-white/[0.08] bg-gradient-to-br from-primary/[0.14] via-white/[0.04] to-white/[0.02] p-4 shadow-xl shadow-black/10">
+        <div className="flex items-start gap-3">
+          <IconTile tone="primary">
+            <ShoppingCart className="size-4" />
+          </IconTile>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-white">Choose your entertainment</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+              Select a service and subscription length. Checkout will be connected to Stripe later.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {platformPlans.map((platform) => {
+            const active = platform.id === selectedPlatform;
+            return (
+              <button
+                key={platform.id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic("selection");
+                  setSelectedPlatform(platform.id);
+                  setCheckoutNotice(false);
+                }}
+                className={`rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
+                  active
+                    ? "border-primary bg-primary/[0.12] ring-1 ring-primary/50"
+                    : "border-white/[0.08] bg-black/10 hover:border-white/20 hover:bg-white/[0.05]"
+                }`}
+              >
+                <span className={`flex size-9 items-center justify-center rounded-xl text-sm font-black text-white ${platform.accent}`}>
+                  {platform.shortName}
+                </span>
+                <span className="mt-2 block truncate text-xs font-bold text-white">{platform.name}</span>
+                <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
+                  {platform.description}
+                </span>
+                {active && <Check className="mt-2 size-3.5 text-primary" />}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-4">
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            Subscription length
+          </p>
+          <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-white/[0.08] bg-black/10 p-1">
+            {subscriptionLengths.map((length) => (
+              <button
+                key={length}
+                type="button"
+                onClick={() => {
+                  triggerHaptic("selection");
+                  setMonths(length);
+                }}
+                className={`rounded-xl px-2 py-2 text-xs font-bold transition ${
+                  months === length ? "bg-white text-black" : "text-white/60 hover:bg-white/[0.06] hover:text-white"
+                }`}
+              >
+                {length} {length === 1 ? "month" : "months"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-black/15 px-3.5 py-3">
+          <div>
+            <p className="text-xs font-bold text-white">{selected.name}</p>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">
+              ${selected.price.toFixed(2)} per month · {months} {months === 1 ? "month" : "months"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={addToCart}
+            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2.5 text-xs font-black text-white shadow-lg shadow-primary/20 transition hover:bg-primary/90 active:scale-95"
+          >
+            <Plus className="size-3.5" /> Add to cart
+          </button>
+        </div>
+
+        {cart.length > 0 && (
+          <div className="mt-4 border-t border-white/[0.08] pt-4">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                Cart ({cart.length})
+              </p>
+              <p className="text-sm font-black text-white">${total.toFixed(2)}</p>
+            </div>
+            <div className="space-y-2">
+              {cart.map((item) => (
+                <div key={item.id} className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5">
+                  <span className={`flex size-7 items-center justify-center rounded-lg text-[10px] font-black text-white ${item.accent}`}>
+                    {item.shortName}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-white">{item.name}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {item.months} {item.months === 1 ? "month" : "months"}
+                    </p>
+                  </div>
+                  <p className="text-xs font-bold text-white">${(item.price * item.months).toFixed(2)}</p>
+                  <button
+                    type="button"
+                    onClick={() => removeFromCart(item.id)}
+                    className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-white/[0.08] hover:text-white"
+                    aria-label={`Remove ${item.name} from cart`}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("medium");
+                setCheckoutNotice(true);
+              }}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 py-3 text-xs font-black text-white transition hover:bg-primary/20 active:scale-[0.98]"
+            >
+              <CreditCard className="size-4" /> Continue to checkout
+            </button>
+            {checkoutNotice && (
+              <p className="mt-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.07] px-3 py-2 text-center text-[10px] leading-relaxed text-amber-200">
+                Stripe checkout will be available here in a future update. Your cart is saved for this session.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
 function SettingsTab() {
   const settings = useSettings();
   const app = settings.app;
@@ -494,6 +729,8 @@ function SettingsTab() {
 
   return (
     <div className="space-y-6">
+      <PlatformStore />
+
       {/* 18+ access leads: it gates what the rest of the app can show. */}
       <Section title="Parental controls" subtitle="18+ section">
         <GroupCard>
