@@ -1,0 +1,328 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { Compass, Flame, Play, Search, Sparkles, Star, Tv, X, Zap } from "lucide-react";
+import { tmdbFetch } from "../lib/tmdb-client";
+import { triggerHaptic } from "../lib/haptics";
+import { MobileHeader } from "../components/MobileHeader";
+import { filterMatureContent, useSettings } from "../lib/library";
+
+export const Route = createFileRoute("/explore")({
+  head: () => ({
+    meta: [
+      { title: "Explore STREAM+" },
+      {
+        name: "description",
+        content: "Explore movies and series by mood, genre, and runtime on STREAM+.",
+      },
+    ],
+  }),
+  component: ExplorePage,
+});
+
+type TmdbItem = {
+  id: number;
+  title?: string;
+  name?: string;
+  poster_path: string | null;
+  overview: string;
+  media_type?: "movie" | "tv";
+  release_date?: string;
+  first_air_date?: string;
+  vote_average?: number;
+};
+
+type ExploreTitle = {
+  id: number;
+  name: string;
+  poster: string;
+  type: "movie" | "tv";
+  year: string;
+  rating?: string;
+};
+
+const sections = [
+  {
+    key: "trending",
+    label: "Trending Now",
+    eyebrow: "WHAT EVERYONE IS WATCHING",
+    icon: Flame,
+    params: "sort_by=popularity.desc",
+  },
+  {
+    key: "action",
+    label: "Action & Thrillers",
+    eyebrow: "HIGH-IMPACT ENTERTAINMENT",
+    icon: Zap,
+    params: "with_genres=28&sort_by=popularity.desc",
+  },
+  {
+    key: "scifi",
+    label: "Sci-Fi & Cyberpunk",
+    eyebrow: "WORLDS BEYOND OURS",
+    icon: Compass,
+    params: "with_genres=878&sort_by=popularity.desc",
+  },
+  {
+    key: "anime",
+    label: "Anime & Fantasy",
+    eyebrow: "ANIMATION & ADVENTURE",
+    icon: Tv,
+    params: "with_genres=16&with_original_language=ja&sort_by=popularity.desc",
+  },
+  {
+    key: "horror",
+    label: "Horror & Suspense",
+    eyebrow: "DARK STORIES FOR BRAVE VIEWERS",
+    icon: Sparkles,
+    params: "with_genres=27&sort_by=popularity.desc",
+  },
+];
+
+async function searchTitles(query: string): Promise<ExploreTitle[]> {
+  const data = await tmdbFetch<{ results: TmdbItem[] }>("search/multi", { query });
+  return data.results
+    .filter((item) => item.poster_path && (item.media_type === "movie" || item.media_type === "tv"))
+    .slice(0, 30)
+    .map((item) => ({
+      id: item.id,
+      name: item.title ?? item.name ?? "Untitled",
+      poster: `https://image.tmdb.org/t/p/w500${item.poster_path}`,
+      type: item.media_type as "movie" | "tv",
+      year: (item.release_date ?? item.first_air_date ?? "").slice(0, 4),
+      rating: item.vote_average && item.vote_average > 0 ? item.vote_average.toFixed(1) : undefined,
+    }));
+}
+
+async function discover(params: string, key: string): Promise<ExploreTitle[]> {
+  const media = key === "anime" ? "tv" : "movie";
+  const data = await tmdbFetch<{ results: TmdbItem[] }>(`discover/${media}`, {
+    ...Object.fromEntries(new URLSearchParams(params)),
+    vote_count: "80",
+  });
+  return data.results
+    .filter((item) => item.poster_path)
+    .slice(0, 20)
+    .map((item) => ({
+      id: item.id,
+      name: item.title ?? item.name ?? "Untitled",
+      poster: `https://image.tmdb.org/t/p/w500${item.poster_path}`,
+      type: media,
+      year: (item.release_date ?? item.first_air_date ?? "").slice(0, 4),
+      rating: item.vote_average && item.vote_average > 0 ? item.vote_average.toFixed(1) : undefined,
+    }));
+}
+
+function ExplorePage() {
+  const [query, setQuery] = useState("");
+  const settings = useSettings();
+  const search = useQuery({
+    queryKey: ["tmdb-search", query],
+    queryFn: () => searchTitles(query.trim()),
+    enabled: query.trim().length >= 2,
+    staleTime: 1000 * 60 * 10,
+  });
+
+  const filteredSearch = useMemo(
+    () =>
+      filterMatureContent(
+        search.data ?? [],
+        (t) => ({
+          name: t.name,
+          rating: t.rating,
+        }),
+        settings.app.matureContent,
+      ),
+    [search.data, settings.app.matureContent],
+  );
+
+  return (
+    <div className="min-h-screen bg-[#090a0f] pb-24 text-foreground">
+      <MobileHeader />
+
+      <main className="px-4 pt-4 sm:px-6">
+        {/* Search Bar */}
+        <div className="relative mb-5 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-white shadow-lg">
+          <Search className="size-4 text-muted-foreground" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search movies, series, anime by title or actor…"
+            className="w-full bg-transparent text-xs text-white outline-none placeholder:text-muted-foreground"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="text-muted-foreground hover:text-white"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Search Results if query exists */}
+        {query.trim().length >= 2 ? (
+          <section aria-labelledby="search-results">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 id="search-results" className="font-display text-base font-bold text-white">
+                Results for “{query}”
+              </h2>
+              <span className="text-xs text-muted-foreground">
+                {search.isLoading ? "Searching…" : `${search.data?.length ?? 0} titles`}
+              </span>
+            </div>
+
+            {search.isError ? (
+              <p className="rounded-xl border border-white/10 p-6 text-center text-xs text-muted-foreground">
+                Search is temporarily unavailable.
+              </p>
+            ) : search.isLoading ? (
+              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
+                {Array.from({ length: 9 }).map((_, index) => (
+                  <div key={index} className="aspect-[2/3] animate-pulse rounded-xl bg-white/5" />
+                ))}
+              </div>
+            ) : filteredSearch.length ? (
+              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+                {filteredSearch.map((title) => (
+                  <Link
+                    key={`${title.type}-${title.id}`}
+                    to="/title/$id/$type"
+                    params={{ id: String(title.id), type: title.type }}
+                    onClick={() => triggerHaptic("light")}
+                    className="group min-w-0 text-left active:scale-95 transition-transform"
+                  >
+                    <div className="poster-card aspect-[2/3] overflow-hidden bg-surface">
+                      <img
+                        src={title.poster}
+                        alt={title.name}
+                        loading="lazy"
+                        className="size-full object-cover transition group-hover:scale-105"
+                      />
+                      {title.rating && (
+                        <span className="absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded bg-black/75 px-1 py-0.5 text-[8px] font-bold text-emerald-400 backdrop-blur-md">
+                          <Star className="size-2 fill-current" /> {title.rating}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 truncate text-xs font-bold text-white/90">{title.name}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {title.year} • {title.type === "tv" ? "TV" : "Movie"}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="py-16 text-center text-xs text-muted-foreground">
+                No titles matched “{query}”.
+              </p>
+            )}
+          </section>
+        ) : (
+          /* Curated Explore Rails */
+          <div className="space-y-8">
+            {sections.map((section) => (
+              <ExploreRail
+                key={section.key}
+                section={section}
+                allowMature={settings.app.matureContent}
+              />
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function ExploreRail({
+  section,
+  allowMature,
+}: {
+  section: (typeof sections)[number];
+  allowMature: boolean;
+}) {
+  const {
+    data = [],
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["explore", section.key],
+    queryFn: () => discover(section.params, section.key),
+    staleTime: 1000 * 60 * 30,
+  });
+  const Icon = section.icon;
+  const items = useMemo(
+    () =>
+      filterMatureContent(
+        data,
+        (t) => ({ name: t.name, rating: t.rating }),
+        allowMature,
+      ),
+    [data, allowMature],
+  );
+
+  return (
+    <section aria-labelledby={`explore-${section.key}`}>
+      <div className="mb-2.5 flex items-end justify-between">
+        <div>
+          <p className="eyebrow flex items-center gap-1.5 text-primary">
+            <Icon className="size-3" /> {section.eyebrow}
+          </p>
+          <h2
+            id={`explore-${section.key}`}
+            className="font-display mt-0.5 text-base font-extrabold tracking-tight text-white sm:text-xl"
+          >
+            {section.label}
+          </h2>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex gap-2.5 overflow-hidden">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div
+              key={index}
+              className="aspect-[2/3] w-28 shrink-0 animate-pulse rounded-xl bg-white/5"
+            />
+          ))}
+        </div>
+      ) : isError ? (
+        <p className="rounded-xl border border-white/10 p-4 text-xs text-muted-foreground">
+          This category is temporarily unavailable.
+        </p>
+      ) : (
+        <div className="touch-rail no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+          {items.map((title) => (
+            <Link
+              key={title.id}
+              to="/title/$id/$type"
+              params={{ id: String(title.id), type: title.type }}
+              onClick={() => triggerHaptic("light")}
+              className="group w-[30vw] min-w-[105px] max-w-[140px] shrink-0 snap-start text-left active:scale-95 transition-transform"
+            >
+              <div className="poster-card aspect-[2/3] overflow-hidden bg-surface">
+                <img
+                  src={title.poster}
+                  alt={title.name}
+                  loading="lazy"
+                  className="size-full object-cover transition duration-300 group-hover:scale-105"
+                />
+                {title.rating && (
+                  <span className="absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded bg-black/75 px-1 py-0.5 text-[8px] font-bold text-emerald-400 backdrop-blur-md">
+                    <Star className="size-2 fill-current" /> {title.rating}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 truncate text-xs font-bold text-white/90">{title.name}</p>
+              <p className="text-[10px] text-muted-foreground">{title.year}</p>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default ExplorePage;

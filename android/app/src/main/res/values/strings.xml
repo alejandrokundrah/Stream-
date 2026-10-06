@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">STREAM+</string>
+    <string name="title_activity_main">STREAM+</string>
+    <string name="package_name">com.streamplus.app</string>
+    <string name="custom_url_scheme">com.streamplus.app</string>
+</resources>

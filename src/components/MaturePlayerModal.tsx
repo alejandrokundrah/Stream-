@@ -1,0 +1,185 @@
+import { useEffect, useState } from "react";
+import { AlertCircle, ChevronDown, ExternalLink, RotateCcw, X } from "lucide-react";
+import type { MatureVideo } from "../lib/eporner";
+import { triggerHaptic } from "../lib/haptics";
+import { openExternal } from "../lib/external-link";
+import { setImmersiveMode } from "../lib/immersive";
+import { registerOverlayClose } from "../lib/overlay";
+import { enterLandscapeTheatre, exitLandscapeTheatre } from "../lib/screen-orientation";
+import { EmbeddedPlayerFrame } from "./EmbeddedPlayerFrame";
+
+// The embed pulls jQuery, video.js and the media segments before it can play, so
+// it can legitimately take well past a few seconds on a mobile connection. The
+// watchdog therefore never covers the player: it only raises a dismissible bar,
+// because a slow embed and a blocked one look identical from here.
+const LOAD_WATCHDOG_MS = 15000;
+
+type MaturePlayerModalProps = {
+  video: MatureVideo;
+  close: () => void;
+};
+
+export function MaturePlayerModal({ video, close }: MaturePlayerModalProps) {
+  const [status, setStatus] = useState<"loading" | "ready" | "stalled">("loading");
+  const [nonce, setNonce] = useState(0);
+
+  useEffect(() => {
+    void setImmersiveMode(true);
+    void enterLandscapeTheatre().catch(() => undefined);
+    return () => {
+      void setImmersiveMode(false);
+      void exitLandscapeTheatre();
+    };
+  }, []);
+
+  useEffect(() => {
+    registerOverlayClose(close);
+    return () => registerOverlayClose(null);
+  }, [close]);
+
+  useEffect(() => {
+    setStatus("loading");
+    const timer = window.setTimeout(() => setStatus("stalled"), LOAD_WATCHDOG_MS);
+    return () => window.clearTimeout(timer);
+  }, [nonce]);
+
+  const retry = () => {
+    triggerHaptic("light");
+    setStatus("loading");
+    setNonce((value) => value + 1);
+  };
+
+  const stalled = status === "stalled";
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex flex-col bg-black"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${video.title} player`}
+    >
+      <header className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#090a0f] px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))]">
+        <button
+          type="button"
+          onClick={close}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white active:scale-90"
+          aria-label="Close player"
+        >
+          <ChevronDown className="size-5" />
+        </button>
+        <h2 className="min-w-0 flex-1 truncate font-display text-sm font-bold text-white">
+          {video.title}
+        </h2>
+        <button
+          type="button"
+          onClick={retry}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white active:scale-90"
+          aria-label="Reload video"
+        >
+          <RotateCcw className="size-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => void openExternal(video.watchUrl)}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white active:scale-90"
+          aria-label="Open video in browser"
+        >
+          <ExternalLink className="size-4" />
+        </button>
+        <button
+          type="button"
+          onClick={close}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white active:scale-90"
+          aria-label="Close player"
+        >
+          <X className="size-4" />
+        </button>
+      </header>
+
+      <div className="relative flex min-h-0 flex-1 items-center justify-center bg-black">
+        <div className="relative aspect-video h-auto w-full max-h-full max-w-full">
+          {/* Poster sits under the embed so a blocked frame still shows something
+              recognisable instead of a bare black rectangle. */}
+          {video.thumbnail && (
+            <img
+              src={video.thumbnail}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 size-full bg-black object-contain opacity-40"
+            />
+          )}
+
+          {status === "loading" && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/60">
+              <div className="size-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <p className="text-[11px] text-white/70">Loading video…</p>
+            </div>
+          )}
+
+          <EmbeddedPlayerFrame
+            key={`${video.id}-${nonce}`}
+            src={video.embedUrl}
+            title={video.title}
+            onLoad={() => setStatus((current) => (current === "loading" ? "ready" : current))}
+            className="absolute inset-0 size-full border-0"
+          />
+
+          {status === "ready" && (
+            <div className="pointer-events-none absolute bottom-3 right-3 z-10">
+              <button
+                type="button"
+                onClick={() => void openExternal(video.watchUrl)}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg bg-black/75 px-2.5 py-2 text-[10px] font-bold text-white/80 backdrop-blur hover:text-white"
+              >
+                <ExternalLink className="size-3" />
+                Trouble with controls?
+              </button>
+            </div>
+          )}
+
+          {/* Recovery affordance. Deliberately not a full-cover error screen:
+              hiding a working player behind it is what made every playback look
+              broken. */}
+          {stalled && (
+            <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 bg-gradient-to-t from-black via-black/90 to-transparent p-3 pb-4">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="size-4 shrink-0 text-primary" />
+                <p className="min-w-0 flex-1 text-[11px] leading-snug text-white/80">
+                  Still loading. If nothing plays, retry — or open the video in your browser.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={retry}
+                  className="rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white active:scale-95"
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void openExternal(video.watchUrl)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white active:scale-95"
+                >
+                  <ExternalLink className="size-3.5" />
+                  Open in browser
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatus("ready")}
+                  className="ml-auto rounded-xl px-3 py-2 text-xs font-bold text-white/60 active:scale-95"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <p className="shrink-0 border-t border-white/10 bg-[#090a0f] px-4 py-2 text-[10px] text-white/50">
+        {video.duration} · {video.watchUrl.replace(/^https:\/\/www\./, "")}
+      </p>
+    </div>
+  );
+}

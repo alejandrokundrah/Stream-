@@ -1,0 +1,29 @@
+# The 18+ section is PIN-gated and must never be indexed.
+# The Disallow has to be repeated per group: a crawler only reads the group
+# that matches its own token, so a single entry under "User-agent: *" would
+# leave Googlebot and Bingbot free to crawl it.
+
+User-agent: Googlebot
+Allow: /
+Disallow: /mature
+Disallow: /api/mature
+
+User-agent: Bingbot
+Allow: /
+Disallow: /mature
+Disallow: /api/mature
+
+User-agent: Twitterbot
+Allow: /
+Disallow: /mature
+Disallow: /api/mature
+
+User-agent: facebookexternalhit
+Allow: /
+Disallow: /mature
+Disallow: /api/mature
+
+User-agent: *
+Allow: /
+Disallow: /mature
+Disallow: /api/mature
