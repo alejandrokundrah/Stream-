@@ -540,7 +540,6 @@ function StreamApp() {
               eyebrow="HOTTEST THIS WEEK"
               title="Trending Now"
               items={catalog.slice(0, 14)}
-              onPlay={setActiveTitle}
               seeMoreHref="/explore"
               savedTitles={savedTitles}
               onToggleWatchlist={toggleWatchlist}
@@ -551,7 +550,6 @@ function StreamApp() {
           <div id="top10-section">
             <TopTen
               items={catalog}
-              onPlay={setActiveTitle}
               savedTitles={savedTitles}
               onToggleWatchlist={toggleWatchlist}
             />
@@ -563,7 +561,6 @@ function StreamApp() {
               eyebrow="HIGH OCTANE & ADRENALINE"
               title="Action & Adventure"
               items={action}
-              onPlay={setActiveTitle}
               seeMoreHref="/movies"
               savedTitles={savedTitles}
               onToggleWatchlist={toggleWatchlist}
@@ -614,7 +611,6 @@ function StreamApp() {
               eyebrow="WORLDS BEYOND OURS"
               title="Sci-Fi & Cyberpunk"
               items={sciFi}
-              onPlay={setActiveTitle}
               seeMoreHref="/explore"
               savedTitles={savedTitles}
               onToggleWatchlist={toggleWatchlist}
@@ -627,7 +623,6 @@ function StreamApp() {
               eyebrow="ANIMATION & FANTASY"
               title="Top Anime Series"
               items={anime}
-              onPlay={setActiveTitle}
               seeMoreHref="/series"
               savedTitles={savedTitles}
               onToggleWatchlist={toggleWatchlist}
@@ -640,7 +635,6 @@ function StreamApp() {
               eyebrow="DARK STORIES FOR BRAVE VIEWERS"
               title="Horror & Thrillers"
               items={horror}
-              onPlay={setActiveTitle}
               seeMoreHref="/explore"
               savedTitles={savedTitles}
               onToggleWatchlist={toggleWatchlist}
@@ -652,7 +646,6 @@ function StreamApp() {
             eyebrow="QUICK ENTERTAINMENT"
             title="90-Minute Crazy Movies"
             items={ninetyMinute}
-            onPlay={setActiveTitle}
             seeMoreHref="/movies"
             savedTitles={savedTitles}
             onToggleWatchlist={toggleWatchlist}
@@ -732,7 +725,6 @@ function TitleRail({
   eyebrow,
   title,
   items,
-  onPlay,
   seeMoreHref,
   savedTitles,
   onToggleWatchlist,
@@ -740,7 +732,6 @@ function TitleRail({
   eyebrow: string;
   title: string;
   items: Title[];
-  onPlay: (title: Title) => void;
   seeMoreHref?: string;
   savedTitles?: Set<string>;
   onToggleWatchlist?: (title: Title) => void;
@@ -786,7 +777,6 @@ function TitleRail({
           <TitleCard
             key={item.id}
             title={item}
-            onPlay={onPlay}
             isSaved={savedTitles?.has(`${item.mediaType}-${item.id}`)}
             onToggleWatchlist={onToggleWatchlist}
           />
@@ -798,14 +788,8 @@ function TitleRail({
 
 function TitleCard({
   title,
-  onPlay,
-  isSaved,
-  onToggleWatchlist,
 }: {
   title: Title;
-  onPlay: (title: Title) => void;
-  isSaved?: boolean;
-  onToggleWatchlist?: (title: Title) => void;
 }) {
   const mediaKind = title.mediaType === "tv" ? "tv" : "movie";
 
@@ -844,20 +828,6 @@ function TitleCard({
           {title.type}
         </span>
 
-        {/* Play overlay button on tap/hover */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            triggerHaptic("medium");
-            onPlay(title);
-          }}
-          className="absolute bottom-2 right-2 z-10 flex size-8 items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-primary/30 transition-all active:scale-85 sm:opacity-0 sm:group-hover:scale-110 sm:group-hover:opacity-100"
-          aria-label={`Play ${title.name}`}
-        >
-          <Play className="size-3.5 fill-current translate-x-0.5" />
-        </button>
       </Link>
 
       <div className="mt-1.5">
@@ -881,10 +851,8 @@ function TitleCard({
 
 function TopTen({
   items,
-  onPlay,
 }: {
   items: Title[];
-  onPlay: (title: Title) => void;
   savedTitles?: Set<string>;
   onToggleWatchlist?: (title: Title) => void;
 }) {
@@ -913,19 +881,6 @@ function TopTen({
                   loading="lazy"
                   className="size-full object-cover transition-transform group-hover:scale-105"
                 />
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    triggerHaptic("medium");
-                    onPlay(title);
-                  }}
-                  className="absolute bottom-2 right-2 flex size-7 items-center justify-center rounded-full bg-primary text-white shadow-md active:scale-90"
-                  aria-label={`Play ${title.name}`}
-                >
-                  <Play className="size-3 fill-current translate-x-0.5" />
-                </button>
               </div>
             </Link>
           );
