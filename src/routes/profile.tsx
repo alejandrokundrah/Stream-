@@ -33,7 +33,7 @@ import {
 import { Separator } from "../components/ui/separator";
 import { Switch } from "../components/ui/switch";
 import { Label } from "../components/ui/label";
-import { Avatar, AvatarFallback } from "../components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
 import { MobileHeader } from "../components/MobileHeader";
 import {
   clearHistory,
@@ -100,6 +100,27 @@ function useAuth(): AuthState {
 /** Remembers the open section. Scoped to the profile tab bar, deliberately not
  *  `streamplus:settings` — that key belongs to the app preferences themselves. */
 const TAB_STORAGE_KEY = "streamplus:profile:tab";
+const PROFILE_STORAGE_KEY = "streamplus:profile:identity";
+
+type LocalProfile = {
+  name: string;
+  image: string;
+};
+
+function readLocalProfile(): LocalProfile {
+  if (typeof window === "undefined") return { name: "", image: "" };
+  try {
+    const value = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!value) return { name: "", image: "" };
+    const parsed = JSON.parse(value) as Partial<LocalProfile>;
+    return {
+      name: typeof parsed.name === "string" ? parsed.name : "",
+      image: typeof parsed.image === "string" ? parsed.image : "",
+    };
+  } catch {
+    return { name: "", image: "" };
+  }
+}
 
 type PlatformPlan = {
   id: string;
@@ -166,6 +187,7 @@ const platformPlans: PlatformPlan[] = [
 const subscriptionLengths = [1, 3, 6, 12];
 
 function ProfilePage() {
+  const [profile, setProfile] = useState<LocalProfile>(readLocalProfile);
   const [tab, setTab] = useState<Tab>(() => {
     if (typeof window === "undefined") return "settings";
     return window.localStorage.getItem(TAB_STORAGE_KEY) === "library" ? "library" : "settings";
@@ -175,12 +197,17 @@ function ProfilePage() {
     window.localStorage.setItem(TAB_STORAGE_KEY, tab);
   }, [tab]);
 
+  function saveProfile(next: LocalProfile) {
+    setProfile(next);
+    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next));
+  }
+
   return (
     <div className="min-h-screen bg-[#090a0f] pb-28 text-foreground">
       <MobileHeader />
 
       <main className="px-4 pt-4 sm:px-6">
-        <ProfileHeader />
+        <ProfileHeader profile={profile} />
 
         <nav
           aria-label="Profile sections"
@@ -210,7 +237,13 @@ function ProfilePage() {
           </div>
         </nav>
 
-        <div className="fade-up mt-4">{tab === "library" ? <LibraryTab /> : <SettingsTab />}</div>
+        <div className="fade-up mt-4">
+          {tab === "library" ? (
+            <LibraryTab />
+          ) : (
+            <SettingsTab profile={profile} onProfileChange={saveProfile} />
+          )}
+        </div>
       </main>
     </div>
   );
@@ -266,7 +299,7 @@ function useLibraryCounts() {
   return counts;
 }
 
-function ProfileHeader() {
+function ProfileHeader({ profile }: { profile: LocalProfile }) {
   const auth = useAuth();
   const navigate = useNavigate();
   const onDevice = usesDeviceLibrary();
@@ -274,7 +307,7 @@ function ProfileHeader() {
   const gate = useAdultPinGate();
   const app = useSettings().app;
 
-  const displayName = auth.status === "signed-in" && auth.name ? auth.name : null;
+  const displayName = profile.name.trim() || (auth.status === "signed-in" ? auth.name : null);
   const initials =
     (displayName ?? "Guest")
       .split(" ")
@@ -311,6 +344,7 @@ function ProfileHeader() {
       <div className="relative flex items-start gap-4">
         <div className="relative shrink-0">
           <Avatar className="size-16 rounded-2xl ring-1 ring-white/15">
+            {profile.image && <AvatarImage src={profile.image} alt={`${displayName ?? "User"} profile`} />}
             <AvatarFallback className="bg-gradient-to-br from-primary/25 to-primary/5 font-display text-2xl font-extrabold text-primary">
               {initials}
             </AvatarFallback>
@@ -668,7 +702,13 @@ function PlatformStore() {
   );
 }
 
-function SettingsTab() {
+function SettingsTab({
+  profile,
+  onProfileChange,
+}: {
+  profile: LocalProfile;
+  onProfileChange: (profile: LocalProfile) => void;
+}) {
   const settings = useSettings();
   const app = settings.app;
   const navigate = useNavigate();
@@ -682,6 +722,9 @@ function SettingsTab() {
    * or else is just no-op (create/change/remove flows).
    */
   const [pendingMatureValue, setPendingMatureValue] = useState<boolean | null>(null);
+  const [profileName, setProfileName] = useState(profile.name);
+  const [profileImage, setProfileImage] = useState(profile.image);
+  const [profileNotice, setProfileNotice] = useState("");
 
   const update = <K extends keyof AppSettings>(k: K, v: AppSettings[K]) =>
     settings.setAppSetting(k, v);
@@ -729,6 +772,85 @@ function SettingsTab() {
 
   return (
     <div className="space-y-6">
+      <Section title="Profile" subtitle="Stored on this device">
+        <GroupCard>
+          <div className="flex items-center gap-3 px-4 py-4">
+            <Avatar className="size-14 rounded-2xl ring-1 ring-white/15">
+              {profileImage && <AvatarImage src={profileImage} alt="Profile preview" />}
+              <AvatarFallback className="bg-gradient-to-br from-primary/25 to-primary/5 font-display text-xl font-extrabold text-primary">
+                {(profileName.trim()[0] || "G").toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-white">Personalize your profile</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                Add a name and picture for this device.
+              </p>
+            </div>
+            <label className="shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-[11px] font-bold text-white transition hover:bg-white/10">
+              {profileImage ? "Change photo" : "Add photo"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 2 * 1024 * 1024) {
+                    setProfileNotice("Choose an image smaller than 2 MB.");
+                    event.target.value = "";
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    setProfileImage(String(reader.result));
+                    setProfileNotice("");
+                  };
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </label>
+          </div>
+          <GroupSeparator />
+          <div className="px-4 py-3.5">
+            <label htmlFor="profile-name" className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              Display name
+            </label>
+            <input
+              id="profile-name"
+              value={profileName}
+              onChange={(event) => setProfileName(event.target.value)}
+              maxLength={40}
+              placeholder="Enter your name"
+              className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white outline-none placeholder:text-muted-foreground focus:border-primary/60 focus:ring-1 focus:ring-primary/40"
+            />
+            {profileImage && (
+              <button
+                type="button"
+                onClick={() => setProfileImage("")}
+                className="mt-2 text-[11px] font-semibold text-muted-foreground hover:text-white"
+              >
+                Remove profile picture
+              </button>
+            )}
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <p className="text-[10px] text-muted-foreground">{profileNotice || "Your profile is saved on this device."}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("light");
+                  onProfileChange({ name: profileName.trim(), image: profileImage });
+                  setProfileNotice("Profile saved.");
+                }}
+                className="shrink-0 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white transition hover:bg-primary/90 active:scale-95"
+              >
+                Save profile
+              </button>
+            </div>
+          </div>
+        </GroupCard>
+      </Section>
+
       {/* 18+ access leads: it gates what the rest of the app can show. */}
       <Section title="Parental controls" subtitle="18+ section">
         <GroupCard>
