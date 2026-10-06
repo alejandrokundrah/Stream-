@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bookmark,
@@ -31,6 +31,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "../components/MobileHeader";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { useProfiles } from "../lib/profiles";
+import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings";
 
 export const Route = createFileRoute("/")({
   loader: () => fetchTmdbTitles(),
@@ -138,7 +139,7 @@ function mapTmdbTitles(items: TmdbResult[]): Title[] {
         detail: item.overview || "Now streaming on STREAM+",
         genres: (item.genre_ids ?? [])
           .map((id) => tmdbGenres[id])
-          .filter(Boolean)
+          .filter((genre): genre is string => Boolean(genre))
           .slice(0, 3),
         year: (item.release_date ?? item.first_air_date ?? "").slice(0, 4) || "2026",
         rating: item.vote_average && item.vote_average > 0 ? item.vote_average.toFixed(1) : "8.4",
@@ -202,6 +203,7 @@ function StreamApp() {
   const navigate = useNavigate();
   const onDevice = usesDeviceLibrary();
   const { activeProfile } = useProfiles();
+  const { settings: activeProfileSettings } = useProfileSettings(activeProfile?.id);
   const kidsOnly = activeProfile?.isKids === true;
   const initialTitles = Route.useLoaderData();
 
@@ -216,7 +218,19 @@ function StreamApp() {
     staleTime: 1000 * 60 * 30,
   });
 
-  const catalog = kidsOnly ? liveTitles.filter(isKidsTitle) : liveTitles;
+  const canShow = useCallback(
+    (title: Title) => {
+      if (!activeProfileSettings) return true;
+      return isTitleAllowedForProfile(activeProfileSettings, {
+        id: title.id,
+        mediaType: title.mediaType,
+        kidFriendly: title.kid_friendly === true || isKidsTitle(title),
+        ...(title.rating ? { rating: title.rating } : {}),
+      });
+    },
+    [activeProfileSettings],
+  );
+  const catalog = liveTitles.filter((title) => (!kidsOnly || isKidsTitle(title)) && canShow(title));
 
   const { data: anime = [] } = useQuery({
     queryKey: ["tmdb-category", "anime"],
@@ -252,11 +266,18 @@ function StreamApp() {
   const [recentlyWatched, setRecentlyWatched] = useState<LibraryEntry[]>([]);
   useEffect(() => {
     const refreshHistory = () =>
-      void loadHistory().then((items) => setRecentlyWatched(items.slice(0, 12)));
+      void loadHistory().then((items) => {
+        const hidden = activeProfileSettings?.hiddenContinueWatching ?? [];
+        setRecentlyWatched(
+          items
+            .filter((item) => !hidden.includes(`${item.mediaType}:${item.mediaId}`))
+            .slice(0, 12),
+        );
+      });
     refreshHistory();
     window.addEventListener("streamplus:library-changed", refreshHistory);
     return () => window.removeEventListener("streamplus:library-changed", refreshHistory);
-  }, []);
+  }, [activeProfileSettings]);
 
   const handleRemoveHistory = (e: React.MouseEvent, item: LibraryEntry) => {
     e.stopPropagation();
@@ -278,11 +299,17 @@ function StreamApp() {
   const [heroIndex, setHeroIndex] = useState(0);
   const [savedTitles, setSavedTitles] = useState<Set<string>>(new Set());
 
-  const visibleAnime = kidsOnly ? anime.filter(isKidsTitle) : anime;
-  const visibleAction = kidsOnly ? action.filter(isKidsTitle) : action;
-  const visibleHorror = kidsOnly ? horror.filter(isKidsTitle) : horror;
-  const visibleSciFi = kidsOnly ? sciFi.filter(isKidsTitle) : sciFi;
-  const visibleNinetyMinute = kidsOnly ? ninetyMinute.filter(isKidsTitle) : ninetyMinute;
+  const visibleAnime = anime.filter((title) => (!kidsOnly || isKidsTitle(title)) && canShow(title));
+  const visibleAction = action.filter(
+    (title) => (!kidsOnly || isKidsTitle(title)) && canShow(title),
+  );
+  const visibleHorror = horror.filter(
+    (title) => (!kidsOnly || isKidsTitle(title)) && canShow(title),
+  );
+  const visibleSciFi = sciFi.filter((title) => (!kidsOnly || isKidsTitle(title)) && canShow(title));
+  const visibleNinetyMinute = ninetyMinute.filter(
+    (title) => (!kidsOnly || isKidsTitle(title)) && canShow(title),
+  );
 
   // Watchlist sync
   useEffect(() => {
@@ -329,7 +356,7 @@ function StreamApp() {
 
   const results = useMemo(() => {
     if (normalizedQuery.length >= 2)
-      return kidsOnly ? searchTitles.filter(isKidsTitle) : searchTitles;
+      return searchTitles.filter((title) => (!kidsOnly || isKidsTitle(title)) && canShow(title));
     if (!normalizedQuery) return catalog;
     const normalized = normalizedQuery.toLowerCase();
     return catalog.filter((title) =>
@@ -338,7 +365,7 @@ function StreamApp() {
         .toLowerCase()
         .includes(normalized),
     );
-  }, [catalog, kidsOnly, normalizedQuery, searchTitles]);
+  }, [catalog, canShow, kidsOnly, normalizedQuery, searchTitles]);
 
   const quickFilters = [
     { label: "Trending", icon: Flame, targetId: "trending-section" },

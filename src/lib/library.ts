@@ -34,7 +34,10 @@ export type WatchlistState = { status: "ready"; items: LibraryEntry[] } | { stat
 
 const PIN_HASH_KEY = "streamplus:adultPin:hash";
 const PIN_BYPASS_KEY = "streamplus:adultPin:bypass";
+const PIN_ATTEMPTS_KEY = "streamplus:parentalPin:attempts";
+const PIN_LOCK_KEY = "streamplus:parentalPin:locked-until";
 const BYPASS_TTL_MS = 1000 * 60 * 15; // 15 minutes
+const PIN_LOCKOUT_MS = 1000 * 30;
 
 /** Reported back to the UI so a failed save can say what actually went wrong. */
 export type PinSaveResult = { ok: true } | { ok: false; reason: string };
@@ -206,6 +209,9 @@ export async function setAdultPin(pin: string): Promise<PinSaveResult> {
     return { ok: false, reason: PIN_SAVE_STORAGE_ERROR };
   }
 
+  safeRemove("local", PIN_ATTEMPTS_KEY);
+  safeRemove("local", PIN_LOCK_KEY);
+
   // The caller just typed the PIN twice, so ownership is proven — grant the
   // same unlock window a verify would, otherwise creating a PIN would leave
   // the user locked out of the content they just enabled. A sessionStorage
@@ -220,9 +226,26 @@ export async function verifyAdultPin(pin: string): Promise<boolean> {
   if (typeof window === "undefined") return false;
   const stored = safeGet("local", PIN_HASH_KEY);
   if (!stored) return false;
+  const lockedUntil = Number(safeGet("local", PIN_LOCK_KEY) ?? 0);
+  if (lockedUntil > Date.now()) return false;
   const ok = (await sha256(pin)) === stored;
-  if (ok) grantAdultBypass();
+  if (ok) {
+    safeRemove("local", PIN_ATTEMPTS_KEY);
+    safeRemove("local", PIN_LOCK_KEY);
+    grantAdultBypass();
+  } else {
+    const attempts = Number(safeGet("local", PIN_ATTEMPTS_KEY) ?? 0) + 1;
+    if (attempts >= 5) {
+      safeSet("local", PIN_LOCK_KEY, String(Date.now() + PIN_LOCKOUT_MS));
+      safeRemove("local", PIN_ATTEMPTS_KEY);
+    } else safeSet("local", PIN_ATTEMPTS_KEY, String(attempts));
+  }
   return ok;
+}
+
+export function getAdultPinLockRemaining(): number {
+  const until = Number(safeGet("local", PIN_LOCK_KEY) ?? 0);
+  return Math.max(0, until - Date.now());
 }
 
 export function removeAdultPin(): boolean {

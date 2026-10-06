@@ -22,6 +22,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { PinGateSheet } from "../components/PinGateSheet";
 import { useProfiles } from "../lib/profiles";
+import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings";
 
 export const Route = createFileRoute("/title/$id/$type")({
   ssr: false,
@@ -108,6 +109,7 @@ function TitleDetailsPage() {
   const mediaType = toMediaKind(type);
   const { activeProfile } = useProfiles();
   const kidsOnly = activeProfile?.isKids === true;
+  const { settings: activeProfileSettings } = useProfileSettings(activeProfile?.id);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["title-details", id, mediaType],
@@ -133,12 +135,12 @@ function TitleDetailsPage() {
   const isMature = useMemo(() => {
     if (!data) return false;
     return isMatureTitle({
-      title: data.title,
-      name: data.name,
-      overview: data.overview,
+      ...(data.title ? { title: data.title } : {}),
+      ...(data.name ? { name: data.name } : {}),
+      ...(data.overview ? { overview: data.overview } : {}),
       genres: (data.genres ?? []).map((g) => g.name),
       rating: String(data.vote_average ?? 0),
-      voteAverage: data.vote_average,
+      ...(data.vote_average === undefined ? {} : { voteAverage: data.vote_average }),
     });
   }, [data]);
 
@@ -150,10 +152,20 @@ function TitleDetailsPage() {
       (data.kid_friendly === true ||
         (data.genres ?? []).some((genre) => [16, 10751, 10762].includes(genre.id))),
     );
+  const profileTitleAllowed =
+    !activeProfileSettings ||
+    !data ||
+    isTitleAllowedForProfile(activeProfileSettings, {
+      id,
+      mediaType,
+      kidFriendly: (data.genres ?? []).some((genre) => [16, 10751, 10762].includes(genre.id)),
+      ...(data.adult === undefined ? {} : { adult: data.adult }),
+      ...(data.vote_average === undefined ? {} : { rating: data.vote_average }),
+    });
 
   useEffect(() => {
-    if (data && kidsOnly && !kidAllowed) void navigate({ to: "/" });
-  }, [data, kidAllowed, kidsOnly, navigate]);
+    if (data && ((!kidAllowed && kidsOnly) || !profileTitleAllowed)) void navigate({ to: "/" });
+  }, [data, kidAllowed, kidsOnly, navigate, profileTitleAllowed]);
 
   // If PIN is configured and session is bypassed -> allow access.
   // This re-checks whenever bypassTick changes (after a successful PinGateSheet)
@@ -289,7 +301,7 @@ function TitleDetailsPage() {
     );
   }
 
-  if (data && kidsOnly && !kidAllowed) return null;
+  if (data && ((!kidAllowed && kidsOnly) || !profileTitleAllowed)) return null;
 
   if (isError || !data) {
     return (

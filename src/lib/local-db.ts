@@ -28,14 +28,62 @@ export type LocalMyListRecord = {
   addedAt: number;
 };
 
+export type ProfileSettingsRecord = {
+  profileId: string;
+  autoplayNextEpisode: boolean;
+  autoplayPreviews: boolean;
+  skipIntro: boolean;
+  skipRecap: boolean;
+  videoQuality: "auto" | "low" | "medium" | "high";
+  wifiOnlyStreaming: boolean;
+  dataSaver: boolean;
+  playbackSpeed: number;
+  subtitles: "off" | "auto" | "always";
+  subtitleLanguage: string;
+  audioLanguage: string;
+  interfaceLanguage: string;
+  contentLanguage: string;
+  subtitleSize: "S" | "M" | "L" | "XL";
+  subtitleColor: "white" | "yellow" | "cyan";
+  subtitleBackground: "none" | "box" | "shadow";
+  subtitleEdge: "none" | "outline" | "raised";
+  audioDescription: boolean;
+  maturityLevel: "kids" | "teens" | "adults";
+  requirePinToSwitch: boolean;
+  profileLocked: boolean;
+  blockedTitles: string[];
+  theme: "dark" | "light" | "system";
+  accent: "red" | "blue" | "purple" | "green" | "orange";
+  reduceMotion: boolean;
+  gridDensity: "comfortable" | "compact";
+  notifyNewReleases: boolean;
+  notifyRecommendations: boolean;
+  notifyContinueWatching: boolean;
+  downloadQuality: "standard" | "high";
+  downloadWifiOnly: boolean;
+  hiddenContinueWatching: string[];
+  updatedAt: number;
+};
+
+export type AppSettingsRecord = {
+  key: "app";
+  theme: "dark" | "light" | "system";
+  accent: "red" | "blue" | "purple" | "green" | "orange";
+  storageDownloads: number;
+  storageCache: number;
+  updatedAt: number;
+};
+
 type MetaRecord = { key: string; value: unknown };
 
 const DB_NAME = "streamplus-local";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const PROFILE_STORE = "profiles";
 const HISTORY_STORE = "watch_history";
 const MY_LIST_STORE = "my_list";
 const META_STORE = "meta";
+const PROFILE_SETTINGS_STORE = "profile_settings";
+const APP_SETTINGS_STORE = "app_settings";
 
 let databasePromise: Promise<IDBDatabase> | null = null;
 
@@ -94,6 +142,12 @@ const openDatabase = () => {
 
         if (!db.objectStoreNames.contains(META_STORE))
           db.createObjectStore(META_STORE, { keyPath: "key" });
+        if (!db.objectStoreNames.contains(PROFILE_SETTINGS_STORE)) {
+          const settings = db.createObjectStore(PROFILE_SETTINGS_STORE, { keyPath: "profileId" });
+          settings.createIndex("updatedAt", "updatedAt");
+        }
+        if (!db.objectStoreNames.contains(APP_SETTINGS_STORE))
+          db.createObjectStore(APP_SETTINGS_STORE, { keyPath: "key" });
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error ?? new Error("Unable to open IndexedDB"));
@@ -133,7 +187,11 @@ const readJson = <T>(key: string, fallback: T): T => {
 };
 
 const migrateLegacyStorage = async () => {
-  if (await getMeta("legacyMigrationComplete", false)) return;
+  if (
+    (await getMeta("legacyMigrationComplete", false)) &&
+    (await getMeta("appSettingsMigrationComplete", false))
+  )
+    return;
 
   const existingProfiles = await readAll<LocalProfileRecord>(PROFILE_STORE);
   let profiles = existingProfiles;
@@ -210,6 +268,25 @@ const migrateLegacyStorage = async () => {
     await transactionDone(transaction);
   }
 
+  const legacyApp = readJson<{ darkMode?: boolean }>("streamplus:settings", {});
+  const appDatabase = await openDatabase();
+  const appTransaction = appDatabase.transaction(APP_SETTINGS_STORE, "readwrite");
+  const existingApp = await requestResult<AppSettingsRecord | undefined>(
+    appTransaction.objectStore(APP_SETTINGS_STORE).get("app"),
+  );
+  if (!existingApp) {
+    appTransaction.objectStore(APP_SETTINGS_STORE).put({
+      key: "app",
+      theme: legacyApp.darkMode === false ? "light" : "dark",
+      accent: "red",
+      storageDownloads: 0,
+      storageCache: 0,
+      updatedAt: Date.now(),
+    } satisfies AppSettingsRecord);
+  }
+  await transactionDone(appTransaction);
+  await setMeta("appSettingsMigrationComplete", true);
+
   await setMeta("legacyMigrationComplete", true);
 };
 
@@ -236,8 +313,12 @@ export const getLocalActiveProfile = () => getMeta<string | null>("activeProfile
 
 export const deleteLocalProfile = async (profileId: string) => {
   const db = await openDatabase();
-  const transaction = db.transaction([PROFILE_STORE, HISTORY_STORE, MY_LIST_STORE], "readwrite");
+  const transaction = db.transaction(
+    [PROFILE_STORE, HISTORY_STORE, MY_LIST_STORE, PROFILE_SETTINGS_STORE],
+    "readwrite",
+  );
   transaction.objectStore(PROFILE_STORE).delete(profileId);
+  transaction.objectStore(PROFILE_SETTINGS_STORE).delete(profileId);
   const history = transaction.objectStore(HISTORY_STORE);
   const historyRows = await requestResult<LocalHistoryRecord[]>(
     history.index("profileId").getAll(profileId),
@@ -327,6 +408,37 @@ export const removeLocalMyList = async (profileId: string, contentId: string) =>
     store.index("profileContent").get([profileId, contentId]),
   );
   if (existing) store.delete(existing.id);
+  await transactionDone(transaction);
+};
+
+export const getLocalProfileSettings = async (profileId: string) => {
+  const db = await openDatabase();
+  return requestResult<ProfileSettingsRecord | undefined>(
+    db
+      .transaction(PROFILE_SETTINGS_STORE, "readonly")
+      .objectStore(PROFILE_SETTINGS_STORE)
+      .get(profileId),
+  );
+};
+
+export const saveLocalProfileSettings = async (settings: ProfileSettingsRecord) => {
+  const db = await openDatabase();
+  const transaction = db.transaction(PROFILE_SETTINGS_STORE, "readwrite");
+  transaction.objectStore(PROFILE_SETTINGS_STORE).put(settings);
+  await transactionDone(transaction);
+};
+
+export const getLocalAppSettings = async () => {
+  const db = await openDatabase();
+  return requestResult<AppSettingsRecord | undefined>(
+    db.transaction(APP_SETTINGS_STORE, "readonly").objectStore(APP_SETTINGS_STORE).get("app"),
+  );
+};
+
+export const saveLocalAppSettings = async (settings: AppSettingsRecord) => {
+  const db = await openDatabase();
+  const transaction = db.transaction(APP_SETTINGS_STORE, "readwrite");
+  transaction.objectStore(APP_SETTINGS_STORE).put(settings);
   await transactionDone(transaction);
 };
 

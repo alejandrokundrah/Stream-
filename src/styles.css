@@ -40,6 +40,35 @@
   --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
 }
 
+:root[data-stream-accent="blue"] {
+  --primary: oklch(0.62 0.22 255);
+}
+:root[data-stream-accent="purple"] {
+  --primary: oklch(0.62 0.24 300);
+}
+:root[data-stream-accent="green"] {
+  --primary: oklch(0.68 0.19 155);
+}
+:root[data-stream-accent="orange"] {
+  --primary: oklch(0.7 0.2 55);
+}
+:root.light {
+  --background: oklch(0.97 0.006 255);
+  --foreground: oklch(0.16 0.01 255);
+  --muted-foreground: oklch(0.42 0.01 255);
+  --surface: oklch(0.99 0 0);
+  --border: oklch(0.2 0.01 255 / 0.16);
+  color-scheme: light;
+}
+:root.reduce-motion *,
+:root.reduce-motion *::before,
+:root.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
+
 * {
   box-sizing: border-box;
 }

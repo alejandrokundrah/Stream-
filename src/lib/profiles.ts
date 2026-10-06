@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { hasAdultPinSync, setAdultPin, verifyAdultPin } from "./library";
+import { getProfileSettings } from "./settings";
 import {
   deleteLocalProfile,
   getLocalActiveProfile,
@@ -109,7 +110,8 @@ export function useProfiles() {
     const profile = state.profiles.find((item) => item.id === id);
     if (!profile) return;
     const current = activeProfile;
-    if (current?.isKids && !profile.isKids) {
+    const targetSettings = await getProfileSettings(profile.id);
+    if (targetSettings.profileLocked || (current?.isKids && targetSettings.requirePinToSwitch)) {
       const pin = window.prompt(
         hasAdultPinSync()
           ? "Enter the parental PIN to leave Kids mode"
