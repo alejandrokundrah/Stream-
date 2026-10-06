@@ -62,6 +62,7 @@ export type ProfileSettingsRecord = {
   downloadQuality: "standard" | "high";
   downloadWifiOnly: boolean;
   hiddenContinueWatching: string[];
+  matureContent: boolean;
   updatedAt: number;
 };
 

@@ -43,6 +43,7 @@ export const DEFAULT_PROFILE_SETTINGS: Omit<ProfileSettingsRecord, "profileId" |
   downloadQuality: "standard",
   downloadWifiOnly: true,
   hiddenContinueWatching: [],
+  matureContent: false,
 };
 
 export const DEFAULT_APP_SETTINGS: Omit<AppSettingsRecord, "updatedAt"> = {

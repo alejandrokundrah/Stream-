@@ -1176,6 +1176,12 @@ function ParentalPanel({
           checked={settings.profileLocked}
           onChange={(value) => void update({ profileLocked: value })}
         />
+        <Toggle
+          label="Show 18+ content"
+          description="Display mature titles and 18+ section in navigation"
+          checked={settings.matureContent}
+          onChange={(value) => void update({ matureContent: value })}
+        />
       </Group>
       <Group title="Blocked titles">
         <div className="p-4">

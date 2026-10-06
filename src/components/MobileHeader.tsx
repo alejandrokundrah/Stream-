@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
 import { useAdultPinGate, useSettings } from "../lib/library";
+import { useProfileSettings } from "../lib/settings";
 import { useProfiles } from "../lib/profiles";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 
@@ -64,6 +65,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   const location = useLocation();
   const pathname = location.pathname;
   const settings = useSettings();
+  const profileSettings = useProfileSettings();
   const gate = useAdultPinGate();
   const { isKids, setKidsMode } = useProfiles();
 
@@ -118,7 +120,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
     }
   };
 
-  const matureEnabled = mounted && !isKids && settings.app.matureContent && gate.hasPin;
+  const matureEnabled = mounted && !isKids && profileSettings.settings?.matureContent && gate.hasPin;
 
   const categories = [
     { label: "Home", href: "/" },
