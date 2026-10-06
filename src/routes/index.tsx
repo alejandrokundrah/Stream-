@@ -139,7 +139,17 @@ function mapTmdbTitles(items: TmdbResult[]): Title[] {
     });
 }
 
-async function fetchTmdbTitles(): Promise<Title[]> {
+async function fetchTmdbTitles(kidsOnly = false): Promise<Title[]> {
+  if (kidsOnly) {
+    const kidsParams = "with_genres=16|10751|10762";
+    const [movies, series] = await Promise.all([
+      discoverTmdbTitles(kidsParams, "movie"),
+      discoverTmdbTitles(kidsParams, "tv"),
+    ]);
+    return [...movies, ...series]
+      .filter(isKidsTitle)
+      .sort((a, b) => Number(b.rating ?? 0) - Number(a.rating ?? 0));
+  }
   const pages = await Promise.all(
     [1, 2].map((page) => tmdbFetch<{ results: TmdbResult[] }>("trending/all/week", { page })),
   );
@@ -190,9 +200,9 @@ function StreamApp() {
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ["tmdb-trending"],
-    queryFn: fetchTmdbTitles,
-    initialData: initialTitles,
+    queryKey: ["tmdb-trending", kidsOnly],
+    queryFn: () => fetchTmdbTitles(kidsOnly),
+    initialData: kidsOnly ? undefined : initialTitles,
     staleTime: 1000 * 60 * 30,
   });
 
