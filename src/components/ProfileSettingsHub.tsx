@@ -453,6 +453,7 @@ export function ProfileSettingsHub() {
   const [toast, setToast] = useState("");
   const [pinMode, setPinMode] = useState<"set" | "verify" | "remove" | null>(null);
   const [pendingSection, setPendingSection] = useState<Section | null>(null);
+  const [pendingExitKidsMode, setPendingExitKidsMode] = useState(false);
   useEffect(() => {
     if (!settings || typeof document === "undefined") return;
     const prefersLight =
@@ -500,10 +501,18 @@ export function ProfileSettingsHub() {
 
   const onPinSuccess = () => {
     const target = pendingSection;
+    const exitKids = pendingExitKidsMode;
     setPinMode(null);
     setPendingSection(null);
+    setPendingExitKidsMode(false);
     if (target) setSection(target);
-    notify("Parental controls unlocked");
+    if (exitKids) {
+      void profiles.setKidsMode(false).then((ok) => {
+        if (ok) notify("Switched to Standard Session");
+      });
+    } else {
+      notify("Parental controls unlocked");
+    }
   };
   return (
     <div className="min-h-screen bg-[#090a0f] pb-28 text-foreground">
@@ -528,8 +537,13 @@ export function ProfileSettingsHub() {
                 onClick={async () => {
                   triggerHaptic("medium");
                   if (profile.isKids) {
-                    const ok = await profiles.setKidsMode(false);
-                    if (ok) notify("Switched to Standard Session");
+                    if (hasAdultPinSync()) {
+                      setPendingExitKidsMode(true);
+                      setPinMode("verify");
+                    } else {
+                      const ok = await profiles.setKidsMode(false);
+                      if (ok) notify("Switched to Standard Session");
+                    }
                   } else {
                     const ok = await profiles.setKidsMode(true);
                     if (ok) notify("Kids Mode activated");
@@ -616,58 +630,8 @@ function HubContent({
 }) {
   const isKids = profiles.isKids;
 
-  const handleToggle = async () => {
-    triggerHaptic("medium");
-    if (isKids) {
-      const ok = await profiles.setKidsMode(false);
-      if (ok) notify("Switched to Standard Session");
-    } else {
-      const ok = await profiles.setKidsMode(true);
-      if (ok) notify("Kids Mode activated");
-    }
-  };
-
   return (
     <>
-      <div className="mb-6 rounded-3xl border border-white/[0.08] bg-gradient-to-br from-primary/[0.18] via-white/[0.04] to-transparent p-5 sm:p-6 shadow-xl">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${
-                  isKids
-                    ? "bg-amber-400/20 text-amber-300 border border-amber-400/30"
-                    : "bg-primary/20 text-primary border border-primary/30"
-                }`}
-              >
-                {isKids ? <Baby className="size-3" /> : <Shield className="size-3" />}
-                {isKids ? "Kids Mode Active" : "Standard Cinema Session"}
-              </span>
-            </div>
-            <h2 className="font-display mt-2 text-xl font-extrabold text-white sm:text-2xl">
-              {isKids ? "Child-Friendly Catalog" : "Full Catalog & Cinema Mode"}
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-              {isKids
-                ? "Restricted to cartoons, animation, and family-approved titles. Mature content and sports are blocked."
-                : "Full access to 4K releases, live sports desk, series, and customizable playback controls."}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleToggle}
-            className={`shrink-0 flex items-center justify-center gap-2 rounded-2xl py-3 px-5 text-xs font-black shadow-lg transition active:scale-95 ${
-              isKids
-                ? "bg-amber-400 text-black hover:bg-amber-300 shadow-amber-400/20"
-                : "bg-primary text-white hover:bg-primary/90 shadow-primary/25"
-            }`}
-          >
-            {isKids ? <Shield className="size-4" /> : <Baby className="size-4" />}
-            <span>{isKids ? "Switch to Standard" : "Switch to Kids Mode"}</span>
-          </button>
-        </div>
-      </div>
       <div className="space-y-5 md:hidden">
         {sectionGroups.map((group) => (
           <div key={group.title}>

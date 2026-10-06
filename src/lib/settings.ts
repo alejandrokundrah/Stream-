@@ -8,6 +8,7 @@ import {
   type AppSettingsRecord,
   type ProfileSettingsRecord,
 } from "./local-db";
+import { hasAdultPinSync, isAdultBypassed } from "./library";
 
 export const DEFAULT_PROFILE_SETTINGS: Omit<ProfileSettingsRecord, "profileId" | "updatedAt"> = {
   autoplayNextEpisode: true,
@@ -209,11 +210,31 @@ export function isTitleAllowedForProfile(
     (title.mediaType && settings.blockedTitles.includes(`${title.mediaType}:${id}`))
   )
     return false;
-  if (settings.maturityLevel === "kids") return title.kidFriendly === true && title.adult !== true;
-  if (settings.maturityLevel === "teens") {
-    const rating =
-      typeof title.rating === "string" ? Number.parseFloat(title.rating) : (title.rating ?? 0);
-    return title.adult !== true && rating < 18;
+
+  // Check if content is mature (adult or rating >= 18)
+  const isMature = title.adult === true || (typeof title.rating === "number" && title.rating >= 18) || (typeof title.rating === "string" && parseFloat(title.rating) >= 18);
+
+  // If content is mature, check maturity level and PIN bypass
+  if (isMature) {
+    // If PIN is set and not bypassed, block mature content regardless of maturity level
+    if (hasAdultPinSync() && !isAdultBypassed()) {
+      return false;
+    }
+    // If no PIN or PIN bypassed, check maturity level
+    if (settings.maturityLevel === "kids") return title.kidFriendly === true && title.adult !== true;
+    if (settings.maturityLevel === "teens") {
+      const rating =
+        typeof title.rating === "string" ? Number.parseFloat(title.rating) : (title.rating ?? 0);
+      return title.adult !== true && rating < 18;
+    }
+  } else {
+    // Non-mature content: check maturity level for kids/teens
+    if (settings.maturityLevel === "kids") return title.kidFriendly === true && title.adult !== true;
+    if (settings.maturityLevel === "teens") {
+      const rating =
+        typeof title.rating === "string" ? Number.parseFloat(title.rating) : (title.rating ?? 0);
+      return title.adult !== true && rating < 18;
+    }
   }
   return true;
 }

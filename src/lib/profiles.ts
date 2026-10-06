@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { hasAdultPinSync, setAdultPin, verifyAdultPin } from "./library";
+import { setLocalActiveProfile } from "./local-db";
 
 export type StreamProfile = {
   id: string;
@@ -51,6 +52,9 @@ function setStoredMode(mode: "standard" | "kids") {
     localStorage.setItem(SESSION_MODE_KEY, mode);
     window.dispatchEvent(new CustomEvent(PROFILE_EVENT, { detail: mode }));
     window.dispatchEvent(new Event("streamplus:library-changed"));
+    // Also update IndexedDB active profile to keep in sync
+    const profileId = mode === "kids" ? "kids-session" : "standard-session";
+    void setLocalActiveProfile(profileId);
   } catch {
     // Storage quota or disabled
   }

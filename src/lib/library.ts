@@ -702,6 +702,12 @@ function localRecordWatch(entry: LibraryEntry): void {
 
 async function activeProfileId() {
   await initializeLocalDatabase();
+  // Use session mode from localStorage to determine active profile
+  // This matches the behavior of useProfiles() hook
+  if (typeof window !== "undefined") {
+    const mode = window.localStorage.getItem("streamplus:session-mode");
+    if (mode === "kids") return "kids-session";
+  }
   return getLocalActiveProfile();
 }
 

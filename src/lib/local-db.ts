@@ -290,9 +290,43 @@ const migrateLegacyStorage = async () => {
   await setMeta("legacyMigrationComplete", true);
 };
 
+async function ensureFixedProfiles() {
+  const db = await openDatabase();
+  const existingProfiles = await requestResult<LocalProfileRecord[]>(
+    db.transaction(PROFILE_STORE, "readonly").objectStore(PROFILE_STORE).getAll(),
+  );
+  const existingIds = new Set(existingProfiles.map((p) => p.id));
+  const now = Date.now();
+  const fixedProfiles: LocalProfileRecord[] = [
+    {
+      id: "standard-session",
+      name: "Standard",
+      avatar: "avatar-blue",
+      isKids: false,
+      createdAt: now,
+      lastActiveAt: now,
+    },
+    {
+      id: "kids-session",
+      name: "Kids Mode",
+      avatar: "avatar-kids",
+      isKids: true,
+      createdAt: now + 1,
+      lastActiveAt: now + 1,
+    },
+  ];
+  const toCreate = fixedProfiles.filter((p) => !existingIds.has(p.id));
+  if (toCreate.length > 0) {
+    const transaction = db.transaction(PROFILE_STORE, "readwrite");
+    toCreate.forEach((profile) => transaction.objectStore(PROFILE_STORE).put(profile));
+    await transactionDone(transaction);
+  }
+}
+
 export const initializeLocalDatabase = async () => {
   await openDatabase();
   await migrateLegacyStorage();
+  await ensureFixedProfiles();
 };
 
 export const listLocalProfiles = () => readAll<LocalProfileRecord>(PROFILE_STORE);
