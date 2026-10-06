@@ -772,7 +772,8 @@ function SettingsTab({
 
   return (
     <div className="space-y-6">
-      <Section title="Profile" subtitle="Stored on this device">
+      {!(profile.name.trim() && profile.image) && (
+        <Section title="Profile" subtitle="Stored on this device">
         <GroupCard>
           <div className="flex items-center gap-3 px-4 py-4">
             <Avatar className="size-14 rounded-2xl ring-1 ring-white/15">
@@ -849,7 +850,8 @@ function SettingsTab({
             </div>
           </div>
         </GroupCard>
-      </Section>
+        </Section>
+      )}
 
       {/* 18+ access leads: it gates what the rest of the app can show. */}
       <Section title="Parental controls" subtitle="18+ section">
