@@ -1,0 +1,334 @@
+export type LocalProfileRecord = {
+  id: string;
+  name: string;
+  avatar: string;
+  isKids: boolean;
+  createdAt: number;
+  lastActiveAt: number;
+};
+
+export type LocalHistoryRecord = {
+  id: string;
+  profileId: string;
+  contentId: string;
+  mediaType: "movie" | "tv";
+  title: string;
+  posterPath?: string;
+  progress: number;
+  updatedAt: number;
+};
+
+export type LocalMyListRecord = {
+  id: string;
+  profileId: string;
+  contentId: string;
+  mediaType: "movie" | "tv";
+  title: string;
+  posterPath?: string;
+  addedAt: number;
+};
+
+type MetaRecord = { key: string; value: unknown };
+
+const DB_NAME = "streamplus-local";
+const DB_VERSION = 1;
+const PROFILE_STORE = "profiles";
+const HISTORY_STORE = "watch_history";
+const MY_LIST_STORE = "my_list";
+const META_STORE = "meta";
+
+let databasePromise: Promise<IDBDatabase> | null = null;
+
+const makeId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+const requestResult = <T>(request: IDBRequest<T>) =>
+  new Promise<T>((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed"));
+  });
+
+const transactionDone = (transaction: IDBTransaction) =>
+  new Promise<void>((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error("IndexedDB transaction failed"));
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error("IndexedDB transaction aborted"));
+  });
+
+const openDatabase = () => {
+  if (typeof window === "undefined" || !window.indexedDB) {
+    return Promise.reject(new Error("IndexedDB is not available in this browser"));
+  }
+
+  if (!databasePromise) {
+    databasePromise = new Promise<IDBDatabase>((resolve, reject) => {
+      const request = window.indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        const profiles = db.objectStoreNames.contains(PROFILE_STORE)
+          ? request.transaction!.objectStore(PROFILE_STORE)
+          : db.createObjectStore(PROFILE_STORE, { keyPath: "id" });
+        if (!profiles.indexNames.contains("createdAt"))
+          profiles.createIndex("createdAt", "createdAt");
+        if (!profiles.indexNames.contains("lastActiveAt"))
+          profiles.createIndex("lastActiveAt", "lastActiveAt");
+
+        const history = db.objectStoreNames.contains(HISTORY_STORE)
+          ? request.transaction!.objectStore(HISTORY_STORE)
+          : db.createObjectStore(HISTORY_STORE, { keyPath: "id" });
+        if (!history.indexNames.contains("profileId"))
+          history.createIndex("profileId", "profileId");
+        if (!history.indexNames.contains("profileContent"))
+          history.createIndex("profileContent", ["profileId", "contentId"], { unique: true });
+
+        const myList = db.objectStoreNames.contains(MY_LIST_STORE)
+          ? request.transaction!.objectStore(MY_LIST_STORE)
+          : db.createObjectStore(MY_LIST_STORE, { keyPath: "id" });
+        if (!myList.indexNames.contains("profileId")) myList.createIndex("profileId", "profileId");
+        if (!myList.indexNames.contains("profileContent"))
+          myList.createIndex("profileContent", ["profileId", "contentId"], { unique: true });
+
+        if (!db.objectStoreNames.contains(META_STORE))
+          db.createObjectStore(META_STORE, { keyPath: "key" });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error("Unable to open IndexedDB"));
+    });
+  }
+
+  return databasePromise;
+};
+
+const readAll = async <T>(storeName: string) => {
+  const db = await openDatabase();
+  return requestResult<T[]>(db.transaction(storeName, "readonly").objectStore(storeName).getAll());
+};
+
+const getMeta = async <T>(key: string, fallback: T): Promise<T> => {
+  const db = await openDatabase();
+  const record = await requestResult<MetaRecord | undefined>(
+    db.transaction(META_STORE, "readonly").objectStore(META_STORE).get(key),
+  );
+  return (record?.value as T | undefined) ?? fallback;
+};
+
+const setMeta = async (key: string, value: unknown) => {
+  const db = await openDatabase();
+  const transaction = db.transaction(META_STORE, "readwrite");
+  transaction.objectStore(META_STORE).put({ key, value } satisfies MetaRecord);
+  await transactionDone(transaction);
+};
+
+const readJson = <T>(key: string, fallback: T): T => {
+  try {
+    const value = window.localStorage.getItem(key);
+    return value ? (JSON.parse(value) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const migrateLegacyStorage = async () => {
+  if (await getMeta("legacyMigrationComplete", false)) return;
+
+  const existingProfiles = await readAll<LocalProfileRecord>(PROFILE_STORE);
+  let profiles = existingProfiles;
+  if (!profiles.length) {
+    type LegacyProfile = { id?: string; name?: string; image?: string; isKids?: boolean };
+    const legacyState = readJson<LegacyProfile[] | { profiles?: LegacyProfile[] }>(
+      "streamplus:profiles",
+      [],
+    );
+    const legacyProfiles = Array.isArray(legacyState) ? legacyState : (legacyState.profiles ?? []);
+    const legacyIdentity = readJson<LegacyProfile | null>("streamplus:profile:identity", null);
+    const now = Date.now();
+    const sourceProfiles: LegacyProfile[] = legacyProfiles.length
+      ? legacyProfiles
+      : legacyIdentity
+        ? [legacyIdentity]
+        : [];
+    profiles = sourceProfiles.map((profile, index) => ({
+      id: profile.id ?? makeId(),
+      name: (profile.name ?? `Profile ${index + 1}`).trim().slice(0, 20) || `Profile ${index + 1}`,
+      avatar: profile.image ?? "avatar-blue",
+      isKids: Boolean(profile.isKids),
+      createdAt: now + index,
+      lastActiveAt: now,
+    }));
+
+    if (profiles.length) {
+      const db = await openDatabase();
+      const transaction = db.transaction(PROFILE_STORE, "readwrite");
+      profiles.forEach((profile) => transaction.objectStore(PROFILE_STORE).put(profile));
+      await transactionDone(transaction);
+    }
+  }
+
+  const activeId =
+    window.localStorage.getItem("streamplus:active-profile") ?? profiles[0]?.id ?? null;
+  if (activeId) await setMeta("activeProfileId", activeId);
+
+  const targetProfileId = activeId ?? profiles[0]?.id;
+  if (targetProfileId) {
+    const legacyHistory = readJson<
+      Array<{ mediaId?: string; mediaType?: "movie" | "tv"; title?: string; posterPath?: string }>
+    >("streamplus:history", []);
+    const legacyList = readJson<
+      Array<{ mediaId?: string; mediaType?: "movie" | "tv"; title?: string; posterPath?: string }>
+    >("streamplus:watchlist", []);
+    const db = await openDatabase();
+    const transaction = db.transaction([HISTORY_STORE, MY_LIST_STORE], "readwrite");
+    legacyHistory.forEach((entry) => {
+      if (!entry.mediaId || !entry.mediaType || !entry.title) return;
+      transaction.objectStore(HISTORY_STORE).put({
+        id: makeId(),
+        profileId: targetProfileId,
+        contentId: `${entry.mediaType}:${entry.mediaId}`,
+        mediaType: entry.mediaType,
+        title: entry.title,
+        ...(entry.posterPath ? { posterPath: entry.posterPath } : {}),
+        progress: 0,
+        updatedAt: Date.now(),
+      } satisfies LocalHistoryRecord);
+    });
+    legacyList.forEach((entry) => {
+      if (!entry.mediaId || !entry.mediaType || !entry.title) return;
+      transaction.objectStore(MY_LIST_STORE).put({
+        id: makeId(),
+        profileId: targetProfileId,
+        contentId: `${entry.mediaType}:${entry.mediaId}`,
+        mediaType: entry.mediaType,
+        title: entry.title,
+        ...(entry.posterPath ? { posterPath: entry.posterPath } : {}),
+        addedAt: Date.now(),
+      } satisfies LocalMyListRecord);
+    });
+    await transactionDone(transaction);
+  }
+
+  await setMeta("legacyMigrationComplete", true);
+};
+
+export const initializeLocalDatabase = async () => {
+  await openDatabase();
+  await migrateLegacyStorage();
+};
+
+export const listLocalProfiles = () => readAll<LocalProfileRecord>(PROFILE_STORE);
+
+export const saveLocalProfile = async (profile: LocalProfileRecord) => {
+  const db = await openDatabase();
+  const transaction = db.transaction(PROFILE_STORE, "readwrite");
+  transaction.objectStore(PROFILE_STORE).put(profile);
+  await transactionDone(transaction);
+};
+
+export const setLocalActiveProfile = async (profileId: string) => {
+  await setMeta("activeProfileId", profileId);
+  window.localStorage.setItem("streamplus:active-profile", profileId);
+};
+
+export const getLocalActiveProfile = () => getMeta<string | null>("activeProfileId", null);
+
+export const deleteLocalProfile = async (profileId: string) => {
+  const db = await openDatabase();
+  const transaction = db.transaction([PROFILE_STORE, HISTORY_STORE, MY_LIST_STORE], "readwrite");
+  transaction.objectStore(PROFILE_STORE).delete(profileId);
+  const history = transaction.objectStore(HISTORY_STORE);
+  const historyRows = await requestResult<LocalHistoryRecord[]>(
+    history.index("profileId").getAll(profileId),
+  );
+  historyRows.forEach((row) => history.delete(row.id));
+  const myList = transaction.objectStore(MY_LIST_STORE);
+  const listRows = await requestResult<LocalMyListRecord[]>(
+    myList.index("profileId").getAll(profileId),
+  );
+  listRows.forEach((row) => myList.delete(row.id));
+  await transactionDone(transaction);
+};
+
+export const listLocalHistory = async (profileId: string) => {
+  const db = await openDatabase();
+  const rows = await requestResult<LocalHistoryRecord[]>(
+    db
+      .transaction(HISTORY_STORE, "readonly")
+      .objectStore(HISTORY_STORE)
+      .index("profileId")
+      .getAll(profileId),
+  );
+  return rows.sort((a, b) => b.updatedAt - a.updatedAt);
+};
+
+export const saveLocalHistory = async (entry: Omit<LocalHistoryRecord, "id">) => {
+  const db = await openDatabase();
+  const transaction = db.transaction(HISTORY_STORE, "readwrite");
+  const store = transaction.objectStore(HISTORY_STORE);
+  const existing = await requestResult<LocalHistoryRecord | undefined>(
+    store.index("profileContent").get([entry.profileId, entry.contentId]),
+  );
+  store.put({ ...entry, id: existing?.id ?? makeId() });
+  await transactionDone(transaction);
+};
+
+export const removeLocalHistory = async (profileId: string, contentId: string) => {
+  const db = await openDatabase();
+  const transaction = db.transaction(HISTORY_STORE, "readwrite");
+  const store = transaction.objectStore(HISTORY_STORE);
+  const existing = await requestResult<LocalHistoryRecord | undefined>(
+    store.index("profileContent").get([profileId, contentId]),
+  );
+  if (existing) store.delete(existing.id);
+  await transactionDone(transaction);
+};
+
+export const clearLocalHistory = async (profileId: string) => {
+  const db = await openDatabase();
+  const transaction = db.transaction(HISTORY_STORE, "readwrite");
+  const store = transaction.objectStore(HISTORY_STORE);
+  const rows = await requestResult<LocalHistoryRecord[]>(
+    store.index("profileId").getAll(profileId),
+  );
+  rows.forEach((row) => store.delete(row.id));
+  await transactionDone(transaction);
+};
+
+export const listLocalMyList = async (profileId: string) => {
+  const db = await openDatabase();
+  const rows = await requestResult<LocalMyListRecord[]>(
+    db
+      .transaction(MY_LIST_STORE, "readonly")
+      .objectStore(MY_LIST_STORE)
+      .index("profileId")
+      .getAll(profileId),
+  );
+  return rows.sort((a, b) => b.addedAt - a.addedAt);
+};
+
+export const saveLocalMyList = async (entry: Omit<LocalMyListRecord, "id">) => {
+  const db = await openDatabase();
+  const transaction = db.transaction(MY_LIST_STORE, "readwrite");
+  const store = transaction.objectStore(MY_LIST_STORE);
+  const existing = await requestResult<LocalMyListRecord | undefined>(
+    store.index("profileContent").get([entry.profileId, entry.contentId]),
+  );
+  store.put({ ...entry, id: existing?.id ?? makeId() });
+  await transactionDone(transaction);
+};
+
+export const removeLocalMyList = async (profileId: string, contentId: string) => {
+  const db = await openDatabase();
+  const transaction = db.transaction(MY_LIST_STORE, "readwrite");
+  const store = transaction.objectStore(MY_LIST_STORE);
+  const existing = await requestResult<LocalMyListRecord | undefined>(
+    store.index("profileContent").get([profileId, contentId]),
+  );
+  if (existing) store.delete(existing.id);
+  await transactionDone(transaction);
+};
+
+export const getLocalSetting = getMeta;
+export const setLocalSetting = setMeta;

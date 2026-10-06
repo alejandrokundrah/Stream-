@@ -1,5 +1,16 @@
 import { useEffect, useState } from "react";
 import { watchlistCreateSchema } from "./api-validation";
+import {
+  getLocalActiveProfile,
+  initializeLocalDatabase,
+  listLocalHistory,
+  listLocalMyList,
+  removeLocalHistory,
+  removeLocalMyList,
+  clearLocalHistory,
+  saveLocalHistory,
+  saveLocalMyList,
+} from "./local-db";
 
 export type MediaKind = "movie" | "tv";
 
@@ -563,44 +574,93 @@ function localRecordWatch(entry: LibraryEntry): void {
   if (writeEntries(HISTORY_KEY, next)) notifyLibraryChanged();
 }
 
+async function activeProfileId() {
+  await initializeLocalDatabase();
+  return getLocalActiveProfile();
+}
+
+const toContentId = (entry: Pick<LibraryEntry, "mediaId" | "mediaType">) =>
+  `${entry.mediaType}:${entry.mediaId}`;
+
 export async function loadWatchlist(): Promise<WatchlistState> {
-  return { status: "ready", items: localWatchlist() };
+  const profileId = await activeProfileId();
+  if (!profileId) return { status: "ready", items: [] };
+  const rows = await listLocalMyList(profileId);
+  return {
+    status: "ready",
+    items: rows.map((row) => ({
+      mediaId: row.contentId.split(":").slice(1).join(":"),
+      mediaType: row.mediaType,
+      title: row.title,
+      posterPath: row.posterPath,
+    })),
+  };
 }
 
 export async function addToWatchlist(entry: LibraryEntry): Promise<boolean> {
-  return localAdd(entry);
+  const profileId = await activeProfileId();
+  if (!profileId) return false;
+  await saveLocalMyList({
+    profileId,
+    contentId: toContentId(entry),
+    mediaType: entry.mediaType,
+    title: entry.title,
+    ...(entry.posterPath ? { posterPath: entry.posterPath } : {}),
+    addedAt: Date.now(),
+  });
+  notifyLibraryChanged();
+  return true;
 }
 
 export async function removeFromWatchlist(
   entry: Pick<LibraryEntry, "mediaId" | "mediaType">,
 ): Promise<boolean> {
-  return localRemove(entry);
+  const profileId = await activeProfileId();
+  if (!profileId) return false;
+  await removeLocalMyList(profileId, toContentId(entry));
+  notifyLibraryChanged();
+  return true;
 }
 
-export async function recordWatch(entry: LibraryEntry): Promise<void> {
-  localRecordWatch(entry);
+export async function recordWatch(entry: LibraryEntry, progress = 0): Promise<void> {
+  const profileId = await activeProfileId();
+  if (!profileId) return;
+  await saveLocalHistory({
+    profileId,
+    contentId: toContentId(entry),
+    mediaType: entry.mediaType,
+    title: entry.title,
+    ...(entry.posterPath ? { posterPath: entry.posterPath } : {}),
+    progress,
+    updatedAt: Date.now(),
+  });
+  notifyLibraryChanged();
 }
 
-export function loadHistory(): LibraryEntry[] {
-  return readEntries<LibraryEntry>(HISTORY_KEY).filter(isStoredEntry);
+export async function loadHistory(): Promise<LibraryEntry[]> {
+  const profileId = await activeProfileId();
+  if (!profileId) return [];
+  const rows = await listLocalHistory(profileId);
+  return rows.map((row) => ({
+    mediaId: row.contentId.split(":").slice(1).join(":"),
+    mediaType: row.mediaType,
+    title: row.title,
+    posterPath: row.posterPath,
+  }));
 }
 
-export function removeFromHistory(mediaId: string, mediaType: MediaKind): boolean {
-  const current = readEntries<LibraryEntry>(HISTORY_KEY).filter(isStoredEntry);
-  const next = current.filter(
-    (item) => !(item.mediaId === mediaId && item.mediaType === mediaType),
-  );
-  const saved = writeEntries(HISTORY_KEY, next);
-  if (saved) notifyLibraryChanged();
-  return saved;
+export async function removeFromHistory(mediaId: string, mediaType: MediaKind): Promise<boolean> {
+  const profileId = await activeProfileId();
+  if (!profileId) return false;
+  await removeLocalHistory(profileId, `${mediaType}:${mediaId}`);
+  notifyLibraryChanged();
+  return true;
 }
 
-export function clearHistory(): boolean {
-  try {
-    window.localStorage.removeItem(HISTORY_KEY);
-    notifyLibraryChanged();
-    return true;
-  } catch {
-    return false;
-  }
+export async function clearHistory(): Promise<boolean> {
+  const profileId = await activeProfileId();
+  if (!profileId) return false;
+  await clearLocalHistory(profileId);
+  notifyLibraryChanged();
+  return true;
 }

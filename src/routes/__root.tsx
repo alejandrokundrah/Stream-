@@ -14,6 +14,8 @@ import { Capacitor } from "@capacitor/core";
 import appCss from "../styles.css?url";
 import { closeTopOverlay } from "../lib/overlay";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { useProfiles } from "../lib/profiles";
+import { WhoWatchingScreen } from "../components/WhoWatchingScreen";
 
 function NotFoundComponent() {
   return (
@@ -134,6 +136,7 @@ import { MobileNavBar } from "../components/MobileNavBar";
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const profiles = useProfiles();
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -169,11 +172,19 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="relative min-h-screen pb-20">
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-        <MobileNavBar />
-      </div>
+      {profiles.loading ? (
+        <div className="flex min-h-screen items-center justify-center bg-[#090a0f] text-xs text-muted-foreground">
+          Loading profiles…
+        </div>
+      ) : profiles.profiles.length === 0 ? (
+        <WhoWatchingScreen />
+      ) : (
+        <div className="relative min-h-screen pb-20">
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+          <MobileNavBar />
+        </div>
+      )}
     </QueryClientProvider>
   );
 }

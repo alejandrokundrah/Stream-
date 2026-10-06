@@ -178,6 +178,10 @@ function ProfilePage() {
     window.localStorage.setItem(TAB_STORAGE_KEY, tab);
   }, [tab]);
 
+  if (profiles.loading || !profile) {
+    return <div className="flex min-h-screen items-center justify-center bg-[#090a0f] text-xs text-muted-foreground">Loading profile…</div>;
+  }
+
   return (
     <div className="min-h-screen bg-[#090a0f] pb-28 text-foreground">
       <MobileHeader />
@@ -266,8 +270,9 @@ function useLibraryCounts() {
       void loadWatchlist().then((result) => {
         setCounts({
           watchlist: result.status === "ready" ? result.items.length : 0,
-          history: loadHistory().length,
+          history: 0,
         });
+        void loadHistory().then((history) => setCounts((current) => ({ ...current, history: history.length })));
       });
     };
     read();
@@ -407,7 +412,7 @@ function LibraryTab() {
   const [history, setHistory] = useState<LibraryEntry[]>([]);
 
   useEffect(() => {
-    const read = () => setHistory(loadHistory());
+    const read = () => void loadHistory().then(setHistory);
     read();
     window.addEventListener("streamplus:library-changed", read);
     return () => window.removeEventListener("streamplus:library-changed", read);
@@ -415,12 +420,12 @@ function LibraryTab() {
 
   function handleRemove(mediaId: string, mediaType: MediaKind) {
     triggerHaptic("light");
-    removeFromHistory(mediaId, mediaType);
+    void removeFromHistory(mediaId, mediaType);
   }
 
   function handleClear() {
     triggerHaptic("light");
-    clearHistory();
+    void clearHistory();
   }
 
   return (
@@ -554,20 +559,26 @@ function ProfilesSection() {
         </div>
         <GroupSeparator />
         <div className="flex flex-wrap gap-2 px-4 py-3.5">
+          <Link
+            to="/profiles"
+            className="rounded-xl bg-primary px-3 py-2 text-[11px] font-bold text-white transition hover:bg-primary/90"
+          >
+            Switch profile
+          </Link>
           <button
             type="button"
-            disabled={!profiles.canAddStandard}
+            disabled={!profiles.canAddProfile}
             onClick={() => {
               triggerHaptic("light");
               profiles.addProfile(false);
             }}
             className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-bold text-white transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Add profile {profiles.standardProfileCount}/4
+            Add profile {profiles.profiles.length}/5
           </button>
           <button
             type="button"
-            disabled={profiles.hasKidsProfile}
+            disabled={!profiles.canAddProfile || profiles.hasKidsProfile}
             onClick={() => {
               triggerHaptic("light");
               profiles.addProfile(true);
@@ -578,7 +589,7 @@ function ProfilesSection() {
           </button>
         </div>
         <p className="px-4 pb-3 text-[10px] leading-relaxed text-muted-foreground">
-          You can create up to four standard profiles and one Kids profile. Switching profiles changes the content shown throughout the app.
+          You can create up to five profiles total. Switching profiles changes the content shown throughout the app.
         </p>
       </GroupCard>
     </Section>

@@ -1,0 +1,224 @@
+import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { avatarOptions, MAX_PROFILES, useProfiles } from "../lib/profiles";
+
+const avatarColors: Record<string, string> = {
+  "avatar-blue": "from-sky-400 to-blue-700",
+  "avatar-purple": "from-violet-400 to-purple-700",
+  "avatar-coral": "from-orange-300 to-rose-600",
+  "avatar-green": "from-emerald-300 to-green-700",
+  "avatar-gold": "from-yellow-200 to-amber-600",
+  "avatar-kids": "from-pink-300 to-fuchsia-700",
+};
+
+function AvatarTile({
+  avatar,
+  selected = false,
+  onClick,
+}: {
+  avatar: string;
+  selected?: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`relative flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br ${avatarColors[avatar] ?? avatarColors["avatar-blue"]} shadow-lg transition active:scale-95 ${selected ? "ring-2 ring-white ring-offset-2 ring-offset-[#090a0f]" : "hover:scale-105"}`}
+    >
+      <span className="font-display text-2xl font-black text-white/90">
+        {avatar === "avatar-kids" ? "★" : avatar.replace("avatar-", "").slice(0, 1).toUpperCase()}
+      </span>
+      {selected && (
+        <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-primary text-white">
+          <Check className="size-3" />
+        </span>
+      )}
+    </button>
+  );
+}
+
+export function WhoWatchingScreen() {
+  const navigate = useNavigate();
+  const profiles = useProfiles();
+  const [showForm, setShowForm] = useState(profiles.profiles.length === 0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [avatar, setAvatar] = useState(avatarOptions[0] ?? "avatar-blue");
+  const [isKids, setIsKids] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async () => {
+    const saved = editingId
+      ? await profiles.updateProfile(editingId, { name, image: avatar, isKids })
+      : await profiles.createProfile({ name, image: avatar, isKids });
+    if (!saved) {
+      setError(
+        !name.trim()
+          ? "Enter a name"
+          : "That name is already in use, or the profile limit was reached",
+      );
+      return;
+    }
+    setName("");
+    setError("");
+    setShowForm(false);
+    setEditingId(null);
+    if (!editingId && profiles.profiles.length > 0) void navigate({ to: "/" });
+  };
+
+  const choose = async (id: string) => {
+    await profiles.setActiveProfile(id);
+    void navigate({ to: "/" });
+  };
+
+  const remove = async (id: string) => {
+    if (profiles.profiles.length <= 1) return;
+    if (!window.confirm("Delete this profile? Its watch history and My List will be erased."))
+      return;
+    await profiles.deleteProfile(id);
+  };
+
+  const beginEdit = (id: string) => {
+    const profile = profiles.profiles.find((item) => item.id === id);
+    if (!profile) return;
+    setEditingId(id);
+    setName(profile.name);
+    setAvatar(profile.image);
+    setIsKids(profile.isKids);
+    setError("");
+    setShowForm(true);
+  };
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#090a0f] px-5 py-12 text-white">
+      <section className="w-full max-w-2xl">
+        <p className="text-center text-xs font-bold uppercase tracking-[0.3em] text-primary">
+          STREAM+
+        </p>
+        <h1 className="font-display mt-4 text-center text-3xl font-extrabold tracking-tight">
+          Who&apos;s watching?
+        </h1>
+        <p className="mt-2 text-center text-sm text-muted-foreground">
+          Choose a profile to keep everyone&apos;s library separate.
+        </p>
+
+        {profiles.profiles.length > 0 && (
+          <div className="mt-9 grid grid-cols-2 justify-items-center gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-5">
+            {profiles.profiles.map((profile) => (
+              <div key={profile.id} className="group relative flex flex-col items-center gap-2">
+                <AvatarTile avatar={profile.image} onClick={() => void choose(profile.id)} />
+                <span className="max-w-24 truncate text-sm font-semibold">{profile.name}</span>
+                {profile.isKids && (
+                  <span className="-mt-1 text-[10px] font-bold uppercase tracking-wider text-pink-300">
+                    Kids
+                  </span>
+                )}
+                <div className="absolute -top-2 -right-3 hidden gap-1 group-hover:flex">
+                  <button
+                    type="button"
+                    onClick={() => beginEdit(profile.id)}
+                    aria-label={`Edit ${profile.name}`}
+                    className="flex size-6 items-center justify-center rounded-full bg-white/10 text-white"
+                  >
+                    <Pencil className="size-3" />
+                  </button>
+                  {profiles.profiles.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => void remove(profile.id)}
+                      aria-label={`Delete ${profile.name}`}
+                      className="flex size-6 items-center justify-center rounded-full bg-red-500/80 text-white"
+                    >
+                      <Trash2 className="size-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+            {profiles.canAddProfile && (
+              <button
+                type="button"
+                onClick={() => setShowForm(true)}
+                className="flex flex-col items-center gap-2 text-muted-foreground transition hover:text-white"
+              >
+                <span className="flex size-20 items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.03]">
+                  <Plus className="size-7" />
+                </span>
+                <span className="text-sm font-semibold">Add Profile</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {showForm && profiles.canAddProfile && (
+          <div className="mx-auto mt-10 max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-5">
+            <h2 className="font-display text-lg font-bold">
+              {editingId ? "Edit profile" : "Create a profile"}
+            </h2>
+            <label className="mt-4 block text-xs font-semibold text-muted-foreground">Name</label>
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value.slice(0, 20))}
+              maxLength={20}
+              autoFocus
+              placeholder="e.g. Alejandro"
+              className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-primary"
+            />
+            <div className="mt-4 flex items-center justify-between">
+              <label className="text-xs font-semibold text-muted-foreground">Kids profile</label>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isKids}
+                onClick={() => setIsKids((value) => !value)}
+                className={`rounded-full px-3 py-1 text-xs font-bold ${isKids ? "bg-pink-500 text-white" : "bg-white/10 text-muted-foreground"}`}
+              >
+                {isKids ? "On" : "Off"}
+              </button>
+            </div>
+            <label className="mt-4 block text-xs font-semibold text-muted-foreground">
+              Choose an avatar
+            </label>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {avatarOptions.map((option) => (
+                <AvatarTile
+                  key={option}
+                  avatar={option}
+                  selected={avatar === option}
+                  onClick={() => setAvatar(option)}
+                />
+              ))}
+            </div>
+            {error && <p className="mt-3 text-xs text-red-300">{error}</p>}
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => void submit()}
+                className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white"
+              >
+                {editingId ? "Save changes" : "Create profile"}
+              </button>
+              {profiles.profiles.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForm(false);
+                    setEditingId(null);
+                  }}
+                  className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-muted-foreground"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+            <p className="mt-3 text-center text-[10px] text-muted-foreground">
+              {profiles.profiles.length}/{MAX_PROFILES} profiles used
+            </p>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

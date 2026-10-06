@@ -4,6 +4,7 @@ import { Search, Bell } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
 import { useAdultPinGate, useSettings } from "../lib/library";
 import { useProfiles } from "../lib/profiles";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 
 type MobileHeaderProps = {
   onOpenSearch?: () => void;
@@ -29,13 +30,14 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   // 18+ stays out of the rail until it is switched on in Profile. Enabling it
   // there forces an access PIN first, so requiring both also covers the case
   // where the setting is on but the PIN was later removed.
-  const matureEnabled = mounted && !activeProfile.isKids && settings.app.matureContent && gate.hasPin;
+  const kidsProfile = activeProfile?.isKids === true;
+  const matureEnabled = mounted && !kidsProfile && settings.app.matureContent && gate.hasPin;
 
   const categories = [
     { label: "Home", href: "/" },
     { label: "Movies", href: "/movies" },
     { label: "Series", href: "/series" },
-    ...(!activeProfile.isKids ? [{ label: "Sports", href: "/sports" }] : []),
+    ...(!kidsProfile ? [{ label: "Sports", href: "/sports" }] : []),
     { label: "Kids", href: "/kids" },
     ...(matureEnabled ? [{ label: "18+", href: "/mature" }] : []),
   ];
@@ -91,6 +93,25 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
               <Search className="size-4" />
             </button>
           )}
+
+          <Link
+            to="/profiles"
+            onClick={() => triggerHaptic("light")}
+            className="flex items-center gap-1.5 rounded-full bg-white/[0.06] py-1 pl-1 pr-2 text-xs font-bold text-white transition hover:bg-white/10"
+            aria-label="Switch profile"
+          >
+            <Avatar className="size-7">
+              {activeProfile?.image?.startsWith("data:") && (
+                <AvatarImage src={activeProfile.image} alt="" />
+              )}
+              <AvatarFallback className="bg-primary/20 text-[10px] text-primary">
+                {activeProfile?.name?.[0]?.toUpperCase() ?? "P"}
+              </AvatarFallback>
+            </Avatar>
+            <span className="hidden max-w-20 truncate sm:block">
+              {activeProfile?.name ?? "Profile"}
+            </span>
+          </Link>
 
           <Link
             to="/profile"

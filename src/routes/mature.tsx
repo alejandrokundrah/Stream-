@@ -71,10 +71,10 @@ function MaturePage() {
   const navigate = useNavigate();
   const { activeProfile } = useProfiles();
   useEffect(() => {
-    if (activeProfile.isKids) void navigate({ to: "/" });
-  }, [activeProfile.isKids, navigate]);
+    if (activeProfile?.isKids) void navigate({ to: "/" });
+  }, [activeProfile?.isKids, navigate]);
 
-  if (activeProfile.isKids) return null;
+  if (activeProfile?.isKids) return null;
   const gate = useAdultPinGate();
 
   // The PIN lives in localStorage, which is unavailable during SSR and on the

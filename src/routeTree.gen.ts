@@ -17,6 +17,7 @@ import { Route as MatureRouteImport } from './routes/mature'
 import { Route as MoviesRouteImport } from './routes/movies'
 import { Route as PlatformsRouteImport } from './routes/platforms'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ProfilesRouteImport } from './routes/profiles'
 import { Route as SeriesRouteImport } from './routes/series'
 import { Route as SportsRouteImport } from './routes/sports'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
@@ -66,6 +67,11 @@ const PlatformsRoute = PlatformsRouteImport.update({
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfilesRoute = ProfilesRouteImport.update({
+  id: '/profiles',
+  path: '/profiles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SeriesRoute = SeriesRouteImport.update({
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/movies': typeof MoviesRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
+  '/profiles': typeof ProfilesRoute
   '/series': typeof SeriesRoute
   '/sports': typeof SportsRoute
   '/watchlist': typeof WatchlistRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByTo {
   '/movies': typeof MoviesRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
+  '/profiles': typeof ProfilesRoute
   '/series': typeof SeriesRoute
   '/sports': typeof SportsRoute
   '/watchlist': typeof WatchlistRoute
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/movies': typeof MoviesRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
+  '/profiles': typeof ProfilesRoute
   '/series': typeof SeriesRoute
   '/sports': typeof SportsRoute
   '/watchlist': typeof WatchlistRoute
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
     | '/movies'
     | '/platforms'
     | '/profile'
+    | '/profiles'
     | '/series'
     | '/sports'
     | '/watchlist'
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
     | '/movies'
     | '/platforms'
     | '/profile'
+    | '/profiles'
     | '/series'
     | '/sports'
     | '/watchlist'
@@ -231,6 +242,7 @@ export interface FileRouteTypes {
     | '/movies'
     | '/platforms'
     | '/profile'
+    | '/profiles'
     | '/series'
     | '/sports'
     | '/watchlist'
@@ -252,6 +264,7 @@ export interface RootRouteChildren {
   MoviesRoute: typeof MoviesRoute
   PlatformsRoute: typeof PlatformsRoute
   ProfileRoute: typeof ProfileRoute
+  ProfilesRoute: typeof ProfilesRoute
   SeriesRoute: typeof SeriesRoute
   SportsRoute: typeof SportsRoute
   WatchlistRoute: typeof WatchlistRoute
@@ -320,6 +333,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profiles': {
+      id: '/profiles'
+      path: '/profiles'
+      fullPath: '/profiles'
+      preLoaderRoute: typeof ProfilesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/series': {
@@ -404,6 +424,7 @@ const rootRouteChildren: RootRouteChildren = {
   MoviesRoute: MoviesRoute,
   PlatformsRoute: PlatformsRoute,
   ProfileRoute: ProfileRoute,
+  ProfilesRoute: ProfilesRoute,
   SeriesRoute: SeriesRoute,
   SportsRoute: SportsRoute,
   WatchlistRoute: WatchlistRoute,

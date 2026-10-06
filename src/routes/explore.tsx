@@ -124,7 +124,7 @@ function ExplorePage() {
   const [query, setQuery] = useState("");
   const settings = useSettings();
   const { activeProfile } = useProfiles();
-  const kidsOnly = activeProfile.isKids;
+  const kidsOnly = activeProfile?.isKids === true;
   const search = useQuery({
     queryKey: ["tmdb-search", query],
     queryFn: () => searchTitles(query.trim()),

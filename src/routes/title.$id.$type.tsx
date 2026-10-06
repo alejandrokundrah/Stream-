@@ -21,6 +21,7 @@ import { registerOverlayClose } from "../lib/overlay";
 import { triggerHaptic } from "../lib/haptics";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { PinGateSheet } from "../components/PinGateSheet";
+import { useProfiles } from "../lib/profiles";
 
 export const Route = createFileRoute("/title/$id/$type")({
   ssr: false,
@@ -71,6 +72,9 @@ type Detail = {
   release_date?: string;
   first_air_date?: string;
   vote_average?: number;
+  adult?: boolean;
+  maturity_rating?: string;
+  kid_friendly?: boolean;
   number_of_seasons?: number;
   number_of_episodes?: number;
   credits?: {
@@ -102,6 +106,8 @@ function TitleDetailsPage() {
   const navigate = useNavigate();
   const { id, type } = Route.useParams();
   const mediaType = toMediaKind(type);
+  const { activeProfile } = useProfiles();
+  const kidsOnly = activeProfile?.isKids === true;
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["title-details", id, mediaType],
@@ -134,7 +140,20 @@ function TitleDetailsPage() {
       rating: String(data.vote_average ?? 0),
       voteAverage: data.vote_average,
     });
-  }, [data, bypassTick]);
+  }, [data]);
+
+  const kidAllowed =
+    !kidsOnly ||
+    Boolean(
+      data &&
+      !data.adult &&
+      (data.kid_friendly === true ||
+        (data.genres ?? []).some((genre) => [16, 10751, 10762].includes(genre.id))),
+    );
+
+  useEffect(() => {
+    if (data && kidsOnly && !kidAllowed) void navigate({ to: "/" });
+  }, [data, kidAllowed, kidsOnly, navigate]);
 
   // If PIN is configured and session is bypassed -> allow access.
   // This re-checks whenever bypassTick changes (after a successful PinGateSheet)
@@ -269,6 +288,8 @@ function TitleDetailsPage() {
       </div>
     );
   }
+
+  if (data && kidsOnly && !kidAllowed) return null;
 
   if (isError || !data) {
     return (

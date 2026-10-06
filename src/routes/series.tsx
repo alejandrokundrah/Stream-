@@ -76,7 +76,7 @@ function SeriesPage() {
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const settings = useSettings();
   const { activeProfile } = useProfiles();
-  const kidsOnly = activeProfile.isKids;
+  const kidsOnly = activeProfile?.isKids === true;
 
   useEffect(() => setSelectedGenre("All"), [kidsOnly]);
 

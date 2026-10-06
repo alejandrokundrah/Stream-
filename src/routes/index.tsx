@@ -73,6 +73,8 @@ type Title = {
   year: string;
   rating: string | null;
   mediaType: "movie" | "tv";
+  maturity_rating?: string;
+  kid_friendly?: boolean;
 };
 
 type TmdbResult = {
@@ -87,6 +89,7 @@ type TmdbResult = {
   first_air_date?: string;
   release_date?: string;
   vote_average?: number;
+  adult?: boolean;
 };
 
 const tmdbGenres: Record<number, string> = {
@@ -105,8 +108,11 @@ const tmdbGenres: Record<number, string> = {
   10762: "Kids",
 };
 
-function isKidsTitle(title: Title) {
-  return title.genres.some((genre) => ["Animation", "Family", "Kids"].includes(genre));
+export function isKidsTitle(title: Title) {
+  return (
+    title.kid_friendly === true ||
+    title.genres.some((genre) => ["Animation", "Family", "Kids"].includes(genre))
+  );
 }
 
 function mapTmdbTitles(items: TmdbResult[]): Title[] {
@@ -119,6 +125,8 @@ function mapTmdbTitles(items: TmdbResult[]): Title[] {
     .slice(0, 30)
     .map((item) => {
       const isTv = item.media_type === "tv";
+      const kidFriendly =
+        (item.genre_ids ?? []).some((id) => [16, 10751, 10762].includes(id)) && item.adult !== true;
       return {
         id: item.id,
         name: item.title ?? item.name ?? "Untitled",
@@ -135,6 +143,8 @@ function mapTmdbTitles(items: TmdbResult[]): Title[] {
         year: (item.release_date ?? item.first_air_date ?? "").slice(0, 4) || "2026",
         rating: item.vote_average && item.vote_average > 0 ? item.vote_average.toFixed(1) : "8.4",
         mediaType: isTv ? "tv" : "movie",
+        maturity_rating: kidFriendly ? "PG" : "NR",
+        kid_friendly: kidFriendly,
       };
     });
 }
@@ -192,7 +202,7 @@ function StreamApp() {
   const navigate = useNavigate();
   const onDevice = usesDeviceLibrary();
   const { activeProfile } = useProfiles();
-  const kidsOnly = activeProfile.isKids;
+  const kidsOnly = activeProfile?.isKids === true;
   const initialTitles = Route.useLoaderData();
 
   const {
@@ -241,7 +251,8 @@ function StreamApp() {
   // Continue Watching (recently played titles)
   const [recentlyWatched, setRecentlyWatched] = useState<LibraryEntry[]>([]);
   useEffect(() => {
-    const refreshHistory = () => setRecentlyWatched(loadHistory().slice(0, 12));
+    const refreshHistory = () =>
+      void loadHistory().then((items) => setRecentlyWatched(items.slice(0, 12)));
     refreshHistory();
     window.addEventListener("streamplus:library-changed", refreshHistory);
     return () => window.removeEventListener("streamplus:library-changed", refreshHistory);
@@ -317,7 +328,8 @@ function StreamApp() {
   }, [heroList.length]);
 
   const results = useMemo(() => {
-    if (normalizedQuery.length >= 2) return kidsOnly ? searchTitles.filter(isKidsTitle) : searchTitles;
+    if (normalizedQuery.length >= 2)
+      return kidsOnly ? searchTitles.filter(isKidsTitle) : searchTitles;
     if (!normalizedQuery) return catalog;
     const normalized = normalizedQuery.toLowerCase();
     return catalog.filter((title) =>
@@ -573,11 +585,7 @@ function StreamApp() {
 
           {/* Top 10 on STREAM+ */}
           <div id="top10-section">
-            <TopTen
-              items={catalog}
-              savedTitles={savedTitles}
-              onToggleWatchlist={toggleWatchlist}
-            />
+            <TopTen items={catalog} savedTitles={savedTitles} onToggleWatchlist={toggleWatchlist} />
           </div>
 
           {/* Action Movies */}
@@ -811,11 +819,7 @@ function TitleRail({
   );
 }
 
-function TitleCard({
-  title,
-}: {
-  title: Title;
-}) {
+function TitleCard({ title }: { title: Title }) {
   const mediaKind = title.mediaType === "tv" ? "tv" : "movie";
 
   return (
@@ -852,7 +856,6 @@ function TitleCard({
         <span className="absolute left-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[8px] font-bold tracking-wider text-white/90 backdrop-blur-md">
           {title.type}
         </span>
-
       </Link>
 
       <div className="mt-1.5">

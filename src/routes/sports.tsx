@@ -204,10 +204,10 @@ function SportsPage() {
   const navigate = useNavigate();
   const { activeProfile } = useProfiles();
   useEffect(() => {
-    if (activeProfile.isKids) void navigate({ to: "/" });
-  }, [activeProfile.isKids, navigate]);
+    if (activeProfile?.isKids) void navigate({ to: "/" });
+  }, [activeProfile?.isKids, navigate]);
 
-  if (activeProfile.isKids) return null;
+  if (activeProfile?.isKids) return null;
   const [activeSport, setActiveSport] = useState("live");
   const [selectedMatch, setSelectedMatch] = useState<SportsMatch | null>(null);
   const {

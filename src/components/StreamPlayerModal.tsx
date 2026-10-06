@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
   Check,
@@ -99,6 +99,16 @@ export function StreamPlayerModal({
   const loadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const iframeLoadedRef = useRef(false);
+  const progressRef = useRef(0);
+  const historyEntry = useMemo(
+    () => ({
+      mediaId: String(id),
+      mediaType,
+      title,
+      posterPath: backdrop?.replace(/^https:\/\/image\.tmdb\.org\/t\/p\/[^/]+/, "") ?? null,
+    }),
+    [backdrop, id, mediaType, title],
+  );
 
   // Take over the whole display while playing, and hand the system bars back
   // on unmount (close button, hardware back, or route change).
@@ -197,13 +207,17 @@ export function StreamPlayerModal({
   // Record into watch history (best-effort, posterPath must be null not a full URL)
   useEffect(() => {
     if (!id || !title) return;
-    void recordWatch({
-      mediaId: String(id),
-      mediaType,
-      title,
-      posterPath: backdrop?.replace(/^https:\/\/image\.tmdb\.org\/t\/p\/[^/]+/, "") ?? null,
-    });
-  }, [backdrop, id, mediaType, title]);
+    void recordWatch(historyEntry, progressRef.current);
+  }, [historyEntry, id, title]);
+
+  useEffect(() => {
+    const saveAndClose = () => {
+      void recordWatch(historyEntry, progressRef.current);
+      close();
+    };
+    window.addEventListener("streamplus:profile-switching", saveAndClose);
+    return () => window.removeEventListener("streamplus:profile-switching", saveAndClose);
+  }, [close, historyEntry]);
 
   const episodeMediaPath = (ep = currentEpisode) =>
     mediaType === "tv" ? `tv/${id}/${season}/${ep}` : `movie/${id}`;
@@ -326,6 +340,12 @@ export function StreamPlayerModal({
       if (event.data?.type !== "MEDIA_DATA" || !event.data.data) return;
       try {
         window.localStorage.setItem("vidukinet-Progress", JSON.stringify(event.data.data));
+        const rawProgress =
+          event.data.data.progress ?? event.data.data.currentTime ?? event.data.data.position;
+        if (typeof rawProgress === "number" && Number.isFinite(rawProgress)) {
+          progressRef.current = rawProgress;
+          void recordWatch(historyEntry, rawProgress);
+        }
       } catch {
         // Storage can be unavailable in private browsing or restricted webviews.
       }
@@ -333,7 +353,7 @@ export function StreamPlayerModal({
 
     window.addEventListener("message", handleVidukiProgress);
     return () => window.removeEventListener("message", handleVidukiProgress);
-  }, []);
+  }, [historyEntry]);
 
   const handlePlayerLoadError = () => {
     iframeLoadedRef.current = false;
