@@ -6,6 +6,7 @@ import { tmdbFetch } from "../lib/tmdb-client";
 import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "../components/MobileHeader";
 import { filterMatureContent, useSettings } from "../lib/library";
+import { useProfiles } from "../lib/profiles";
 
 export const Route = createFileRoute("/explore")({
   head: () => ({
@@ -30,6 +31,7 @@ type TmdbItem = {
   release_date?: string;
   first_air_date?: string;
   vote_average?: number;
+  genre_ids?: number[];
 };
 
 type ExploreTitle = {
@@ -39,6 +41,7 @@ type ExploreTitle = {
   type: "movie" | "tv";
   year: string;
   rating?: string;
+  genreIds: number[];
 };
 
 const sections = [
@@ -91,13 +94,16 @@ async function searchTitles(query: string): Promise<ExploreTitle[]> {
       type: item.media_type as "movie" | "tv",
       year: (item.release_date ?? item.first_air_date ?? "").slice(0, 4),
       rating: item.vote_average && item.vote_average > 0 ? item.vote_average.toFixed(1) : undefined,
+      genreIds: item.genre_ids ?? [],
     }));
 }
 
-async function discover(params: string, key: string): Promise<ExploreTitle[]> {
+async function discover(params: string, key: string, kidsOnly = false): Promise<ExploreTitle[]> {
   const media = key === "anime" ? "tv" : "movie";
   const data = await tmdbFetch<{ results: TmdbItem[] }>(`discover/${media}`, {
-    ...Object.fromEntries(new URLSearchParams(params)),
+    ...Object.fromEntries(
+      new URLSearchParams(kidsOnly ? "with_genres=16|10751|10762" : params),
+    ),
     vote_count: "80",
   });
   return data.results
@@ -110,12 +116,15 @@ async function discover(params: string, key: string): Promise<ExploreTitle[]> {
       type: media,
       year: (item.release_date ?? item.first_air_date ?? "").slice(0, 4),
       rating: item.vote_average && item.vote_average > 0 ? item.vote_average.toFixed(1) : undefined,
+      genreIds: item.genre_ids ?? [],
     }));
 }
 
 function ExplorePage() {
   const [query, setQuery] = useState("");
   const settings = useSettings();
+  const { activeProfile } = useProfiles();
+  const kidsOnly = activeProfile.isKids;
   const search = useQuery({
     queryKey: ["tmdb-search", query],
     queryFn: () => searchTitles(query.trim()),
@@ -132,8 +141,8 @@ function ExplorePage() {
           rating: t.rating,
         }),
         settings.app.matureContent,
-      ),
-    [search.data, settings.app.matureContent],
+      ).filter((title) => !kidsOnly || title.genreIds.some((id) => [16, 10751, 10762].includes(id))),
+    [kidsOnly, search.data, settings.app.matureContent],
   );
 
   return (
@@ -223,11 +232,12 @@ function ExplorePage() {
           /* Curated Explore Rails */
           <div className="space-y-8">
             {sections.map((section) => (
-              <ExploreRail
-                key={section.key}
-                section={section}
-                allowMature={settings.app.matureContent}
-              />
+                <ExploreRail
+                  key={section.key}
+                  section={section}
+                  allowMature={settings.app.matureContent}
+                  kidsOnly={kidsOnly}
+                />
             ))}
           </div>
         )}
@@ -239,17 +249,19 @@ function ExplorePage() {
 function ExploreRail({
   section,
   allowMature,
+  kidsOnly,
 }: {
   section: (typeof sections)[number];
   allowMature: boolean;
+  kidsOnly: boolean;
 }) {
   const {
     data = [],
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ["explore", section.key],
-    queryFn: () => discover(section.params, section.key),
+    queryKey: ["explore", section.key, kidsOnly],
+    queryFn: () => discover(section.params, section.key, kidsOnly),
     staleTime: 1000 * 60 * 30,
   });
   const Icon = section.icon;
@@ -259,8 +271,8 @@ function ExploreRail({
         data,
         (t) => ({ name: t.name, rating: t.rating }),
         allowMature,
-      ),
-    [data, allowMature],
+      ).filter((title) => !kidsOnly || title.genreIds.some((id) => [16, 10751, 10762].includes(id))),
+    [data, allowMature, kidsOnly],
   );
 
   return (

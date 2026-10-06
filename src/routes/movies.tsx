@@ -6,6 +6,7 @@ import { tmdbFetch } from "../lib/tmdb-client";
 import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "../components/MobileHeader";
 import { filterMatureContent, useSettings } from "../lib/library";
+import { useProfiles } from "../lib/profiles";
 
 export const Route = createFileRoute("/movies")({ ssr: false, component: MoviesPage });
 
@@ -42,6 +43,8 @@ const genres: Record<number, string> = {
   878: "Sci-Fi",
   53: "Thriller",
   10749: "Romance",
+  10751: "Family",
+  10762: "Kids",
 };
 
 const genreOptions = Object.entries(genres).map(([id, name]) => ({
@@ -51,7 +54,7 @@ const genreOptions = Object.entries(genres).map(([id, name]) => ({
 
 async function fetchMovies(
   page: number,
-  genreId?: number,
+  genreId?: number | string,
 ): Promise<{ movies: Movie[]; page: number; totalPages: number }> {
   const data = await tmdbFetch<{ results: TmdbMovie[]; page: number; total_pages: number }>(
     "discover/movie",
@@ -84,14 +87,20 @@ function MoviesPage() {
   const [query, setQuery] = useState("");
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const settings = useSettings();
+  const { activeProfile } = useProfiles();
+  const kidsOnly = activeProfile.isKids;
+
+  useEffect(() => setSelectedGenre("All"), [kidsOnly]);
 
   const { data, isLoading, isError, isFetchingNextPage, hasNextPage, fetchNextPage } =
     useInfiniteQuery({
-      queryKey: ["tmdb-movies", selectedGenre],
+      queryKey: ["tmdb-movies", selectedGenre, kidsOnly],
       queryFn: ({ pageParam }) =>
         fetchMovies(
           pageParam,
-          genreOptions.find((genre) => genre.name === selectedGenre)?.id,
+          kidsOnly
+            ? "16|10751|10762"
+            : genreOptions.find((genre) => genre.name === selectedGenre)?.id,
         ),
       initialPageParam: 1,
       getNextPageParam: (lastPage) =>
@@ -100,6 +109,18 @@ function MoviesPage() {
     });
 
   const movies = useMemo(() => data?.pages.flatMap((page) => page.movies) ?? [], [data]);
+  const visibleMovies = useMemo(
+    () =>
+      kidsOnly
+        ? movies.filter((movie) =>
+            movie.genres.some((genre) => ["Animation", "Family", "Kids"].includes(genre)),
+          )
+        : movies,
+    [kidsOnly, movies],
+  );
+  const visibleGenreOptions = kidsOnly
+    ? genreOptions.filter((genre) => [16, 10751, 10762].includes(genre.id))
+    : genreOptions;
 
   useEffect(() => {
     const sentinel = loadMoreRef.current;
@@ -115,7 +136,7 @@ function MoviesPage() {
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const filteredMovies = useMemo(() => {
-    const byGenre = movies.filter((movie) => {
+    const byGenre = visibleMovies.filter((movie) => {
       const matchesGenre = selectedGenre === "All" || movie.genres.includes(selectedGenre);
       const matchesQuery =
         !query.trim() || movie.title.toLowerCase().includes(query.trim().toLowerCase());
@@ -131,7 +152,7 @@ function MoviesPage() {
       }),
       settings.app.matureContent,
     );
-  }, [movies, query, selectedGenre, settings.app.matureContent]);
+  }, [visibleMovies, query, selectedGenre, settings.app.matureContent]);
 
   return (
     <div className="min-h-screen bg-[#090a0f] pb-24 text-foreground">
@@ -160,7 +181,7 @@ function MoviesPage() {
 
         {/* Scrollable Genre Chips */}
         <div className="no-scrollbar mb-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
-          {[{ id: undefined, name: "All" }, ...genreOptions].map((genre) => (
+          {[{ id: undefined, name: "All" }, ...visibleGenreOptions].map((genre) => (
             <button
               key={genre.name}
               onClick={() => {

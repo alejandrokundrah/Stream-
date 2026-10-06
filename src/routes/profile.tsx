@@ -51,6 +51,7 @@ import {
 import { triggerHaptic } from "../lib/haptics";
 import { authClient } from "../lib/auth-client";
 import { PinGateSheet, type PinGateMode } from "../components/PinGateSheet";
+import { useProfiles, type StreamProfile } from "../lib/profiles";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -100,27 +101,6 @@ function useAuth(): AuthState {
 /** Remembers the open section. Scoped to the profile tab bar, deliberately not
  *  `streamplus:settings` — that key belongs to the app preferences themselves. */
 const TAB_STORAGE_KEY = "streamplus:profile:tab";
-const PROFILE_STORAGE_KEY = "streamplus:profile:identity";
-
-type LocalProfile = {
-  name: string;
-  image: string;
-};
-
-function readLocalProfile(): LocalProfile {
-  if (typeof window === "undefined") return { name: "", image: "" };
-  try {
-    const value = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!value) return { name: "", image: "" };
-    const parsed = JSON.parse(value) as Partial<LocalProfile>;
-    return {
-      name: typeof parsed.name === "string" ? parsed.name : "",
-      image: typeof parsed.image === "string" ? parsed.image : "",
-    };
-  } catch {
-    return { name: "", image: "" };
-  }
-}
 
 type PlatformPlan = {
   id: string;
@@ -187,7 +167,8 @@ const platformPlans: PlatformPlan[] = [
 const subscriptionLengths = [1, 3, 6, 12];
 
 function ProfilePage() {
-  const [profile, setProfile] = useState<LocalProfile>(readLocalProfile);
+  const profiles = useProfiles();
+  const profile = profiles.activeProfile;
   const [tab, setTab] = useState<Tab>(() => {
     if (typeof window === "undefined") return "settings";
     return window.localStorage.getItem(TAB_STORAGE_KEY) === "library" ? "library" : "settings";
@@ -196,11 +177,6 @@ function ProfilePage() {
   useEffect(() => {
     window.localStorage.setItem(TAB_STORAGE_KEY, tab);
   }, [tab]);
-
-  function saveProfile(next: LocalProfile) {
-    setProfile(next);
-    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next));
-  }
 
   return (
     <div className="min-h-screen bg-[#090a0f] pb-28 text-foreground">
@@ -241,7 +217,10 @@ function ProfilePage() {
           {tab === "library" ? (
             <LibraryTab />
           ) : (
-            <SettingsTab profile={profile} onProfileChange={saveProfile} />
+            <SettingsTab
+              profile={profile}
+              onProfileChange={(next) => profiles.updateProfile(profile.id, next)}
+            />
           )}
         </div>
       </main>
@@ -299,7 +278,7 @@ function useLibraryCounts() {
   return counts;
 }
 
-function ProfileHeader({ profile }: { profile: LocalProfile }) {
+function ProfileHeader({ profile }: { profile: StreamProfile }) {
   const auth = useAuth();
   const navigate = useNavigate();
   const onDevice = usesDeviceLibrary();
@@ -535,6 +514,77 @@ function LibraryTab() {
 
 /* ------------------------------- Settings ----------------------------------- */
 
+function ProfilesSection() {
+  const profiles = useProfiles();
+
+  return (
+    <Section title="Profiles" subtitle={`${profiles.profiles.length}/5 profiles`}>
+      <GroupCard>
+        <div className="space-y-1 p-2">
+          {profiles.profiles.map((profile) => {
+            const active = profile.id === profiles.activeId;
+            return (
+              <button
+                key={profile.id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic("selection");
+                  profiles.setActiveProfile(profile.id);
+                }}
+                className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition ${
+                  active ? "bg-primary/15 ring-1 ring-primary/40" : "hover:bg-white/[0.05]"
+                }`}
+              >
+                <Avatar className="size-10 rounded-xl ring-1 ring-white/10">
+                  {profile.image && <AvatarImage src={profile.image} alt="" />}
+                  <AvatarFallback className="bg-white/[0.08] text-xs font-black text-white">
+                    {(profile.name[0] || "P").toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-white">{profile.name}</span>
+                  <span className="block text-[10px] text-muted-foreground">
+                    {profile.isKids ? "Kids profile · family content only" : "Standard profile"}
+                  </span>
+                </span>
+                {active && <Check className="size-4 shrink-0 text-primary" />}
+              </button>
+            );
+          })}
+        </div>
+        <GroupSeparator />
+        <div className="flex flex-wrap gap-2 px-4 py-3.5">
+          <button
+            type="button"
+            disabled={!profiles.canAddStandard}
+            onClick={() => {
+              triggerHaptic("light");
+              profiles.addProfile(false);
+            }}
+            className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-bold text-white transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Add profile {profiles.standardProfileCount}/4
+          </button>
+          <button
+            type="button"
+            disabled={profiles.hasKidsProfile}
+            onClick={() => {
+              triggerHaptic("light");
+              profiles.addProfile(true);
+            }}
+            className="rounded-xl border border-amber-400/20 bg-amber-400/[0.08] px-3 py-2 text-[11px] font-bold text-amber-100 transition hover:bg-amber-400/[0.14] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Add Kids profile {profiles.hasKidsProfile ? "✓" : ""}
+          </button>
+        </div>
+        <p className="px-4 pb-3 text-[10px] leading-relaxed text-muted-foreground">
+          You can create up to four standard profiles and one Kids profile. Switching profiles changes the content shown throughout the app.
+        </p>
+      </GroupCard>
+    </Section>
+  );
+}
+
 function PlatformStore() {
   const [selectedPlatform, setSelectedPlatform] = useState(platformPlans[0].id);
   const [months, setMonths] = useState(1);
@@ -706,8 +756,8 @@ function SettingsTab({
   profile,
   onProfileChange,
 }: {
-  profile: LocalProfile;
-  onProfileChange: (profile: LocalProfile) => void;
+  profile: StreamProfile;
+  onProfileChange: (profile: Pick<StreamProfile, "name" | "image">) => void;
 }) {
   const settings = useSettings();
   const app = settings.app;
@@ -725,6 +775,12 @@ function SettingsTab({
   const [profileName, setProfileName] = useState(profile.name);
   const [profileImage, setProfileImage] = useState(profile.image);
   const [profileNotice, setProfileNotice] = useState("");
+
+  useEffect(() => {
+    setProfileName(profile.name);
+    setProfileImage(profile.image);
+    setProfileNotice("");
+  }, [profile.id]);
 
   const update = <K extends keyof AppSettings>(k: K, v: AppSettings[K]) =>
     settings.setAppSetting(k, v);
@@ -772,6 +828,8 @@ function SettingsTab({
 
   return (
     <div className="space-y-6">
+      <ProfilesSection />
+
       {!(profile.name.trim() && profile.image) && (
         <Section title="Profile" subtitle="Stored on this device">
         <GroupCard>

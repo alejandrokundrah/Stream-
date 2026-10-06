@@ -30,6 +30,7 @@ import {
 import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "../components/MobileHeader";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
+import { useProfiles } from "../lib/profiles";
 
 export const Route = createFileRoute("/")({
   loader: () => fetchTmdbTitles(),
@@ -100,7 +101,13 @@ const tmdbGenres: Record<number, string> = {
   80: "Crime",
   9648: "Mystery",
   16: "Anime",
+  10751: "Family",
+  10762: "Kids",
 };
+
+function isKidsTitle(title: Title) {
+  return title.genres.some((genre) => ["Animation", "Family", "Kids"].includes(genre));
+}
 
 function mapTmdbTitles(items: TmdbResult[]): Title[] {
   return items
@@ -174,6 +181,8 @@ async function discoverTmdbTitles(
 function StreamApp() {
   const navigate = useNavigate();
   const onDevice = usesDeviceLibrary();
+  const { activeProfile } = useProfiles();
+  const kidsOnly = activeProfile.isKids;
   const initialTitles = Route.useLoaderData();
 
   const {
@@ -187,7 +196,7 @@ function StreamApp() {
     staleTime: 1000 * 60 * 30,
   });
 
-  const catalog = liveTitles;
+  const catalog = kidsOnly ? liveTitles.filter(isKidsTitle) : liveTitles;
 
   const { data: anime = [] } = useQuery({
     queryKey: ["tmdb-category", "anime"],
@@ -248,6 +257,12 @@ function StreamApp() {
   const [heroIndex, setHeroIndex] = useState(0);
   const [savedTitles, setSavedTitles] = useState<Set<string>>(new Set());
 
+  const visibleAnime = kidsOnly ? anime.filter(isKidsTitle) : anime;
+  const visibleAction = kidsOnly ? action.filter(isKidsTitle) : action;
+  const visibleHorror = kidsOnly ? horror.filter(isKidsTitle) : horror;
+  const visibleSciFi = kidsOnly ? sciFi.filter(isKidsTitle) : sciFi;
+  const visibleNinetyMinute = kidsOnly ? ninetyMinute.filter(isKidsTitle) : ninetyMinute;
+
   // Watchlist sync
   useEffect(() => {
     void loadWatchlist().then((result) => {
@@ -292,7 +307,7 @@ function StreamApp() {
   }, [heroList.length]);
 
   const results = useMemo(() => {
-    if (normalizedQuery.length >= 2) return searchTitles;
+    if (normalizedQuery.length >= 2) return kidsOnly ? searchTitles.filter(isKidsTitle) : searchTitles;
     if (!normalizedQuery) return catalog;
     const normalized = normalizedQuery.toLowerCase();
     return catalog.filter((title) =>
@@ -301,7 +316,7 @@ function StreamApp() {
         .toLowerCase()
         .includes(normalized),
     );
-  }, [catalog, normalizedQuery, searchTitles]);
+  }, [catalog, kidsOnly, normalizedQuery, searchTitles]);
 
   const quickFilters = [
     { label: "Trending", icon: Flame, targetId: "trending-section" },
@@ -500,7 +515,7 @@ function StreamApp() {
         </section>
 
         {/* Continue Watching Rail */}
-        {recentlyWatched.length > 0 && (
+        {!kidsOnly && recentlyWatched.length > 0 && (
           <ContinueWatchingRail
             items={recentlyWatched}
             onPlay={(item) => {
@@ -560,7 +575,7 @@ function StreamApp() {
             <TitleRail
               eyebrow="HIGH OCTANE & ADRENALINE"
               title="Action & Adventure"
-              items={action}
+              items={visibleAction}
               seeMoreHref="/movies"
               savedTitles={savedTitles}
               onToggleWatchlist={toggleWatchlist}
@@ -610,7 +625,7 @@ function StreamApp() {
             <TitleRail
               eyebrow="WORLDS BEYOND OURS"
               title="Sci-Fi & Cyberpunk"
-              items={sciFi}
+              items={visibleSciFi}
               seeMoreHref="/explore"
               savedTitles={savedTitles}
               onToggleWatchlist={toggleWatchlist}
@@ -622,7 +637,7 @@ function StreamApp() {
             <TitleRail
               eyebrow="ANIMATION & FANTASY"
               title="Top Anime Series"
-              items={anime}
+              items={visibleAnime}
               seeMoreHref="/series"
               savedTitles={savedTitles}
               onToggleWatchlist={toggleWatchlist}
@@ -634,7 +649,7 @@ function StreamApp() {
             <TitleRail
               eyebrow="DARK STORIES FOR BRAVE VIEWERS"
               title="Horror & Thrillers"
-              items={horror}
+              items={visibleHorror}
               seeMoreHref="/explore"
               savedTitles={savedTitles}
               onToggleWatchlist={toggleWatchlist}
@@ -645,7 +660,7 @@ function StreamApp() {
           <TitleRail
             eyebrow="QUICK ENTERTAINMENT"
             title="90-Minute Crazy Movies"
-            items={ninetyMinute}
+            items={visibleNinetyMinute}
             seeMoreHref="/movies"
             savedTitles={savedTitles}
             onToggleWatchlist={toggleWatchlist}
