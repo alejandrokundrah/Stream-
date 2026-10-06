@@ -80,14 +80,12 @@ function PlatformsPage() {
   const [selectedId, setSelectedId] = useState(platforms[0].id);
   const [monthsInput, setMonthsInput] = useState("1");
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [checkoutNotice, setCheckoutNotice] = useState(false);
   const selected = platforms.find((platform) => platform.id === selectedId) ?? platforms[0];
   const months = Math.max(1, Number.parseInt(monthsInput, 10) || 1);
   const total = cart.reduce((sum, item) => sum + item.price * item.months, 0);
 
   function addToCart() {
     triggerHaptic("medium");
-    setCheckoutNotice(false);
     setCart((current) => {
       const existing = current.find((item) => item.id === selected.id);
       if (existing) {
@@ -97,6 +95,27 @@ function PlatformsPage() {
       }
       return [...current, { ...selected, months }];
     });
+  }
+
+  function continueToWhatsApp() {
+    triggerHaptic("medium");
+    const orderLines = cart
+      .map(
+        (item) =>
+          `• ${item.name} — ${item.months} ${item.months === 1 ? "month" : "months"} — $${(item.price * item.months).toFixed(2)}`,
+      )
+      .join("\n");
+    const message = [
+      "Hello STREAM+, I would like to subscribe to:",
+      "",
+      orderLines,
+      "",
+      `Total: $${total.toFixed(2)}`,
+      "",
+      "Please send me the next steps.",
+    ].join("\n");
+    const whatsappUrl = `https://wa.me/221769554829?text=${encodeURIComponent(message)}`;
+    window.location.href = whatsappUrl;
   }
 
   return (
@@ -137,7 +156,6 @@ function PlatformsPage() {
                     onClick={() => {
                       triggerHaptic("selection");
                       setSelectedId(platform.id);
-                      setCheckoutNotice(false);
                     }}
                     className={`relative rounded-2xl border p-4 text-left transition active:scale-[0.98] ${
                       active
@@ -231,18 +249,12 @@ function PlatformsPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    triggerHaptic("medium");
-                    setCheckoutNotice(true);
+                    continueToWhatsApp();
                   }}
                   className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 py-3 text-xs font-black text-white hover:bg-primary/20"
                 >
                   <CreditCard className="size-4" /> Continue to checkout
                 </button>
-                {checkoutNotice && (
-                  <p className="mt-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.07] px-3 py-2 text-center text-[10px] leading-relaxed text-amber-200">
-                    Stripe checkout will be connected here in a future update.
-                  </p>
-                )}
               </div>
             )}
           </aside>
