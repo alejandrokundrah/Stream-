@@ -76,14 +76,13 @@ const platforms: Platform[] = [
   },
 ];
 
-const subscriptionLengths = [1, 3, 6, 12];
-
 function PlatformsPage() {
   const [selectedId, setSelectedId] = useState(platforms[0].id);
-  const [months, setMonths] = useState(1);
+  const [monthsInput, setMonthsInput] = useState("1");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [checkoutNotice, setCheckoutNotice] = useState(false);
   const selected = platforms.find((platform) => platform.id === selectedId) ?? platforms[0];
+  const months = Math.max(1, Number.parseInt(monthsInput, 10) || 1);
   const total = cart.reduce((sum, item) => sum + item.price * item.months, 0);
 
   function addToCart() {
@@ -165,23 +164,29 @@ function PlatformsPage() {
             <h2 className="font-display text-lg font-extrabold text-white">Build your order</h2>
             <p className="mt-1 text-xs text-muted-foreground">{selected.name}</p>
 
-            <p className="mb-2 mt-5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            <label
+              htmlFor="subscription-months"
+              className="mb-2 mt-5 block text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground"
+            >
               Subscription length
-            </p>
-            <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/[0.08] bg-black/15 p-1">
-              {subscriptionLengths.map((length) => (
-                <button
-                  key={length}
-                  type="button"
-                  onClick={() => setMonths(length)}
-                  className={`rounded-xl px-2 py-2.5 text-xs font-bold transition ${
-                    months === length ? "bg-white text-black" : "text-white/60 hover:bg-white/[0.06] hover:text-white"
-                  }`}
-                >
-                  {length} {length === 1 ? "month" : "months"}
-                </button>
-              ))}
+            </label>
+            <div className="flex items-center rounded-2xl border border-white/[0.08] bg-black/15 px-3 focus-within:border-primary/60 focus-within:ring-1 focus-within:ring-primary/40">
+              <input
+                id="subscription-months"
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                value={monthsInput}
+                onChange={(event) => setMonthsInput(event.target.value.replace(/[^0-9]/g, ""))}
+                className="w-full bg-transparent py-3 text-sm font-bold text-white outline-none"
+                aria-describedby="subscription-months-help"
+              />
+              <span className="shrink-0 text-xs text-muted-foreground">months</span>
             </div>
+            <p id="subscription-months-help" className="mt-1.5 text-[10px] text-muted-foreground">
+              Enter the number of months you want.
+            </p>
 
             <div className="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-4">
               <span className="text-xs text-muted-foreground">Current selection</span>
