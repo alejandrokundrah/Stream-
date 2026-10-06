@@ -132,7 +132,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   return (
     <>
       <header className="stream-header z-30 w-full border-b border-white/[0.06] bg-[#090a0f]/80 pt-[max(0.65rem,env(safe-area-inset-top))] backdrop-blur-xl transition-all">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 pb-2.5 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-6 px-4 pb-2.5 sm:px-6 lg:px-8">
           <Link
             to="/"
             onClick={() => triggerHaptic("light")}
