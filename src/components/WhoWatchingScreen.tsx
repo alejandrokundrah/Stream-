@@ -58,6 +58,7 @@ export function WhoWatchingScreen() {
   const [manageProfiles, setManageProfiles] = useState(false);
   const [pendingProfileId, setPendingProfileId] = useState<string | null>(null);
   const [pin, setPin] = useState("");
+  const [pinConfirmation, setPinConfirmation] = useState("");
 
   const submit = async () => {
     const saved = editingId
@@ -86,6 +87,7 @@ export function WhoWatchingScreen() {
     ) {
       setPendingProfileId(id);
       setPin("");
+      setPinConfirmation("");
       setError("");
       return;
     }
@@ -99,6 +101,7 @@ export function WhoWatchingScreen() {
 
   const submitPin = async () => {
     if (!/^\d{4}$/.test(pin)) return setError("Enter exactly 4 digits.");
+    if (!hasAdultPinSync() && pin !== pinConfirmation) return setError("PINs do not match.");
     if (getAdultPinLockRemaining() > 0)
       return setError("Too many attempts. Try again in 30 seconds.");
     const valid = hasAdultPinSync() ? await verifyAdultPin(pin) : (await setAdultPin(pin)).ok;
@@ -106,6 +109,7 @@ export function WhoWatchingScreen() {
     const switched = await profiles.setActiveProfile(pendingProfileId!, { skipPin: true });
     if (!switched) return setError("The profile could not be opened. Please try again.");
     setPendingProfileId(null);
+    setPinConfirmation("");
     void navigate({ to: "/" });
   };
 
@@ -286,10 +290,12 @@ export function WhoWatchingScreen() {
                 Parental controls
               </p>
               <h2 className="font-display mt-2 text-xl font-extrabold text-white">
-                Enter PIN to switch profile
+                {hasAdultPinSync() ? "Enter your parental PIN" : "Create a parental PIN"}
               </h2>
               <p className="mt-2 text-xs text-muted-foreground">
-                This profile is protected. Your PIN is stored only as a hash on this device.
+                {hasAdultPinSync()
+                  ? "Enter the 4-digit PIN you created in Parental Controls."
+                  : "You have not created a PIN yet. Choose a 4-digit PIN now; it will be stored only as a hash on this device."}
               </p>
               <input
                 autoFocus
@@ -301,6 +307,17 @@ export function WhoWatchingScreen() {
                 className="mt-5 h-14 w-full rounded-2xl border border-white/10 bg-black/20 text-center text-2xl tracking-[0.5em] text-white outline-none focus:border-primary"
                 placeholder="••••"
               />
+              {!hasAdultPinSync() && (
+                <input
+                  inputMode="numeric"
+                  type="password"
+                  maxLength={4}
+                  value={pinConfirmation}
+                  onChange={(event) => setPinConfirmation(event.target.value.replace(/\D/g, ""))}
+                  className="mt-3 h-12 w-full rounded-2xl border border-white/10 bg-black/20 text-center text-sm tracking-[0.35em] text-white outline-none focus:border-primary"
+                  placeholder="Repeat PIN"
+                />
+              )}
               {error && (
                 <p role="alert" className="mt-3 text-xs text-red-300">
                   {error}
@@ -312,6 +329,7 @@ export function WhoWatchingScreen() {
                   onClick={() => {
                     setPendingProfileId(null);
                     setPin("");
+                    setPinConfirmation("");
                     setError("");
                   }}
                   className="min-h-12 flex-1 rounded-xl border border-white/10 text-sm font-bold text-muted-foreground"
