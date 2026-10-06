@@ -39,7 +39,7 @@ const platforms: Platform[] = [
     name: "Amazon Prime Video",
     description: "Prime Video entertainment",
     price: 8.99,
-    logo: "https://cdn.simpleicons.org/primevideo/00A8E1",
+    logo: "/amazon-prime-logo.svg",
     logoAlt: "Prime Video logo",
   },
   {
@@ -55,7 +55,7 @@ const platforms: Platform[] = [
     name: "Disney+",
     description: "Disney, Pixar, Marvel, and more",
     price: 13.99,
-    logo: "https://cdn.simpleicons.org/disneyplus/113CCF",
+    logo: "/disney-plus-logo.svg",
     logoAlt: "Disney Plus logo",
   },
   {
