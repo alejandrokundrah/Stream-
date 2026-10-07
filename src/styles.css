@@ -22,16 +22,21 @@
 
 :root {
   color-scheme: dark;
-  --background: oklch(0.075 0.008 255);
-  --foreground: oklch(0.975 0.003 255);
-  --primary: oklch(0.61 0.255 25);
-  --primary-foreground: oklch(0.99 0 0);
+  --background: oklch(0.19 0.012 255);
+  --neo-light: rgba(255, 255, 255, 0.09);
+  --neo-dark: rgba(0, 0, 0, 0.62);
+  --neo-raised: 12px 12px 26px var(--neo-dark), -12px -12px 26px var(--neo-light);
+  --neo-soft: 7px 7px 16px var(--neo-dark), -7px -7px 16px var(--neo-light);
+  --neo-pressed: inset 4px 4px 9px var(--neo-dark), inset -4px -4px 9px var(--neo-light);
+  --foreground: oklch(0.93 0.012 255);
+  --primary: oklch(0.82 0.19 125);
+  --primary-foreground: oklch(0.16 0.02 125);
   --secondary: oklch(0.96 0.004 255);
   --secondary-foreground: oklch(0.13 0.01 255);
-  --muted: oklch(0.19 0.01 255);
-  --muted-foreground: oklch(0.7 0.01 255);
-  --surface: oklch(0.15 0.012 255);
-  --border: oklch(1 0 0 / 0.16);
+  --muted: oklch(0.23 0.012 255);
+  --muted-foreground: oklch(0.72 0.01 255);
+  --surface: oklch(0.235 0.014 255);
+  --border: rgba(255, 255, 255, 0.08);
   --success: oklch(0.8 0.15 165);
   --gutter: clamp(1rem, 4vw, 4rem);
   --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
@@ -81,12 +86,7 @@ body {
   /* No safe-area padding here: it insets every child, which leaves an
      uncovered strip next to the display cutout. Components that need to clear
      a cutout already pad themselves with env(safe-area-inset-*). */
-  background:
-    radial-gradient(circle at 18% -10%, rgba(229, 9, 20, 0.2) 0%, transparent 38%),
-    radial-gradient(circle at 82% 12%, rgba(0, 168, 255, 0.1) 0%, transparent 40%),
-    radial-gradient(circle at 50% 50%, rgba(130, 45, 220, 0.04) 0%, transparent 60%),
-    linear-gradient(180deg, #050609 0%, #070910 32%, #040508 100%);
-  background-attachment: fixed;
+  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
   min-height: 100vh;
@@ -103,33 +103,43 @@ a {
 .poster-card {
   position: relative;
   overflow: hidden;
-  border-radius: 0.85rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.02);
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.85);
-  transition:
-    transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 280ms ease,
-    box-shadow 280ms ease;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(0,0,0,.12));
+  box-shadow: var(--neo-soft);
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 280ms ease, border-color 280ms ease;
 }
-.poster-card:active {
-  transform: scale(0.96);
-}
+.poster-card:active { transform: scale(0.97); box-shadow: var(--neo-pressed); }
 @media (hover: hover) {
   .poster-card:hover {
-    transform: translateY(-6px) scale(1.04);
-    border-color: rgba(229, 9, 20, 0.65);
-    box-shadow:
-      0 20px 40px -10px rgba(229, 9, 20, 0.32),
-      0 0 20px rgba(229, 9, 20, 0.15);
+    transform: translateY(-5px) scale(1.025);
+    border-color: color-mix(in oklab, var(--primary) 65%, transparent);
+    box-shadow: 14px 16px 28px var(--neo-dark), -10px -10px 24px var(--neo-light), 0 0 18px color-mix(in oklab, var(--primary) 18%, transparent);
   }
 }
 
 .stream-header {
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.06),
-    0 8px 32px rgba(0, 0, 0, 0.45);
-  background-image: linear-gradient(180deg, rgba(5, 6, 9, 0.97) 0%, rgba(5, 6, 9, 0.82) 100%);
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 -1px 0 rgba(255, 255, 255, 0.035);
+  background: linear-gradient(145deg, rgba(55, 58, 66, 0.94), rgba(28, 30, 36, 0.96)) !important;
+}
+
+.stream-header button,
+.stream-header a,
+.stream-filter-rail button {
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: var(--neo-soft);
+}
+
+.stream-header button:active,
+.stream-header a:active,
+.stream-filter-rail button:active { box-shadow: var(--neo-pressed); }
+
+.continue-card {
+  border-radius: 1rem;
+  padding: 0.35rem;
+  background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(0,0,0,.14));
+  box-shadow: var(--neo-soft);
 }
 
 .stream-hero {
@@ -569,7 +579,7 @@ img:not([src]) {
   opacity: 0;
 }
 
-/* ── Thin accent divider ─────────────────────────────────────────────────── */
+/* ── Thin accent divider ───────────���─────────────────────────────────────── */
 .accent-divider {
   height: 1px;
   background: linear-gradient(
@@ -614,3 +624,34 @@ img:not([src]) {
 .stagger-children > *:nth-child(6) {
   animation-delay: 300ms;
 }
+
+
+.neo-surface, .poster-card, .continue-card, .stream-header, .stream-filter-rail, .glass-pill { border-color: color-mix(in oklab, var(--foreground) 8%, transparent); background: var(--surface); box-shadow: var(--neo-raised); }
+.poster-card, .continue-card { border-radius: 1.15rem; }
+.poster-card:active, .continue-card:active { transform: translateY(1px) scale(.985); box-shadow: inset 5px 5px 12px var(--neo-dark), inset -5px -5px 12px var(--neo-light); }
+@media (hover:hover) { .poster-card:hover, .continue-card:hover { border-color: color-mix(in oklab, var(--primary) 55%, transparent); box-shadow: 12px 12px 24px var(--neo-dark), -12px -12px 24px var(--neo-light); } }
+.stream-header { background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .stream-filter-rail { border-block: 0; border-radius: 1rem; }
+
+  /* Neumorphic surfaces stay opaque and tactile; never use translucent glass. */
+  [class*="backdrop-blur"],
+  .glass-pill { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  [class*="bg-white/"],
+  [class*="bg-black/"] { background-color: var(--surface) !important; background-image: none !important; }
+  [class*="border-white/"],
+  [class*="border-black/"] { border-color: color-mix(in oklab, var(--foreground) 10%, transparent) !important; }
+  .glass-pill { border-color: color-mix(in oklab, var(--foreground) 10%, transparent) !important; box-shadow: var(--neo-soft) !important; }
+  .stream-header { backdrop-filter: none !important; background: var(--surface) !important; background-image: none !important; }
+}
+
+input, textarea, select, [role=combobox] { border-color: color-mix(in oklab, var(--foreground) 9%, transparent) !important; background: var(--background) !important; box-shadow: inset 4px 4px 10px var(--neo-dark), inset -4px -4px 10px var(--neo-light); }
+:root.light { --background: oklch(0.88 0.018 255); --foreground: oklch(0.22 0.025 255); --surface: oklch(0.88 0.018 255); --neo-light: rgba(255,255,255,.8); --neo-dark: rgba(118,132,151,.34); }
+
+/* Keep every route tactile and opaque: no liquid-glass translucency. */
+[class*="backdrop-blur"],
+.glass-pill { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+[class*="bg-white/"],
+[class*="bg-black/"] { background-color: var(--surface) !important; background-image: none !important; }
+[class*="border-white/"],
+[class*="border-black/"] { border-color: color-mix(in oklab, var(--foreground) 10%, transparent) !important; }
+.glass-pill { border-color: color-mix(in oklab, var(--foreground) 10%, transparent) !important; box-shadow: var(--neo-soft) !important; }
