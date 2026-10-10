@@ -71,6 +71,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
 
   const [mounted, setMounted] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
     if (typeof window === "undefined") return INITIAL_NOTIFICATIONS;
     try {
@@ -82,6 +83,13 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   });
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 20);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -133,8 +141,12 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
 
   return (
     <>
-      <header className="stream-header z-30 w-full border-b border-white/[0.06] bg-[#090a0f]/80 pt-[max(0.65rem,env(safe-area-inset-top))] backdrop-blur-xl transition-all">
-        <div className="flex items-center justify-between gap-6 px-4 pb-2.5 sm:px-6 lg:px-8">
+      <header
+        className={`stream-header z-30 w-full pt-[max(0.5rem,env(safe-area-inset-top))] transition-all duration-300 ${
+          scrolled ? "scrolled" : ""
+        }`}
+      >
+        <div className="flex items-center justify-between gap-6 px-4 pb-2 sm:px-6 lg:px-8">
           <Link
             to="/"
             onClick={() => triggerHaptic("light")}
@@ -148,7 +160,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
             />
           </Link>
 
-          <nav className="hidden items-center gap-5 md:flex" aria-label="Primary navigation">
+          <nav className="hidden items-center gap-6 md:flex" aria-label="Primary navigation">
             {categories.map((cat) => {
               const isSelected =
                 cat.href === "/" ? pathname === "/" : pathname.startsWith(cat.href);
@@ -158,12 +170,12 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
                   to={cat.href}
                   onClick={() => triggerHaptic("selection")}
                   className={`relative py-2 text-sm font-semibold transition-colors ${
-                    isSelected ? "text-white" : "text-white/55 hover:text-white"
+                    isSelected ? "text-white" : "text-white/50 hover:text-white"
                   }`}
                 >
                   {cat.label}
                   {isSelected && (
-                    <span className="absolute -bottom-3 left-0 right-0 h-0.5 rounded-full bg-primary" />
+                    <span className="absolute -bottom-0.5 left-0 right-0 h-0.5 rounded-full bg-primary" />
                   )}
                 </Link>
               );
@@ -171,16 +183,15 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            {/* Search Trigger Button */}
             <button
               type="button"
               onClick={handleSearchClick}
               aria-label="Search"
-              className="hidden items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] py-1.5 pl-3.5 pr-2.5 text-xs text-white/50 transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white sm:flex"
+              className="hidden items-center gap-2.5 rounded-full bg-white/[0.06] py-1.5 pl-3.5 pr-2.5 text-xs text-white/40 transition-all hover:bg-white/[0.12] hover:text-white/80 sm:flex"
             >
               <Search className="size-3.5" />
               <span>Search titles, actors, genres…</span>
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/60">
+              <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/40">
                 ⌘K
               </kbd>
             </button>
@@ -189,25 +200,24 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
               type="button"
               aria-label="Search"
               onClick={handleSearchClick}
-              className="flex size-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 transition hover:bg-white/10 hover:text-white active:scale-90 sm:hidden"
+              className="flex size-9 items-center justify-center rounded-full bg-white/[0.06] text-white/70 transition hover:bg-white/[0.12] hover:text-white active:scale-90 sm:hidden"
             >
               <Search className="size-4" />
             </button>
 
-            {/* Mode Switcher Pill (Normal Session vs Kids Mode) */}
             <button
               type="button"
               onClick={handleModeToggle}
-              className={`group flex items-center gap-2 rounded-full border p-1 pr-3 text-xs font-bold transition-all active:scale-95 ${
+              className={`group flex items-center gap-2 rounded-full p-1 pr-3 text-xs font-bold transition-all active:scale-95 ${
                 isKids
-                  ? "border-amber-400/40 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20"
-                  : "border-white/10 bg-white/[0.04] text-white hover:border-white/25 hover:bg-white/[0.08]"
+                  ? "bg-amber-400/15 text-amber-300 hover:bg-amber-400/25"
+                  : "bg-white/[0.06] text-white hover:bg-white/[0.12]"
               }`}
               title={isKids ? "Exit Kids Mode" : "Switch to Kids Mode"}
               aria-label={isKids ? "Exit Kids Mode" : "Switch to Kids Mode"}
             >
               <div className="relative">
-                <Avatar className="size-7 ring-1 ring-white/20">
+                <Avatar className="size-7">
                   <AvatarFallback
                     className={`text-[10px] font-black ${
                       isKids
@@ -219,29 +229,28 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
                   </AvatarFallback>
                 </Avatar>
                 <span
-                  className={`absolute bottom-0 right-0 size-2 rounded-full ring-2 ring-[#090a0f] ${
+                  className={`absolute bottom-0 right-0 size-2 rounded-full ring-2 ring-[#06070a] ${
                     isKids ? "bg-amber-400" : "bg-emerald-500"
                   }`}
                 />
               </div>
-              <span className="max-w-20 truncate text-[11px] font-extrabold tracking-tight sm:max-w-none">
+              <span className="max-w-20 truncate text-[11px] font-bold tracking-tight sm:max-w-none">
                 {isKids ? "Kids" : "Normal"}
               </span>
             </button>
 
-            {/* Notification Bell */}
             <button
               type="button"
               onClick={() => {
                 triggerHaptic("light");
                 setNotifOpen(true);
               }}
-              className="relative flex size-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 transition hover:bg-white/10 hover:text-white active:scale-90"
+              className="relative flex size-9 items-center justify-center rounded-full bg-white/[0.06] text-white/70 transition hover:bg-white/[0.12] hover:text-white active:scale-90"
               aria-label="Notifications"
             >
               <Bell className="size-4" />
               {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 flex size-2.5 items-center justify-center rounded-full bg-primary ring-2 ring-[#090a0f]">
+                <span className="absolute top-1 right-1 flex size-2.5 items-center justify-center rounded-full bg-primary ring-2 ring-[#06070a]">
                   <span className="sr-only">{unreadCount} unread notifications</span>
                 </span>
               )}
@@ -250,7 +259,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
         </div>
 
         {/* Mobile Horizontal Category Rail */}
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto px-4 pb-2.5 md:hidden [scrollbar-width:none]">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto px-4 pb-2 md:hidden [scrollbar-width:none]">
           {categories.map((cat) => {
             const isSelected = cat.href === "/" ? pathname === "/" : pathname.startsWith(cat.href);
             return (
@@ -258,10 +267,10 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
                 key={cat.label}
                 to={cat.href}
                 onClick={() => triggerHaptic("selection")}
-                className={`shrink-0 rounded-full px-3.5 py-1 text-xs font-semibold transition-all active:scale-95 ${
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95 ${
                   isSelected
-                    ? "bg-white text-black shadow-md shadow-white/10"
-                    : "bg-white/[0.06] text-white/70 hover:bg-white/10 hover:text-white"
+                    ? "bg-white text-black"
+                    : "bg-white/[0.06] text-white/60 hover:bg-white/[0.12] hover:text-white"
                 }`}
               >
                 {cat.label}
@@ -275,16 +284,16 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
       {notifOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-end bg-black/60 backdrop-blur-sm animate-in fade-in">
           <div
-            className="h-full w-full max-w-sm border-l border-white/10 bg-[#0c0e17] p-5 shadow-2xl flex flex-col justify-between overflow-y-auto"
+            className="h-full w-full max-w-sm border-l border-white/[0.06] bg-[#0a0b10] p-5 shadow-2xl flex flex-col justify-between overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-label="Notifications"
           >
             <div>
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
                 <div className="flex items-center gap-2">
                   <Bell className="size-4 text-primary" />
-                  <h2 className="font-display text-base font-extrabold text-white">
+                  <h2 className="font-display text-base font-bold text-white">
                     Notifications
                   </h2>
                   {unreadCount > 0 && (
@@ -296,7 +305,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
                 <button
                   type="button"
                   onClick={() => setNotifOpen(false)}
-                  className="rounded-full p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
+                  className="rounded-full p-1.5 text-white/40 hover:bg-white/10 hover:text-white"
                   aria-label="Close"
                 >
                   <X className="size-4" />
@@ -321,16 +330,16 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
                   return (
                     <div
                       key={notif.id}
-                      className={`rounded-2xl border p-3.5 transition-all ${
+                      className={`rounded-xl p-3.5 transition-all ${
                         notif.read
-                          ? "border-white/5 bg-white/[0.02] text-white/60"
-                          : "border-primary/30 bg-primary/[0.04] text-white shadow-lg shadow-primary/5"
+                          ? "bg-white/[0.02] text-white/50"
+                          : "bg-primary/[0.06] text-white"
                       }`}
                     >
                       <div className="flex items-start gap-3">
                         <div
-                          className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl ${
-                            notif.read ? "bg-white/10 text-white/60" : "bg-primary/20 text-primary"
+                          className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${
+                            notif.read ? "bg-white/5 text-white/40" : "bg-primary/15 text-primary"
                           }`}
                         >
                           <Icon className="size-4" />
@@ -338,9 +347,9 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-xs font-bold text-white">{notif.title}</h3>
-                            <span className="text-[10px] text-white/40">{notif.time}</span>
+                            <span className="text-[10px] text-white/30">{notif.time}</span>
                           </div>
-                          <p className="mt-1 text-xs text-white/70 leading-relaxed">
+                          <p className="mt-1 text-xs text-white/60 leading-relaxed">
                             {notif.message}
                           </p>
                         </div>
@@ -351,7 +360,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
               </div>
             </div>
 
-            <div className="border-t border-white/10 pt-4 mt-6">
+            <div className="border-t border-white/[0.06] pt-4 mt-6">
               <Link
                 to="/explore"
                 onClick={() => {

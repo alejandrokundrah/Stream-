@@ -37,7 +37,7 @@ export function MobileNavBar() {
   return (
     <nav
       aria-label="Bottom Navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#090a0f]/95 p-1 backdrop-blur-2xl transition-all md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-[#06070a]/95 p-1.5 backdrop-blur-xl transition-all md:hidden"
     >
       <div className="mx-auto max-w-screen-xl flex items-center justify-around px-2">
         {tabs.map((tab) => {
@@ -48,26 +48,23 @@ export function MobileNavBar() {
               key={tab.label}
               to={tab.href}
               onClick={() => triggerHaptic("selection")}
-              className={`group relative flex min-w-[58px] flex-col items-center justify-center rounded-2xl py-1 px-1.5 transition-all duration-200 active:scale-90 ${
-                active ? "text-white" : "text-white/45 hover:text-white/80"
+              className={`group relative flex min-w-[58px] flex-col items-center justify-center rounded-lg py-1 px-1.5 transition-all duration-200 active:scale-90 ${
+                active ? "text-white" : "text-white/40 hover:text-white/70"
               }`}
             >
-              {/* Active glow pill */}
-              {active && (
-                <span className="absolute inset-0 rounded-2xl bg-white/[0.08] shadow-[inset_0_1px_1px_rgba(255,255,255,0.15),0_0_15px_rgba(229,9,20,0.25)]" />
-              )}
               <div
                 className={`relative flex size-7 items-center justify-center transition-all duration-200 ${
-                  active ? "text-primary scale-110 drop-shadow-[0_0_8px_rgba(229,9,20,0.8)]" : ""
+                  active ? "text-primary" : ""
                 }`}
               >
                 <Icon
-                  className={`size-[19px] transition-transform ${active ? "stroke-[2.4]" : "stroke-[1.8]"}`}
+                  className={`size-[20px] transition-transform ${active ? "scale-110" : ""}`}
+                  strokeWidth={active ? 2.5 : 1.8}
                 />
               </div>
               <span
                 className={`relative mt-0.5 text-[10px] tracking-tight transition-colors ${
-                  active ? "font-bold text-white" : "font-medium text-white/50"
+                  active ? "font-bold text-white" : "font-medium text-white/45"
                 }`}
               >
                 {tab.label}

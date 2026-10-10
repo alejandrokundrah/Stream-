@@ -22,22 +22,17 @@
 
 :root {
   color-scheme: dark;
-  --background: oklch(0.19 0.012 255);
-  --neo-light: rgba(255, 255, 255, 0.09);
-  --neo-dark: rgba(0, 0, 0, 0.62);
-  --neo-raised: 12px 12px 26px var(--neo-dark), -12px -12px 26px var(--neo-light);
-  --neo-soft: 7px 7px 16px var(--neo-dark), -7px -7px 16px var(--neo-light);
-  --neo-pressed: inset 4px 4px 9px var(--neo-dark), inset -4px -4px 9px var(--neo-light);
-  --foreground: oklch(0.93 0.012 255);
-  --primary: oklch(0.82 0.19 125);
-  --primary-foreground: oklch(0.16 0.02 125);
+  --background: oklch(0.06 0.003 255);
+  --foreground: oklch(0.95 0.004 255);
+  --primary: oklch(0.58 0.22 25);
+  --primary-foreground: oklch(0.98 0 0);
   --secondary: oklch(0.96 0.004 255);
   --secondary-foreground: oklch(0.13 0.01 255);
-  --muted: oklch(0.23 0.012 255);
-  --muted-foreground: oklch(0.72 0.01 255);
-  --surface: oklch(0.235 0.014 255);
-  --border: rgba(255, 255, 255, 0.08);
-  --success: oklch(0.8 0.15 165);
+  --muted: oklch(0.12 0.005 255);
+  --muted-foreground: oklch(0.65 0.008 255);
+  --surface: oklch(0.10 0.004 255);
+  --border: rgba(255, 255, 255, 0.07);
+  --success: oklch(0.72 0.15 155);
   --gutter: clamp(1rem, 4vw, 4rem);
   --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
@@ -83,9 +78,6 @@ html {
 }
 body {
   margin: 0;
-  /* No safe-area padding here: it insets every child, which leaves an
-     uncovered strip next to the display cutout. Components that need to clear
-     a cutout already pad themselves with env(safe-area-inset-*). */
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -100,48 +92,62 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* ── Poster Cards (Netflix / Apple TV flat style) ─────────────────────────── */
 .poster-card {
   position: relative;
   overflow: hidden;
-  border-radius: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(0,0,0,.12));
-  box-shadow: var(--neo-soft);
-  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 280ms ease, border-color 280ms ease;
+  border-radius: 0.5rem;
+  border: none;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms ease;
 }
-.poster-card:active { transform: scale(0.97); box-shadow: var(--neo-pressed); }
+.poster-card:active {
+  transform: scale(0.97);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
 @media (hover: hover) {
   .poster-card:hover {
-    transform: translateY(-5px) scale(1.025);
-    border-color: color-mix(in oklab, var(--primary) 65%, transparent);
-    box-shadow: 14px 16px 28px var(--neo-dark), -10px -10px 24px var(--neo-light), 0 0 18px color-mix(in oklab, var(--primary) 18%, transparent);
+    transform: translateY(-4px) scale(1.03);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 0 2px color-mix(in oklab, var(--primary) 50%, transparent);
+    z-index: 10;
   }
 }
 
+/* ── Header (Netflix-style transparent → solid on scroll) ─────────────────── */
 .stream-header {
-  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 -1px 0 rgba(255, 255, 255, 0.035);
-  background: linear-gradient(145deg, rgba(55, 58, 66, 0.94), rgba(28, 30, 36, 0.96)) !important;
+  background: transparent !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  transition: background 400ms ease, border-color 400ms ease, box-shadow 400ms ease;
+}
+.stream-header.scrolled {
+  background: var(--background) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5) !important;
 }
 
-.stream-header button,
-.stream-header a,
-.stream-filter-rail button {
-  border-color: rgba(255, 255, 255, 0.09);
-  box-shadow: var(--neo-soft);
-}
-
-.stream-header button:active,
-.stream-header a:active,
-.stream-filter-rail button:active { box-shadow: var(--neo-pressed); }
-
+/* ── Continue Watching Cards ──────────────────────────────────────────────── */
 .continue-card {
-  border-radius: 1rem;
-  padding: 0.35rem;
-  background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(0,0,0,.14));
-  box-shadow: var(--neo-soft);
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  border: none;
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 250ms ease;
+}
+.continue-card:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .continue-card:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  }
 }
 
+/* ── Hero Section ─────────────────────────────────────────────────────────── */
 .stream-hero {
   isolation: isolate;
   min-height: 0;
@@ -154,23 +160,22 @@ a {
   z-index: 1;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(4, 4, 6, 0.82) 0%, rgba(4, 4, 6, 0.34) 42%, transparent 76%),
-    radial-gradient(circle at 20% 55%, rgba(229, 9, 20, 0.17), transparent 36%);
-  mix-blend-mode: normal;
+    linear-gradient(90deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.3) 45%, transparent 70%),
+    radial-gradient(circle at 30% 60%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 50%);
 }
 
 .stream-hero::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: 18rem;
+  height: 16rem;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent, #090a0f 86%);
+  background: linear-gradient(180deg, transparent, var(--background) 88%);
 }
 
 .stream-title-card {
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .stream-content {
@@ -180,57 +185,44 @@ a {
   margin-inline: auto;
 }
 
+/* ── Section Heading (Apple TV-style minimal) ─────────────────────────────── */
 .section-heading {
   position: relative;
 }
 
 .section-heading > div:first-child {
   position: relative;
-  padding-left: 0.85rem;
+  padding-left: 0;
 }
 
 .section-heading > div:first-child::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.15rem;
-  bottom: 0.15rem;
-  width: 3px;
-  border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    oklch(0.75 0.22 25) 0%,
-    var(--primary) 60%,
-    oklch(0.45 0.22 25) 100%
-  );
-  box-shadow:
-    0 0 8px var(--primary),
-    0 0 24px color-mix(in oklab, var(--primary) 50%, transparent);
+  display: none;
 }
 
+/* ── Filter Rail ──────────────────────────────────────────────────────────── */
 .stream-filter-rail {
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  background: rgba(5, 6, 9, 0.85);
+  border-top: none;
+  border-bottom: none;
+  background: transparent;
 }
 
 /* Mobile is the primary product surface. Keep the hero cinematic without
    pushing the first content rail below the fold. */
 @media (max-width: 767px) {
   .stream-hero {
-    height: 68vh;
-    min-height: 500px;
-    max-height: 640px;
+    height: 70vh;
+    min-height: 520px;
+    max-height: 660px;
   }
 
   .stream-hero::before {
     background:
-      linear-gradient(180deg, rgba(4, 4, 6, 0.28) 0%, transparent 34%, rgba(4, 4, 6, 0.78) 82%),
-      radial-gradient(circle at 50% 58%, rgba(229, 9, 20, 0.12), transparent 45%);
+      linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, transparent 30%, rgba(0, 0, 0, 0.75) 80%),
+      radial-gradient(circle at 50% 55%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 50%);
   }
 
   .stream-hero::after {
-    height: 11rem;
+    height: 10rem;
   }
 
   .stream-content {
@@ -238,7 +230,7 @@ a {
   }
 
   .stream-filter-rail {
-    top: 52px;
+    top: 48px;
     margin-inline: 0;
   }
 
@@ -249,8 +241,8 @@ a {
 
 @media (min-width: 768px) {
   .stream-hero {
-    height: min(82vh, 860px);
-    min-height: 650px;
+    height: min(85vh, 880px);
+    min-height: 660px;
   }
 
   .stream-hero-content {
@@ -276,11 +268,12 @@ a {
   }
 }
 
+/* ── Section divider (subtle, Apple TV style) ─────────────────────────────── */
 .section-rule {
   background: linear-gradient(
     90deg,
-    rgba(229, 9, 20, 0.6) 0%,
-    rgba(255, 255, 255, 0.06) 40%,
+    color-mix(in oklab, var(--primary) 40%, transparent) 0%,
+    rgba(255, 255, 255, 0.04) 40%,
     transparent 100%
   );
   height: 1px;
@@ -296,13 +289,14 @@ button {
   -webkit-overflow-scrolling: touch;
 }
 .eyebrow {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--muted-foreground);
   font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
+/* ── Top 10 Ranking Number (Netflix-style bold) ───────────────────────────── */
 .top10-number {
   font-family: var(--font-display);
   font-size: 8.5rem;
@@ -310,11 +304,11 @@ button {
   line-height: 0.72;
   letter-spacing: -0.06em;
   color: transparent;
-  background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 55%, #1e293b 95%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.3) 60%, rgba(255, 255, 255, 0.08) 95%);
   -webkit-background-clip: text;
   background-clip: text;
-  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.75);
-  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 14px rgba(229, 9, 20, 0.35));
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.5);
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.8));
   user-select: none;
   pointer-events: none;
 }
@@ -324,20 +318,22 @@ button {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.2);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.25);
 }
 
+/* ── Glass pill (subtle frosted, Apple TV style) ──────────────────────────── */
 .glass-pill {
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .no-scrollbar {
@@ -347,13 +343,7 @@ button {
   display: none;
 }
 
-/* Immersive playback. These are anchored to the viewport rather than the
-   document so the player covers the display edge to edge, including the
-   display cutout. Applied unconditionally instead of behind an orientation
-   media query: the player only ever opens in landscape, and portrait is
-   handled by the component's rotate guard. Player chrome stays in the layout
-   because it is the only way to reach the server menu, episodes, and close —
-   its visibility is owned by the component's chromeVisible state. */
+/* ── Immersive Player (unchanged behavior) ────────────────────────────────── */
 .stream-player-shell {
   position: fixed !important;
   inset: 0 !important;
@@ -370,9 +360,6 @@ button {
   aspect-ratio: auto !important;
 }
 
-/* Fill the entire display like a native fullscreen player. The provider
-   letterboxes its own content inside the iframe, which is what YouTube does,
-   rather than the page boxing the stage into a 16:9 column. */
 .stream-player-video {
   width: 100% !important;
   height: 100% !important;
@@ -396,31 +383,7 @@ button {
   }
 }
 
-/* Continue Watching card */
-.continue-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.5);
-  transition:
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 200ms ease,
-    box-shadow 200ms ease;
-}
-.continue-card:active {
-  transform: scale(0.97);
-}
-@media (hover: hover) {
-  .continue-card:hover {
-    transform: translateY(-2px) scale(1.01);
-    border-color: rgba(229, 9, 20, 0.4);
-    box-shadow: 0 12px 28px -6px rgba(229, 9, 20, 0.2);
-  }
-}
-
-/* Skeleton loading shimmer */
+/* ── Skeleton loading shimmer ─────────────────────────────────────────────── */
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
@@ -432,20 +395,20 @@ button {
 .skeleton {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.04) 25%,
-    rgba(255, 255, 255, 0.08) 50%,
-    rgba(255, 255, 255, 0.04) 75%
+    rgba(255, 255, 255, 0.03) 25%,
+    rgba(255, 255, 255, 0.06) 50%,
+    rgba(255, 255, 255, 0.03) 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.8s ease-in-out infinite;
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
 }
 
-/* Fade-in entrance animation */
+/* ── Fade-in entrance animation ───────────────────────────────────────────── */
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -453,7 +416,7 @@ button {
   }
 }
 .fade-up {
-  animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .fade-up-delay-1 {
   animation-delay: 60ms;
@@ -465,11 +428,11 @@ button {
   animation-delay: 180ms;
 }
 
-/* Progress bar for continue watching */
+/* ── Progress bar for continue watching ───────────────────────────────────── */
 .progress-bar {
   height: 3px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.12);
   overflow: hidden;
 }
 .progress-bar-fill {
@@ -479,7 +442,7 @@ button {
   transition: width 300ms ease;
 }
 
-/* ── Animated Gradient Title Text ─────────────────────────────────────────── */
+/* ── Gradient title text (Apple TV-style subtle) ──────────────────────────── */
 @keyframes gradientShift {
   0% {
     background-position: 0% 50%;
@@ -494,47 +457,33 @@ button {
 .gradient-text {
   background: linear-gradient(
     135deg,
-    oklch(0.9 0.08 25) 0%,
-    oklch(0.75 0.25 25) 30%,
-    oklch(0.85 0.18 50) 60%,
-    oklch(0.75 0.25 25) 80%,
-    oklch(0.9 0.08 25) 100%
+    oklch(0.95 0.02 25) 0%,
+    oklch(0.65 0.22 25) 30%,
+    oklch(0.85 0.12 50) 60%,
+    oklch(0.65 0.22 25) 80%,
+    oklch(0.95 0.02 25) 100%
   );
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: gradientShift 5s ease infinite;
+  animation: gradientShift 6s ease infinite;
 }
 
-/* ── Floating nav blur + safe area ──────────────────────────────────────── */
+/* ── Floating nav safe area ──────────────────────────────────────────────── */
 .floating-nav-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-/* ── Card Hover Lift ─────────────────────────────────────────────────────── */
-@keyframes cardPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(229, 9, 20, 0);
-  }
-  50% {
-    box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.15);
-  }
-}
-.card-ring-pulse {
-  animation: cardPulse 2s ease-in-out infinite;
-}
-
-/* ── Hero cinematic scanline overlay ─────────────────────────────────────── */
+/* ── Hero cinematic grain (very subtle, Apple TV style) ───────────────────── */
 .cinema-grain::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
   background-size: 200px 200px;
-  opacity: 0.3;
+  opacity: 0.2;
   mix-blend-mode: overlay;
 }
 
@@ -542,15 +491,10 @@ button {
 .btn-glow {
   position: relative;
   overflow: hidden;
-  box-shadow: 0 0 0 0 rgba(229, 9, 20, 0);
-  transition:
-    box-shadow 300ms ease,
-    transform 200ms ease;
+  transition: box-shadow 300ms ease, transform 200ms ease;
 }
 .btn-glow:hover {
-  box-shadow:
-    0 0 20px rgba(229, 9, 20, 0.4),
-    0 4px 16px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 20px color-mix(in oklab, var(--primary) 40%, transparent), 0 4px 16px rgba(0, 0, 0, 0.6);
   transform: translateY(-1px);
 }
 .btn-glow:active {
@@ -562,14 +506,6 @@ button {
   position: relative;
   overflow: hidden;
 }
-.category-chip::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, transparent 60%);
-  border-radius: inherit;
-  pointer-events: none;
-}
 
 /* ── Smooth image loading fade-in ────────────────────────────────────────── */
 img {
@@ -579,15 +515,15 @@ img:not([src]) {
   opacity: 0;
 }
 
-/* ── Thin accent divider ───────────���─────────────────────────────────────── */
+/* ── Accent divider ──────────────────────────────────────────────────────── */
 .accent-divider {
   height: 1px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(229, 9, 20, 0.5) 30%,
-    rgba(229, 9, 20, 0.8) 50%,
-    rgba(229, 9, 20, 0.5) 70%,
+    color-mix(in oklab, var(--primary) 40%, transparent) 30%,
+    color-mix(in oklab, var(--primary) 60%, transparent) 50%,
+    color-mix(in oklab, var(--primary) 40%, transparent) 70%,
     transparent 100%
   );
 }
@@ -596,7 +532,7 @@ img:not([src]) {
 @keyframes staggerIn {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.97);
+    transform: translateY(20px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -604,54 +540,25 @@ img:not([src]) {
   }
 }
 .stagger-children > * {
-  animation: staggerIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: staggerIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.stagger-children > *:nth-child(1) {
-  animation-delay: 0ms;
-}
-.stagger-children > *:nth-child(2) {
-  animation-delay: 60ms;
-}
-.stagger-children > *:nth-child(3) {
-  animation-delay: 120ms;
-}
-.stagger-children > *:nth-child(4) {
-  animation-delay: 180ms;
-}
-.stagger-children > *:nth-child(5) {
-  animation-delay: 240ms;
-}
-.stagger-children > *:nth-child(6) {
-  animation-delay: 300ms;
+.stagger-children > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-children > *:nth-child(2) { animation-delay: 60ms; }
+.stagger-children > *:nth-child(3) { animation-delay: 120ms; }
+.stagger-children > *:nth-child(4) { animation-delay: 180ms; }
+.stagger-children > *:nth-child(5) { animation-delay: 240ms; }
+.stagger-children > *:nth-child(6) { animation-delay: 300ms; }
+
+/* ── Inputs ───────────────────────────────────────────────────────────────── */
+input, textarea, select, [role=combobox] {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  background: var(--muted) !important;
 }
 
-
-.neo-surface, .poster-card, .continue-card, .stream-header, .stream-filter-rail, .glass-pill { border-color: color-mix(in oklab, var(--foreground) 8%, transparent); background: var(--surface); box-shadow: var(--neo-raised); }
-.poster-card, .continue-card { border-radius: 1.15rem; }
-.poster-card:active, .continue-card:active { transform: translateY(1px) scale(.985); box-shadow: inset 5px 5px 12px var(--neo-dark), inset -5px -5px 12px var(--neo-light); }
-@media (hover:hover) { .poster-card:hover, .continue-card:hover { border-color: color-mix(in oklab, var(--primary) 55%, transparent); box-shadow: 12px 12px 24px var(--neo-dark), -12px -12px 24px var(--neo-light); } }
-.stream-header { background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .stream-filter-rail { border-block: 0; border-radius: 1rem; }
-
-  /* Neumorphic surfaces stay opaque and tactile; never use translucent glass. */
-  [class*="backdrop-blur"],
-  .glass-pill { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-  [class*="bg-white/"],
-  [class*="bg-black/"] { background-color: var(--surface) !important; background-image: none !important; }
-  [class*="border-white/"],
-  [class*="border-black/"] { border-color: color-mix(in oklab, var(--foreground) 10%, transparent) !important; }
-  .glass-pill { border-color: color-mix(in oklab, var(--foreground) 10%, transparent) !important; box-shadow: var(--neo-soft) !important; }
-  .stream-header { backdrop-filter: none !important; background: var(--surface) !important; background-image: none !important; }
+:root.light {
+  --background: oklch(0.97 0.004 255);
+  --foreground: oklch(0.15 0.005 255);
+  --surface: oklch(0.99 0 0);
+  --muted: oklch(0.93 0.003 255);
+  --muted-foreground: oklch(0.45 0.005 255);
 }
-
-input, textarea, select, [role=combobox] { border-color: color-mix(in oklab, var(--foreground) 9%, transparent) !important; background: var(--background) !important; box-shadow: inset 4px 4px 10px var(--neo-dark), inset -4px -4px 10px var(--neo-light); }
-:root.light { --background: oklch(0.88 0.018 255); --foreground: oklch(0.22 0.025 255); --surface: oklch(0.88 0.018 255); --neo-light: rgba(255,255,255,.8); --neo-dark: rgba(118,132,151,.34); }
-
-/* Keep every route tactile and opaque: no liquid-glass translucency. */
-[class*="backdrop-blur"],
-.glass-pill { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-[class*="bg-white/"],
-[class*="bg-black/"] { background-color: var(--surface) !important; background-image: none !important; }
-[class*="border-white/"],
-[class*="border-black/"] { border-color: color-mix(in oklab, var(--foreground) 10%, transparent) !important; }
-.glass-pill { border-color: color-mix(in oklab, var(--foreground) 10%, transparent) !important; box-shadow: var(--neo-soft) !important; }
