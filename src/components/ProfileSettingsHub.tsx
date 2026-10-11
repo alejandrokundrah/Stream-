@@ -1,46 +1,38 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import {
-  Baby,
+  ArrowLeft,
+  BookOpen,
   Bell,
   Bookmark,
-  BookOpen,
   Check,
   ChevronRight,
   CircleHelp,
   Clock3,
   Download,
   Eye,
+  FileText,
   Film,
-  Gauge,
-  Globe2,
-  Grid3X3,
+  Globe,
   HelpCircle,
   Info,
   Languages,
   Lock,
-  Moon,
+  LockKeyhole,
+  LogOut,
+  MessageCircleQuestion,
   Palette,
   Play,
-  Plus,
-  Save,
-  Search,
-  Settings2,
   Shield,
-  SlidersHorizontal,
-  Sparkles,
-  Sun,
+  ShieldCheck,
   Trash2,
   UserRound,
-  Users,
-  Volume2,
-  Wifi,
   X,
-  Zap,
 } from "lucide-react";
 import { MobileHeader } from "./MobileHeader";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { useProfiles, avatarOptions, type StreamProfile } from "../lib/profiles";
+import { ProfileAvatar } from "./ProfileAvatar";
+import { triggerHaptic } from "../lib/haptics";
+import { useProfiles, type StreamProfile } from "../lib/profiles";
 import { useAppSettings, useProfileSettings } from "../lib/settings";
 import {
   clearHistory,
@@ -59,6 +51,8 @@ import type { ProfileSettingsRecord } from "../lib/local-db";
 
 type Section =
   | "hub"
+  | "profile"
+  | "language"
   | "playback"
   | "subtitles"
   | "parental"
@@ -67,106 +61,64 @@ type Section =
   | "downloads"
   | "activity"
   | "my-list"
+  | "legal"
   | "help";
 
-const avatarGradients: Record<string, string> = {
-  "avatar-blue": "from-sky-400 to-blue-700",
-  "avatar-purple": "from-violet-400 to-purple-700",
-  "avatar-coral": "from-orange-300 to-rose-600",
-  "avatar-green": "from-emerald-300 to-green-700",
-  "avatar-gold": "from-yellow-200 to-amber-600",
-  "avatar-kids": "from-pink-300 to-fuchsia-700",
+type SettingsIcon = ComponentType<{ className?: string; strokeWidth?: number }>;
+
+type SettingsRowData = {
+  label: string;
+  icon: SettingsIcon;
+  /** Opens one of the in-page panels. */
+  section?: Section;
+  /** Navigates to another route instead. */
+  href?: "/account";
+  /** Show the current interface language on the right, like the design. */
+  showLanguage?: boolean;
 };
 
-const sectionGroups: Array<{
-  title: string;
-  items: Array<{ id: Section; label: string; description: string; icon: typeof UserRound }>;
-}> = [
-  {
-    title: "Viewing & Protection",
-    items: [
-      { id: "playback", label: "Playback", description: "Autoplay, quality, data use", icon: Play },
-      {
-        id: "subtitles",
-        label: "Subtitles & Audio",
-        description: "Languages and display",
-        icon: Languages,
-      },
-      {
-        id: "parental",
-        label: "Parental Controls & PIN",
-        description: "Maturity levels, access PIN",
-        icon: Shield,
-      },
-    ],
-  },
-  {
-    title: "App experience",
-    items: [
-      {
-        id: "appearance",
-        label: "Appearance",
-        description: "Theme, color and layout",
-        icon: Palette,
-      },
-      {
-        id: "notifications",
-        label: "Notifications",
-        description: "Choose what this profile sees",
-        icon: Bell,
-      },
-      {
-        id: "downloads",
-        label: "Downloads & Storage",
-        description: "Quality, Wi-Fi and space",
-        icon: Download,
-      },
-    ],
-  },
-  {
-    title: "Your library",
-    items: [
-      {
-        id: "activity",
-        label: "Viewing Activity",
-        description: "History and Continue Watching",
-        icon: Clock3,
-      },
-      { id: "my-list", label: "My List", description: "Saved titles", icon: Bookmark },
-    ],
-  },
-  {
-    title: "Support",
-    items: [
-      {
-        id: "help",
-        label: "Help & About",
-        description: "FAQ, privacy and feedback",
-        icon: CircleHelp,
-      },
-    ],
-  },
+const generalRows: SettingsRowData[] = [
+  { label: "Edit Profile", icon: UserRound, section: "profile" },
+  { label: "Change Password", icon: LockKeyhole, href: "/account" },
+  { label: "Notifications", icon: Bell, section: "notifications" },
+  { label: "Security", icon: ShieldCheck, section: "parental" },
+  { label: "Language", icon: Globe, section: "language", showLanguage: true },
 ];
 
-function AvatarBadge({ profile, size = "size-14" }: { profile: StreamProfile; size?: string }) {
-  const isImage = profile.image.startsWith("data:") || profile.image.startsWith("http");
-  return (
-    <Avatar className={`${size} rounded-2xl ring-1 ring-white/15`}>
-      {isImage && <AvatarImage src={profile.image} alt={`${profile.name} avatar`} />}
-      <AvatarFallback
-        className={`bg-gradient-to-br ${avatarGradients[profile.image] ?? avatarGradients["avatar-blue"]} text-xl font-black text-white`}
-      >
-        {profile.isKids ? "★" : profile.name.slice(0, 1).toUpperCase()}
-      </AvatarFallback>
-    </Avatar>
-  );
-}
+const appRows: SettingsRowData[] = [
+  { label: "Playback", icon: Play, section: "playback" },
+  { label: "Subtitles & Audio", icon: Languages, section: "subtitles" },
+  { label: "Appearance", icon: Palette, section: "appearance" },
+  { label: "Downloads & Storage", icon: Download, section: "downloads" },
+  { label: "Viewing Activity", icon: Clock3, section: "activity" },
+  { label: "My List", icon: Bookmark, section: "my-list" },
+];
+
+const preferenceRows: SettingsRowData[] = [
+  { label: "Legal and Policies", icon: Shield, section: "legal" },
+  { label: "Help & Support", icon: MessageCircleQuestion, section: "help" },
+];
+
+const sectionLabels: Record<Exclude<Section, "hub">, string> = {
+  profile: "Edit Profile",
+  language: "Language",
+  playback: "Playback",
+  subtitles: "Subtitles & Audio",
+  parental: "Security",
+  appearance: "Appearance",
+  notifications: "Notifications",
+  downloads: "Downloads & Storage",
+  activity: "Viewing Activity",
+  "my-list": "My List",
+  legal: "Legal and Policies",
+  help: "Help & Support",
+};
 
 function Toast({ message, onClose }: { message: string; onClose: () => void }) {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-sm items-center gap-2 rounded-2xl border border-emerald-300/20 bg-[#151820] px-4 py-3 text-xs font-semibold text-white shadow-2xl shadow-black/40"
+      className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-sm items-center gap-2 rounded-2xl border border-emerald-300/20 bg-surface px-4 py-3 text-xs font-semibold text-foreground shadow-2xl shadow-black/40"
     >
       <Check className="size-4 text-emerald-400" />
       {message}
@@ -174,7 +126,7 @@ function Toast({ message, onClose }: { message: string; onClose: () => void }) {
         type="button"
         onClick={onClose}
         aria-label="Dismiss notification"
-        className="ml-auto text-white/50"
+        className="ml-auto text-foreground/50"
       >
         <X className="size-4" />
       </button>
@@ -184,14 +136,14 @@ function Toast({ message, onClose }: { message: string; onClose: () => void }) {
 
 function SettingsRow({
   label,
-  description,
   icon: Icon,
+  value,
   onClick,
   danger = false,
 }: {
   label: string;
-  description: string;
-  icon: typeof UserRound;
+  icon: SettingsIcon;
+  value?: string | undefined;
   onClick: () => void;
   danger?: boolean;
 }) {
@@ -199,20 +151,21 @@ function SettingsRow({
     <button
       type="button"
       onClick={onClick}
-      className={`group flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${danger ? "text-red-300" : "text-white"}`}
+      className="card-soft group flex min-h-16 w-full items-center gap-4 px-5 py-3 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
+      <Icon
+        className={`size-6 shrink-0 ${danger ? "text-destructive" : "text-foreground"}`}
+        strokeWidth={1.7}
+      />
       <span
-        className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${danger ? "bg-red-500/10 text-red-300" : "bg-white/[0.06] text-primary"}`}
+        className={`min-w-0 flex-1 truncate text-[17px] font-medium ${danger ? "text-destructive" : "text-foreground"}`}
       >
-        <Icon className="size-4" />
+        {label}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{label}</span>
-        <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-          {description}
-        </span>
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-white/30 transition group-hover:translate-x-0.5 group-hover:text-white" />
+      {value && <span className="shrink-0 text-sm text-muted-foreground">{value}</span>}
+      {!danger && (
+        <ChevronRight className="size-5 shrink-0 text-foreground/35 transition group-hover:translate-x-0.5" />
+      )}
     </button>
   );
 }
@@ -237,13 +190,13 @@ function Toggle({
       className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-white">{label}</span>
+        <span className="block text-sm font-semibold text-foreground">{label}</span>
         {description && (
           <span className="mt-0.5 block text-[11px] text-muted-foreground">{description}</span>
         )}
       </span>
       <span
-        className={`relative h-6 w-11 shrink-0 rounded-full p-1 transition ${checked ? "bg-primary" : "bg-white/15"}`}
+        className={`relative h-6 w-11 shrink-0 rounded-full p-1 transition ${checked ? "bg-primary" : "bg-foreground/15"}`}
       >
         <span
           className={`block size-4 rounded-full bg-white shadow transition ${checked ? "translate-x-5" : "translate-x-0"}`}
@@ -269,7 +222,7 @@ function Choice<T extends string | number>({
           key={String(option.value)}
           type="button"
           onClick={() => onChange(option.value)}
-          className={`min-h-11 rounded-xl border px-3 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${value === option.value ? "border-primary bg-primary/15 text-white" : "border-white/10 bg-white/[0.03] text-muted-foreground hover:text-white"}`}
+          className={`min-h-11 rounded-xl border px-3 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${value === option.value ? "border-primary bg-primary/15 text-foreground" : "border-foreground/10 bg-foreground/[0.03] text-muted-foreground hover:text-foreground"}`}
         >
           {option.label}
         </button>
@@ -291,18 +244,20 @@ function Panel({
 }) {
   return (
     <section className="animate-in fade-in slide-in-from-right-2 duration-200">
+      {/* On phones the app bar above carries the back button and the title. */}
       <button
         type="button"
         onClick={onBack}
-        className="mb-5 flex min-h-11 items-center gap-2 text-xs font-bold text-muted-foreground hover:text-white"
+        className="mb-5 hidden min-h-11 items-center gap-2 text-xs font-bold text-muted-foreground hover:text-foreground md:flex"
       >
         <ChevronRight className="size-4 rotate-180" />
         All settings
       </button>
       <div className="mb-5">
-        <p className="eyebrow">Profile settings</p>
-        <h2 className="font-display mt-1 text-2xl font-extrabold text-white">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        <h2 className="font-display hidden text-2xl font-extrabold text-foreground md:block">
+          {title}
+        </h2>
+        <p className="text-sm text-muted-foreground md:mt-1">{description}</p>
       </div>
       {children}
     </section>
@@ -311,9 +266,9 @@ function Panel({
 
 function Group({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <div className="mb-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.025]">
+    <div className="card-soft mb-5 overflow-hidden rounded-3xl">
       {title && (
-        <h3 className="border-b border-white/[0.06] px-4 py-3 text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+        <h3 className="border-b border-border px-5 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
           {title}
         </h3>
       )}
@@ -321,6 +276,7 @@ function Group({ title, children }: { title?: string; children: React.ReactNode 
     </div>
   );
 }
+
 function SelectField({
   label,
   value,
@@ -333,8 +289,8 @@ function SelectField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="flex min-h-14 items-center gap-3 border-b border-white/[0.06] px-4 py-3 last:border-0">
-      <span className="min-w-0 flex-1 text-sm font-semibold text-white">{label}</span>
+    <label className="flex min-h-14 items-center gap-3 border-b border-foreground/[0.06] px-4 py-3 last:border-0">
+      <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">{label}</span>
       <select
         value={String(value)}
         onChange={(event) => onChange(event.target.value)}
@@ -384,12 +340,12 @@ function PinModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#12151d] p-5 shadow-2xl"
+        className="w-full max-w-sm rounded-3xl border border-foreground/10 bg-surface p-5 shadow-2xl"
       >
         <div className="flex items-start justify-between">
           <div>
             <p className="eyebrow">Parental controls</p>
-            <h2 className="font-display mt-1 text-xl font-extrabold text-white">
+            <h2 className="font-display mt-1 text-xl font-extrabold text-foreground">
               {mode === "set"
                 ? "Create a 4-digit PIN"
                 : mode === "remove"
@@ -401,7 +357,7 @@ function PinModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex size-10 items-center justify-center rounded-full bg-white/[0.06] text-white/70"
+            className="flex size-10 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/70"
           >
             <X className="size-4" />
           </button>
@@ -449,21 +405,11 @@ export function ProfileSettingsHub() {
   const appSettings = useAppSettings();
   const settings = profileSettings.settings;
   const [section, setSection] = useState<Section>("hub");
-  const [manage, setManage] = useState(false);
   const [toast, setToast] = useState("");
   const [pinMode, setPinMode] = useState<"set" | "verify" | "remove" | null>(null);
   const [pendingSection, setPendingSection] = useState<Section | null>(null);
   const [pendingExitKidsMode, setPendingExitKidsMode] = useState(false);
-  useEffect(() => {
-    if (!settings || typeof document === "undefined") return;
-    const prefersLight =
-      settings.theme === "light" ||
-      (settings.theme === "system" && window.matchMedia("(prefers-color-scheme: light)").matches);
-    document.documentElement.classList.toggle("light", prefersLight);
-    document.documentElement.classList.toggle("dark", !prefersLight);
-    document.documentElement.classList.toggle("reduce-motion", settings.reduceMotion);
-    document.documentElement.dataset["streamAccent"] = settings.accent;
-  }, [settings]);
+
   const notify = (message = "Saved on this device") => {
     setToast(message);
     window.setTimeout(() => setToast(""), 1800);
@@ -489,12 +435,14 @@ export function ProfileSettingsHub() {
 
   if (profiles.loading || !profile || profileSettings.loading || !settings)
     return (
-      <div className="min-h-screen bg-[#090a0f] text-white">
-        <MobileHeader />
-        <div className="mx-auto max-w-5xl space-y-4 px-4 py-8">
-          <div className="h-28 animate-pulse rounded-3xl bg-white/[0.06]" />
-          <div className="h-16 animate-pulse rounded-2xl bg-white/[0.06]" />
-          <div className="h-16 animate-pulse rounded-2xl bg-white/[0.06]" />
+      <div className="app-canvas min-h-screen text-foreground">
+        <div className="hidden md:block">
+          <MobileHeader />
+        </div>
+        <div className="mx-auto max-w-5xl space-y-4 px-5 py-8">
+          <div className="skeleton h-16 rounded-3xl" />
+          <div className="skeleton h-16 rounded-3xl" />
+          <div className="skeleton h-16 rounded-3xl" />
         </div>
       </div>
     );
@@ -514,82 +462,108 @@ export function ProfileSettingsHub() {
       notify("Parental controls unlocked");
     }
   };
+
+  const toggleKidsMode = async () => {
+    triggerHaptic("medium");
+    if (profile.isKids) {
+      if (hasAdultPinSync()) {
+        setPendingExitKidsMode(true);
+        setPinMode("verify");
+      } else {
+        const ok = await profiles.setKidsMode(false);
+        if (ok) notify("Switched to Standard Session");
+      }
+    } else {
+      const ok = await profiles.setKidsMode(true);
+      if (ok) notify("Kids Mode activated");
+    }
+  };
+
+  const goBack = () => {
+    triggerHaptic("light");
+    if (section !== "hub") setSection("hub");
+    else window.history.back();
+  };
+
+  const title = section === "hub" ? "Settings" : sectionLabels[section];
+  const navRows = [...generalRows, ...appRows, ...preferenceRows].filter((row) => row.section);
+
   return (
-    <div className="min-h-screen bg-[#090a0f] pb-28 text-foreground">
-      <MobileHeader />
-      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8">
-        <div className="grid gap-6 md:grid-cols-[250px_minmax(0,1fr)]">
+    <div className="app-canvas min-h-screen pb-28 text-foreground md:pb-12">
+      <div className="hidden md:block">
+        <MobileHeader />
+      </div>
+
+      {/* Phone app bar: back, centred title */}
+      <header className="sticky top-0 z-20 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
+        <div className="grid h-16 grid-cols-[2.75rem_1fr_2.75rem] items-center px-4">
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label={section === "hub" ? "Go back" : "Back to settings"}
+            className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
+          >
+            <ArrowLeft className="size-6" strokeWidth={1.8} />
+          </button>
+          <h1 className="text-center font-display text-lg font-semibold">{title}</h1>
+          <span aria-hidden="true" />
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-5 py-5 md:px-6 md:py-8 lg:px-8">
+        <div className="grid gap-6 md:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="md:sticky md:top-24 md:self-start">
-            <div className="rounded-3xl border border-white/[0.08] bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-5">
-              <div className="flex items-center gap-3">
-                <AvatarBadge profile={profile} />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-white">{profile.name}</p>
-                  {profile.isKids && (
-                    <span className="mt-1 inline-flex rounded-full bg-pink-400/15 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-pink-300">
-                      Kids
-                    </span>
-                  )}
-                </div>
+            <div
+              className={`card-soft items-center gap-4 p-4 ${section === "hub" ? "flex" : "hidden md:flex"}`}
+            >
+              <ProfileAvatar profile={profile} className="size-14 rounded-full text-xl" />
+              <div className="min-w-0">
+                <p className="truncate font-display text-lg font-bold">{profile.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {profile.isKids ? "Kids session" : "Standard session"}
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  triggerHaptic("medium");
-                  if (profile.isKids) {
-                    if (hasAdultPinSync()) {
-                      setPendingExitKidsMode(true);
-                      setPinMode("verify");
-                    } else {
-                      const ok = await profiles.setKidsMode(false);
-                      if (ok) notify("Switched to Standard Session");
-                    }
-                  } else {
-                    const ok = await profiles.setKidsMode(true);
-                    if (ok) notify("Kids Mode activated");
-                  }
-                }}
-                className={`mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border text-xs font-bold transition active:scale-95 ${
-                  profile.isKids
-                    ? "border-amber-400/40 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20"
-                    : "border-white/10 bg-white/[0.04] text-white hover:bg-white/[0.08]"
-                }`}
-              >
-                {profile.isKids ? <Shield className="size-3.5" /> : <Baby className="size-3.5" />}
-                {profile.isKids ? "Exit Kids Mode" : "Switch to Kids Mode"}
-              </button>
             </div>
-            <nav className="mt-4 hidden space-y-1 md:block">
-              {sectionGroups
-                .flatMap((group) => group.items)
-                .map((item) => (
+            <nav className="mt-4 hidden space-y-1 md:block" aria-label="Settings sections">
+              {navRows.map((row) => {
+                const Icon = row.icon;
+                const target = row.section!;
+                return (
                   <button
-                    key={item.id}
+                    key={row.label}
                     type="button"
-                    onClick={() => openSection(item.id)}
-                    className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-bold transition ${section === item.id ? "bg-primary/15 text-white" : "text-muted-foreground hover:bg-white/[0.05] hover:text-white"}`}
+                    onClick={() => openSection(target)}
+                    className={`flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-sm font-medium transition ${
+                      section === target
+                        ? "bg-primary/10 text-primary"
+                        : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
+                    }`}
                   >
-                    <item.icon className="size-3.5" />
-                    {item.label}
+                    <Icon className="size-4" strokeWidth={1.8} />
+                    {row.label}
                   </button>
-                ))}
+                );
+              })}
             </nav>
           </aside>
+
           <div className="min-w-0">
-            <div className="mb-5 flex items-end justify-between gap-3">
-              <div>
-                <p className="eyebrow">Device Session</p>
-                <h1 className="font-display mt-1 text-3xl font-extrabold tracking-tight text-white">
-                  {section === "hub"
-                    ? "Session & Settings"
-                    : sectionGroups
-                        .flatMap((group) => group.items)
-                        .find((item) => item.id === section)?.label}
-                </h1>
-              </div>
-            </div>
+            <h1 className="mb-5 hidden font-display text-3xl font-extrabold tracking-tight md:block">
+              {title}
+            </h1>
             {section === "hub" ? (
-              <HubContent profiles={profiles} openSection={openSection} notify={notify} />
+              <HubContent
+                interfaceLanguage={settings.interfaceLanguage}
+                openSection={openSection}
+                onSwitchProfile={() => {
+                  triggerHaptic("medium");
+                  void navigate({ to: "/profiles" });
+                }}
+                onOpenAccount={() => {
+                  triggerHaptic("light");
+                  void navigate({ to: "/account" });
+                }}
+              />
             ) : (
               <SectionContent
                 section={section}
@@ -599,6 +573,7 @@ export function ProfileSettingsHub() {
                 onBack={() => setSection("hub")}
                 notify={notify}
                 onPin={() => setPinMode(hasAdultPinSync() ? "verify" : "set")}
+                onToggleKids={() => void toggleKidsMode()}
               />
             )}
           </div>
@@ -620,45 +595,49 @@ export function ProfileSettingsHub() {
 }
 
 function HubContent({
-  profiles,
+  interfaceLanguage,
   openSection,
-  notify,
+  onSwitchProfile,
+  onOpenAccount,
 }: {
-  profiles: ReturnType<typeof useProfiles>;
+  interfaceLanguage: string;
   openSection: (section: Section) => void;
-  notify: (msg?: string) => void;
+  onSwitchProfile: () => void;
+  onOpenAccount: () => void;
 }) {
-  const isKids = profiles.isKids;
+  const renderRows = (rows: SettingsRowData[]) =>
+    rows.map((row) => (
+      <SettingsRow
+        key={row.label}
+        label={row.label}
+        icon={row.icon}
+        value={row.showLanguage ? interfaceLanguage : undefined}
+        onClick={() => {
+          triggerHaptic("light");
+          if (row.href) onOpenAccount();
+          else if (row.section) openSection(row.section);
+        }}
+      />
+    ));
 
   return (
-    <>
-      <div className="space-y-5 md:hidden">
-        {sectionGroups.map((group) => (
-          <div key={group.title}>
-            <h2 className="mb-2 px-1 text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">
-              {group.title}
-            </h2>
-            <Group>
-              {group.items.map((item) => (
-                <SettingsRow key={item.id} {...item} onClick={() => openSection(item.id)} />
-              ))}
-            </Group>
-          </div>
-        ))}
-      </div>
-      <div className="hidden md:block">
-        <h2 className="mb-2 px-1 text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">
-          Settings
-        </h2>
-        <Group>
-          {sectionGroups
-            .flatMap((group) => group.items)
-            .map((item) => (
-              <SettingsRow key={item.id} {...item} onClick={() => openSection(item.id)} />
-            ))}
-        </Group>
-      </div>
-    </>
+    <div className="space-y-8">
+      <section>
+        <h2 className="mb-3 font-display text-xl font-bold">General</h2>
+        <div className="space-y-3">{renderRows(generalRows)}</div>
+      </section>
+      <section>
+        <h2 className="mb-3 font-display text-xl font-bold">App Settings</h2>
+        <div className="space-y-3">{renderRows(appRows)}</div>
+      </section>
+      <section>
+        <h2 className="mb-3 font-display text-xl font-bold">Preferences</h2>
+        <div className="space-y-3">
+          {renderRows(preferenceRows)}
+          <SettingsRow label="Switch Profile" icon={LogOut} danger onClick={onSwitchProfile} />
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -670,6 +649,7 @@ function SectionContent({
   onBack,
   notify,
   onPin,
+  onToggleKids,
 }: {
   section: Exclude<Section, "hub">;
   profile: StreamProfile;
@@ -678,8 +658,15 @@ function SectionContent({
   onBack: () => void;
   notify: (message?: string) => void;
   onPin: () => void;
+  onToggleKids: () => void;
 }) {
   switch (section) {
+    case "profile":
+      return <ProfilePanel profile={profile} onBack={onBack} onToggleKids={onToggleKids} />;
+    case "language":
+      return <LanguagePanel settings={settings} update={update} onBack={onBack} />;
+    case "legal":
+      return <LegalPanel onBack={onBack} />;
     case "playback":
       return (
         <Panel title="Playback" description="Tune how titles start and play." onBack={onBack}>
@@ -822,10 +809,10 @@ function SectionContent({
           <Group title="Storage used">
             <div className="p-4">
               <div className="flex items-end justify-between">
-                <span className="text-sm font-bold text-white">On this device</span>
+                <span className="text-sm font-bold text-foreground">On this device</span>
                 <span className="text-xs text-muted-foreground">0 MB</span>
               </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-foreground/10">
                 <div className="h-full w-0 rounded-full bg-primary" />
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
@@ -861,7 +848,7 @@ function SectionContent({
                   notify("Application cache cleared");
                 }
               }}
-              className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-red-300 hover:bg-white/[0.05] active:scale-[0.98] transition"
+              className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-red-300 hover:bg-foreground/[0.05] active:scale-[0.98] transition"
             >
               <Trash2 className="size-4" />
               Clear application cache
@@ -878,130 +865,95 @@ function SectionContent({
   }
 }
 
-function EditProfile({
+function ProfilePanel({
   profile,
+  onBack,
+  onToggleKids,
+}: {
+  profile: StreamProfile;
+  onBack: () => void;
+  onToggleKids: () => void;
+}) {
+  return (
+    <Panel title="Edit Profile" description="Your profile on this device." onBack={onBack}>
+      <div className="card-soft mb-5 flex items-center gap-4 rounded-3xl p-5">
+        <ProfileAvatar profile={profile} className="size-16 rounded-full text-2xl" />
+        <div className="min-w-0">
+          <p className="truncate font-display text-xl font-bold text-foreground">{profile.name}</p>
+          <p className="text-sm text-muted-foreground">
+            {profile.isKids ? "Kids session" : "Standard session"}
+          </p>
+        </div>
+      </div>
+      <Group title="Session">
+        <Toggle
+          label="Kids Mode"
+          description="Only child-friendly titles. Leaving Kids Mode asks for the parental PIN when one is set."
+          checked={profile.isKids}
+          onChange={() => onToggleKids()}
+        />
+      </Group>
+      <p className="px-1 text-xs text-muted-foreground">
+        The Standard and Kids profiles have fixed names and pictures on this device.
+      </p>
+    </Panel>
+  );
+}
+
+const LANGUAGES = ["English", "French", "Spanish", "Portuguese"].map((value) => ({
+  value,
+  label: value,
+}));
+
+function LanguagePanel({
   settings,
   update,
   onBack,
-  notify,
 }: {
-  profile: StreamProfile;
   settings: ProfileSettingsRecord;
   update: SectionContentProps["update"];
   onBack: () => void;
-  notify: (message?: string) => void;
 }) {
-  const profiles = useProfiles();
-  const [name, setName] = useState(profile.name);
-  const [avatar, setAvatar] = useState(profile.image);
-  const [isKids, setIsKids] = useState(profile.isKids);
-  const [error, setError] = useState("");
-  const save = async () => {
-    const ok = await profiles.updateProfile(profile.id, { name, image: avatar, isKids });
-    if (!ok) return setError("Name is required and must be unique (maximum 20 characters).");
-    notify("Profile updated");
-  };
   return (
-    <Panel
-      title="Edit profile"
-      description="Personalize this profile for its viewer."
-      onBack={onBack}
-    >
-      <Group title="Identity">
-        <label className="block px-4 py-3 text-xs font-bold text-muted-foreground">
-          Name
-          <input
-            value={name}
-            maxLength={20}
-            onChange={(event) => setName(event.target.value.slice(0, 20))}
-            className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none focus:border-primary"
-          />
-        </label>
-        <div className="border-t border-white/[0.06] p-4">
-          <p className="text-xs font-bold text-muted-foreground">Avatar</p>
-          <div className="mt-3 grid grid-cols-6 gap-2">
-            {avatarOptions.map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => setAvatar(option)}
-                className={`flex size-11 items-center justify-center rounded-xl bg-gradient-to-br ${avatarGradients[option]} text-white ${avatar === option ? "ring-2 ring-white ring-offset-2 ring-offset-[#11141b]" : "opacity-70 hover:opacity-100"}`}
-              >
-                {option === "avatar-kids" ? "★" : option.slice(-1).toUpperCase()}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="flex items-center gap-3 border-t border-white/[0.06] px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-white">Kids profile</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Only child-friendly titles will be shown.
-            </p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isKids}
-            onClick={() => setIsKids((value) => !value)}
-            className={`relative h-6 w-11 rounded-full p-1 transition ${isKids ? "bg-primary" : "bg-white/15"}`}
-          >
-            <span
-              className={`block size-4 rounded-full bg-white transition ${isKids ? "translate-x-5" : ""}`}
-            />
-          </button>
-        </div>
-        {error && <p className="px-4 pb-3 text-xs text-red-300">{error}</p>}
-        <button
-          type="button"
-          onClick={() => void save()}
-          className="mx-4 mb-4 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-white"
-        >
-          <Save className="size-3.5" />
-          Save profile
-        </button>
-      </Group>
-      <Group title="Languages">
+    <Panel title="Language" description="Choose your preferred languages." onBack={onBack}>
+      <Group>
         <SelectField
           label="Interface language"
           value={settings.interfaceLanguage}
-          options={["English", "French", "Spanish", "Portuguese"].map((value) => ({
-            value,
-            label: value,
-          }))}
+          options={LANGUAGES}
           onChange={(value) => void update({ interfaceLanguage: value })}
         />
         <SelectField
           label="Content language"
           value={settings.contentLanguage}
-          options={["English", "French", "Spanish", "Portuguese"].map((value) => ({
-            value,
-            label: value,
-          }))}
+          options={LANGUAGES}
           onChange={(value) => void update({ contentLanguage: value })}
         />
       </Group>
+    </Panel>
+  );
+}
+
+function LegalPanel({ onBack }: { onBack: () => void }) {
+  return (
+    <Panel title="Legal and Policies" description="How STREAM+ handles your data." onBack={onBack}>
+      <Group title="Privacy">
+        <div className="flex items-start gap-3 px-5 py-4">
+          <FileText className="mt-0.5 size-5 shrink-0 text-primary" />
+          <p className="text-sm leading-relaxed text-foreground/80">
+            Profiles, preferences, history and My List stay in this device&apos;s local storage.
+          </p>
+        </div>
+      </Group>
       <Group>
-        <button
-          type="button"
-          onClick={() => {
-            if (
-              profiles.profiles.length > 1 &&
-              window.confirm(
-                "Delete this profile? Its history, My List and settings will be erased.",
-              )
-            )
-              void profiles.deleteProfile(profile.id);
-          }}
-          disabled={profiles.profiles.length <= 1}
-          className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-red-300 disabled:cursor-not-allowed disabled:opacity-40"
+        <a
+          href="mailto:support@streamplus.app?subject=STREAM%2B%20legal%20question"
+          className="flex min-h-14 items-center gap-3 px-5 text-sm font-semibold text-foreground"
         >
-          <Trash2 className="size-4" />
-          Delete Profile
-          <span className="ml-auto text-[10px] text-muted-foreground">
-            {profiles.profiles.length <= 1 ? "Last profile" : "Permanent"}
-          </span>
-        </button>
+          <CircleHelp className="size-5 text-primary" />
+          Contact us about terms or privacy
+          <ChevronRight className="ml-auto size-4 text-foreground/35" />
+        </a>
       </Group>
     </Panel>
   );
@@ -1111,7 +1063,7 @@ function SubtitlesPanel({
         <div className="m-4 rounded-xl bg-black/40 p-4 text-center">
           <p className="text-xs text-muted-foreground">Live preview</p>
           <p
-            className={`mt-3 text-${settings.subtitleSize.toLowerCase()} font-bold ${settings.subtitleColor === "yellow" ? "text-yellow-300" : settings.subtitleColor === "cyan" ? "text-cyan-300" : "text-white"}`}
+            className={`mt-3 text-${settings.subtitleSize.toLowerCase()} font-bold ${settings.subtitleColor === "yellow" ? "text-yellow-300" : settings.subtitleColor === "cyan" ? "text-cyan-300" : "text-foreground"}`}
           >
             Hello, welcome back.
           </p>
@@ -1157,13 +1109,13 @@ function ParentalPanel({
         <button
           type="button"
           onClick={onPin}
-          className="flex min-h-14 w-full items-center gap-3 border-b border-white/[0.06] px-4 text-left"
+          className="flex min-h-14 w-full items-center gap-3 border-b border-foreground/[0.06] px-4 text-left"
         >
           <Lock className="size-4 text-primary" />
-          <span className="flex-1 text-sm font-semibold text-white">
+          <span className="flex-1 text-sm font-semibold text-foreground">
             {hasAdultPinSync() ? "Change or remove PIN" : "Set a parental PIN"}
           </span>
-          <ChevronRight className="size-4 text-white/30" />
+          <ChevronRight className="size-4 text-foreground/30" />
         </button>
         <Toggle
           label="Require PIN to switch away from Kids"
@@ -1202,7 +1154,7 @@ function ParentalPanel({
                 void update({ blockedTitles: [...blocked, titleId.trim()] });
                 setTitleId("");
               }}
-              className="rounded-xl bg-white/10 px-3 text-xs font-bold text-white"
+              className="rounded-xl bg-foreground/10 px-3 text-xs font-bold text-foreground"
             >
               Block
             </button>
@@ -1267,13 +1219,13 @@ function ActivityPanel({
           items.map((item) => (
             <div
               key={`${item.mediaType}-${item.mediaId}`}
-              className="flex items-center gap-3 border-b border-white/[0.06] p-3 last:border-0"
+              className="flex items-center gap-3 border-b border-foreground/[0.06] p-3 last:border-0"
             >
-              <div className="flex size-12 items-center justify-center rounded-lg bg-white/[0.06]">
-                <Film className="size-4 text-white/40" />
+              <div className="flex size-12 items-center justify-center rounded-lg bg-foreground/[0.06]">
+                <Film className="size-4 text-foreground/40" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-white">{item.title}</p>
+                <p className="truncate text-sm font-semibold text-foreground">{item.title}</p>
                 <p className="mt-1 text-[10px] text-muted-foreground">
                   {item.mediaType === "tv" ? "Series" : "Movie"}
                 </p>
@@ -1286,7 +1238,7 @@ function ActivityPanel({
                   )
                 }
                 aria-label={`Remove ${item.title}`}
-                className="flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-white/[0.06] hover:text-red-300"
+                className="flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-foreground/[0.06] hover:text-red-300"
               >
                 <Trash2 className="size-4" />
               </button>
@@ -1301,7 +1253,7 @@ function ActivityPanel({
                   })
                 }
                 aria-label={`Hide ${item.title} from Continue Watching`}
-                className="flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-white/[0.06] hover:text-white"
+                className="flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
               >
                 <Eye className="size-4" />
               </button>
@@ -1309,8 +1261,8 @@ function ActivityPanel({
           ))
         ) : (
           <div className="p-8 text-center">
-            <Clock3 className="mx-auto size-8 text-white/20" />
-            <p className="mt-3 text-sm font-semibold text-white">No viewing activity</p>
+            <Clock3 className="mx-auto size-8 text-foreground/20" />
+            <p className="mt-3 text-sm font-semibold text-foreground">No viewing activity</p>
             <p className="mt-1 text-xs text-muted-foreground">Titles you start will appear here.</p>
           </div>
         )}
@@ -1342,7 +1294,7 @@ function MyListPanel({ onBack }: { onBack: () => void }) {
         <select
           value={sort}
           onChange={(event) => setSort(event.target.value)}
-          className="min-h-11 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs font-bold text-white"
+          className="min-h-11 rounded-xl border border-foreground/10 bg-foreground/[0.04] px-3 text-xs font-bold text-foreground"
         >
           <option value="recent">Recently added</option>
           <option value="az">A–Z</option>
@@ -1353,9 +1305,9 @@ function MyListPanel({ onBack }: { onBack: () => void }) {
           {sorted.map((item) => (
             <div
               key={`${item.mediaType}-${item.mediaId}`}
-              className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03]"
+              className="group relative overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.03]"
             >
-              <div className="aspect-[2/3] bg-gradient-to-br from-white/10 to-white/[0.02]">
+              <div className="aspect-[2/3] bg-gradient-to-br from-foreground/10 to-foreground/[0.02]">
                 {item.posterPath && (
                   <img
                     src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
@@ -1365,7 +1317,7 @@ function MyListPanel({ onBack }: { onBack: () => void }) {
                 )}
               </div>
               <div className="p-3">
-                <p className="truncate text-xs font-bold text-white">{item.title}</p>
+                <p className="truncate text-xs font-bold text-foreground">{item.title}</p>
                 <button
                   type="button"
                   onClick={() =>
@@ -1385,8 +1337,8 @@ function MyListPanel({ onBack }: { onBack: () => void }) {
       ) : (
         <Group>
           <div className="p-10 text-center">
-            <BookOpen className="mx-auto size-8 text-white/20" />
-            <p className="mt-3 text-sm font-semibold text-white">Your list is empty</p>
+            <BookOpen className="mx-auto size-8 text-foreground/20" />
+            <p className="mt-3 text-sm font-semibold text-foreground">Your list is empty</p>
             <p className="mt-1 text-xs text-muted-foreground">
               Use the bookmark on any title to save it here.
             </p>
@@ -1417,11 +1369,11 @@ function HelpPanel({ onBack }: { onBack: () => void }) {
     <Panel title="Help & About" description="Answers and device information." onBack={onBack}>
       <Group title="Frequently asked questions">
         {faqs.map(([question, answer], index) => (
-          <div key={question} className="border-b border-white/[0.06] last:border-0">
+          <div key={question} className="border-b border-foreground/[0.06] last:border-0">
             <button
               type="button"
               onClick={() => setOpen(open === index ? null : index)}
-              className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-white"
+              className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-foreground"
             >
               <HelpCircle className="size-4 text-primary" />
               <span className="flex-1">{question}</span>
@@ -1438,16 +1390,16 @@ function HelpPanel({ onBack }: { onBack: () => void }) {
       <Group title="About">
         <div className="flex items-center gap-3 px-4 py-4">
           <Info className="size-4 text-primary" />
-          <span className="flex-1 text-sm font-semibold text-white">STREAM+</span>
+          <span className="flex-1 text-sm font-semibold text-foreground">STREAM+</span>
           <span className="text-xs text-muted-foreground">Version 1.0.0</span>
         </div>
         <a
           href="mailto:support@streamplus.app?subject=STREAM%2B%20feedback"
-          className="flex min-h-14 items-center gap-3 border-t border-white/[0.06] px-4 text-sm font-semibold text-white"
+          className="flex min-h-14 items-center gap-3 border-t border-foreground/[0.06] px-4 text-sm font-semibold text-foreground"
         >
           <CircleHelp className="size-4 text-primary" />
           Report a problem
-          <ChevronRight className="ml-auto size-4 text-white/30" />
+          <ChevronRight className="ml-auto size-4 text-foreground/30" />
         </a>
       </Group>
     </Panel>

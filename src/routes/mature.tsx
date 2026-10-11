@@ -180,7 +180,7 @@ function MaturePage() {
   if (activeProfile?.isKids) return null;
 
   return (
-    <div className="min-h-screen bg-[#090a0f] pb-24 text-foreground">
+    <div className="min-h-screen bg-background pb-24 text-foreground">
       <MobileHeader />
 
       <main className="px-4 pt-4 sm:px-6">
@@ -211,21 +211,21 @@ function MaturePage() {
                   submitSearch();
                 }}
               >
-                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-white">
+                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-foreground/10 bg-foreground/[0.05] px-3 py-2 text-foreground">
                   <Search className="size-4 shrink-0 text-muted-foreground" />
                   <input
                     value={queryDraft}
                     onChange={(event) => setQueryDraft(event.target.value)}
                     placeholder="Search the adult catalog…"
                     aria-label="Search the adult catalog"
-                    className="w-full bg-transparent text-xs text-white outline-none placeholder:text-muted-foreground"
+                    className="w-full bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
                   />
                   {queryDraft && (
                     <button
                       type="button"
                       aria-label="Clear search"
                       onClick={clearFilters}
-                      className="text-muted-foreground hover:text-white"
+                      className="text-muted-foreground hover:text-foreground"
                     >
                       <X className="size-3.5" />
                     </button>
@@ -299,7 +299,7 @@ function MaturePage() {
                 <p className="min-w-0 truncate text-[10px] text-muted-foreground">
                   {search ? (
                     <>
-                      Results for <span className="text-white/80">“{search}”</span>
+                      Results for <span className="text-foreground/80">“{search}”</span>
                       {data?.pages[0]?.totalCount
                         ? ` · ${formatCount(data.pages[0].totalCount)} available`
                         : ""}
@@ -330,7 +330,7 @@ function MaturePage() {
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition active:scale-95 ${
                         hidePreviews
                           ? "bg-primary/15 text-primary"
-                          : "bg-white/[0.06] text-muted-foreground hover:text-white"
+                          : "bg-foreground/[0.06] text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       {hidePreviews ? <EyeOff className="size-3" /> : <Eye className="size-3" />}
@@ -343,7 +343,7 @@ function MaturePage() {
                       triggerHaptic("medium");
                       gate.lock();
                     }}
-                    className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-[10px] font-bold text-muted-foreground transition hover:text-white active:scale-95"
+                    className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] px-2.5 py-1 text-[10px] font-bold text-muted-foreground transition hover:text-foreground active:scale-95"
                   >
                     <Lock className="size-3" />
                     Lock
@@ -360,13 +360,13 @@ function MaturePage() {
             )}
 
             {isError && (
-              <div className="mt-5 rounded-2xl border border-primary/30 bg-primary/10 p-4 text-xs text-white/80">
+              <div className="mt-5 rounded-2xl border border-primary/30 bg-primary/10 p-4 text-xs text-foreground/80">
                 The 18+ provider is unavailable right now. Please try again shortly.
               </div>
             )}
 
             {!isLoading && !isError && videos.length === 0 && (
-              <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.04] p-6 text-center">
+              <div className="mt-6 rounded-xl border border-foreground/10 bg-foreground/[0.04] p-6 text-center">
                 <p className="text-xs text-muted-foreground">
                   {search
                     ? `No results for “${search}”. Try a single keyword — the provider matches phrases.`
@@ -433,32 +433,32 @@ function MaturePage() {
 
 function MatureBanner({ locked }: { locked: boolean }) {
   return (
-    <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/20 via-black to-[#090a0f] p-5 shadow-xl">
+    <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/20 via-black to-background p-5 shadow-xl">
       <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-primary">
         <ShieldCheck className="size-4" /> Adults only
       </div>
-      <h1 className="font-display mt-2 text-2xl font-black text-white sm:text-4xl">
+      <h1 className="font-display mt-2 text-2xl font-black text-foreground sm:text-4xl">
         Mature <span className="text-primary">18+</span> Section
       </h1>
-      <p className="mt-1 text-xs text-white/70">
+      <p className="mt-1 text-xs text-foreground/70">
         A separate, PIN-locked catalog for verified adults. Nothing here loads until your access PIN
         is created and verified on this device.
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold text-white/80">
-        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1">
+      <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold text-foreground/80">
+        <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1">
           <KeyRound className="size-3 text-primary" /> PIN gated
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1">
+        <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1">
           <Flame className="size-3 text-primary" /> 3M+ titles
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1">
+        <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1">
           <TrendingUp className="size-3 text-primary" /> Sort & search
         </span>
       </div>
 
       {!locked && (
-        <p className="mt-3 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/[0.06] px-3 py-2 text-[10px] leading-snug text-white/70">
+        <p className="mt-3 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/[0.06] px-3 py-2 text-[10px] leading-snug text-foreground/70">
           <AlertTriangle className="mt-px size-3.5 shrink-0 text-primary" />
           All titles are for viewers aged 18 and over. Lock the section when you are done.
         </p>
@@ -478,19 +478,19 @@ function GateSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="mt-5 space-y-3 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5"
+      className="mt-5 space-y-3 rounded-2xl border border-foreground/[0.08] bg-foreground/[0.02] p-5"
     >
       <div className="flex items-center gap-3">
-        <div className="size-11 shrink-0 animate-pulse rounded-2xl bg-white/[0.06]" />
+        <div className="size-11 shrink-0 animate-pulse rounded-2xl bg-foreground/[0.06]" />
         <div className="flex-1 space-y-2">
-          <div className="h-3.5 w-40 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-2.5 w-56 animate-pulse rounded bg-white/[0.04]" />
+          <div className="h-3.5 w-40 animate-pulse rounded bg-foreground/[0.06]" />
+          <div className="h-2.5 w-56 animate-pulse rounded bg-foreground/[0.04]" />
         </div>
       </div>
-      <div className="h-2.5 w-full animate-pulse rounded bg-white/[0.04]" />
-      <div className="h-2.5 w-4/5 animate-pulse rounded bg-white/[0.04]" />
-      <div className="h-11 w-full animate-pulse rounded-xl bg-white/[0.05]" />
-      <div className="h-9 w-full animate-pulse rounded-xl bg-white/[0.05]" />
+      <div className="h-2.5 w-full animate-pulse rounded bg-foreground/[0.04]" />
+      <div className="h-2.5 w-4/5 animate-pulse rounded bg-foreground/[0.04]" />
+      <div className="h-11 w-full animate-pulse rounded-xl bg-foreground/[0.05]" />
+      <div className="h-9 w-full animate-pulse rounded-xl bg-foreground/[0.05]" />
     </div>
   );
 }
@@ -507,7 +507,7 @@ function AgeGate({
   onContinue: () => void;
 }) {
   return (
-    <section className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+    <section className="mt-5 rounded-2xl border border-foreground/[0.08] bg-foreground/[0.02] p-5">
       <div className="flex items-center gap-3">
         <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10">
           {hasPin ? (
@@ -517,7 +517,7 @@ function AgeGate({
           )}
         </div>
         <div className="min-w-0">
-          <h2 className="font-display text-sm font-bold text-white">
+          <h2 className="font-display text-sm font-bold text-foreground">
             {hasPin ? "Enter your 18+ PIN" : "Create your 18+ PIN"}
           </h2>
           <p className="text-[11px] leading-snug text-muted-foreground">
@@ -528,7 +528,7 @@ function AgeGate({
         </div>
       </div>
 
-      <ol className="mt-4 space-y-2 text-xs text-white/75">
+      <ol className="mt-4 space-y-2 text-xs text-foreground/75">
         <Step index={1} done={acknowledged}>
           I confirm I am 18 years of age or older.
         </Step>
@@ -541,18 +541,18 @@ function AgeGate({
         type="button"
         onClick={onAcknowledge}
         aria-pressed={acknowledged}
-        className="mt-4 flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-left transition active:scale-[0.98]"
+        className="mt-4 flex w-full items-center gap-3 rounded-xl border border-foreground/10 bg-foreground/[0.03] px-3 py-2.5 text-left transition active:scale-[0.98]"
       >
         <span
           className={`flex size-5 shrink-0 items-center justify-center rounded-md border transition ${
             acknowledged
               ? "border-primary bg-primary text-white"
-              : "border-white/20 bg-white/5 text-transparent"
+              : "border-foreground/20 bg-foreground/5 text-transparent"
           }`}
         >
           <CheckCircle2 className="size-3.5" />
         </span>
-        <span className="text-xs text-white/85">
+        <span className="text-xs text-foreground/85">
           I am 18 or older and accept that this section contains explicit adult content.
         </span>
       </button>
@@ -587,12 +587,12 @@ function Step({
     <li className="flex items-center gap-2.5">
       <span
         className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black ${
-          done ? "bg-primary text-white" : "bg-white/10 text-muted-foreground"
+          done ? "bg-primary text-white" : "bg-foreground/10 text-muted-foreground"
         }`}
       >
         {index}
       </span>
-      <span className={done ? "text-white/55 line-through" : ""}>{children}</span>
+      <span className={done ? "text-foreground/55 line-through" : ""}>{children}</span>
     </li>
   );
 }
@@ -641,7 +641,7 @@ function MatureCard({
             }`}
           />
         ) : (
-          <div className="flex size-full items-center justify-center bg-white/5">
+          <div className="flex size-full items-center justify-center bg-foreground/5">
             <Play className="size-4 text-muted-foreground" />
           </div>
         )}
@@ -666,7 +666,7 @@ function MatureCard({
       </div>
 
       <p
-        className={`mt-1 line-clamp-2 text-xs font-bold ${masked ? "text-white/40" : "text-white/90"}`}
+        className={`mt-1 line-clamp-2 text-xs font-bold ${masked ? "text-foreground/40" : "text-foreground/90"}`}
       >
         {masked ? "Hidden title" : video.title}
       </p>
@@ -706,8 +706,8 @@ function Chip({
         active
           ? "bg-primary text-white shadow-md shadow-primary/20"
           : muted
-            ? "bg-white/[0.04] text-white/60 hover:bg-white/10 hover:text-white"
-            : "bg-white/[0.06] text-white/70 hover:bg-white/10 hover:text-white"
+            ? "bg-foreground/[0.04] text-foreground/60 hover:bg-foreground/10 hover:text-foreground"
+            : "bg-foreground/[0.06] text-foreground/70 hover:bg-foreground/10 hover:text-foreground"
       }`}
     >
       {children}

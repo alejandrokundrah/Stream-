@@ -189,20 +189,20 @@ function ResourceCard({ resource }: { resource: Resource }) {
       target="_blank"
       rel="noreferrer"
       onClick={() => triggerHaptic("light")}
-      className="group flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.04] p-4 transition-all hover:border-primary/50 hover:bg-white/[0.07] active:scale-95"
+      className="group flex flex-col justify-between rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 transition-all hover:border-primary/50 hover:bg-foreground/[0.07] active:scale-95"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
           <span className="text-[9px] font-black uppercase tracking-wider text-primary">
             {resource.tag}
           </span>
-          <h3 className="mt-1 font-display text-sm font-bold text-white group-hover:text-primary">
+          <h3 className="mt-1 font-display text-sm font-bold text-foreground group-hover:text-primary">
             {resource.name}
           </h3>
         </div>
         <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:text-primary" />
       </div>
-      <p className="mt-2 text-xs text-white/70">{resource.description}</p>
+      <p className="mt-2 text-xs text-foreground/70">{resource.description}</p>
     </a>
   );
 }
@@ -235,30 +235,30 @@ function SportsPage() {
   if (activeProfile?.isKids) return null;
 
   return (
-    <div className="min-h-screen bg-[#090a0f] pb-24 text-foreground">
+    <div className="min-h-screen bg-background pb-24 text-foreground">
       <MobileHeader />
 
       <main className="px-4 pt-4 sm:px-6">
         {/* Banner */}
-        <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-primary/20 via-black to-[#090a0f] p-5 shadow-xl">
+        <div className="rounded-2xl border border-foreground/10 bg-gradient-to-br from-primary/20 via-black to-background p-5 shadow-xl">
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-primary">
             <Trophy className="size-4" /> Sports Desk
           </div>
-          <h1 className="font-display mt-2 text-2xl font-black text-white sm:text-4xl">
+          <h1 className="font-display mt-2 text-2xl font-black text-foreground sm:text-4xl">
             Live Sports & Scores
           </h1>
-          <p className="mt-1 text-xs text-white/70">
+          <p className="mt-1 text-xs text-foreground/70">
             Official live streaming hubs, scoreboards, and league platforms.
           </p>
 
-          <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold text-white/80">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1">
+          <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold text-foreground/80">
+            <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1">
               <Radio className="size-3 text-primary" /> Live Feeds
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1">
+            <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1">
               <CalendarDays className="size-3 text-primary" /> Match Schedules
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1">
+            <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1">
               <Tv className="size-3 text-primary" /> Official Partners
             </span>
           </div>
@@ -268,12 +268,12 @@ function SportsPage() {
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
               <p className="eyebrow text-primary/90">LIVE NOW</p>
-              <h2 className="font-display text-base font-bold text-white">Live Matches</h2>
+              <h2 className="font-display text-base font-bold text-foreground">Live Matches</h2>
             </div>
             <select
               value={activeSport}
               onChange={(event) => setActiveSport(event.target.value)}
-              className="rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs font-bold text-white outline-none"
+              className="rounded-lg border border-foreground/10 bg-foreground/10 px-2.5 py-2 text-xs font-bold text-foreground outline-none"
             >
               <option value="live">Live now</option>
               <option value="football">Football</option>
@@ -283,17 +283,17 @@ function SportsPage() {
             </select>
           </div>
           {isLoading && (
-            <p className="rounded-xl border border-white/10 bg-white/[0.04] p-4 text-xs text-muted-foreground">
+            <p className="rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 text-xs text-muted-foreground">
               Loading live matches…
             </p>
           )}
           {error && (
-            <p className="rounded-xl border border-primary/30 bg-primary/10 p-4 text-xs text-white/80">
+            <p className="rounded-xl border border-primary/30 bg-primary/10 p-4 text-xs text-foreground/80">
               Live match data is unavailable. Please try again shortly.
             </p>
           )}
           {!isLoading && !error && matches.length === 0 && (
-            <p className="rounded-xl border border-white/10 bg-white/[0.04] p-4 text-xs text-muted-foreground">
+            <p className="rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 text-xs text-muted-foreground">
               No live {activeSport} matches are listed right now.
             </p>
           )}
@@ -306,7 +306,7 @@ function SportsPage() {
                   triggerHaptic("medium");
                   setSelectedMatch(match);
                 }}
-                className="group rounded-xl border border-white/10 bg-white/[0.04] p-4 text-left transition hover:border-primary/50 hover:bg-white/[0.07] active:scale-95"
+                className="group rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 text-left transition hover:border-primary/50 hover:bg-foreground/[0.07] active:scale-95"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -314,11 +314,11 @@ function SportsPage() {
                       {match.category}
                       {match.popular ? " · Popular" : ""}
                     </p>
-                    <h3 className="mt-1 truncate font-display text-sm font-bold text-white">
+                    <h3 className="mt-1 truncate font-display text-sm font-bold text-foreground">
                       {match.title}
                     </h3>
                     {match.teams && (
-                      <div className="mt-2 flex items-center gap-2 text-[10px] font-semibold text-white/70">
+                      <div className="mt-2 flex items-center gap-2 text-[10px] font-semibold text-foreground/70">
                         {match.teams.home && (
                           <span className="flex min-w-0 items-center gap-1">
                             <img
@@ -358,7 +358,7 @@ function SportsPage() {
 
         {/* Live Coverage Grid */}
         <section className="mt-6">
-          <h2 className="font-display text-base font-bold text-white mb-3">
+          <h2 className="font-display text-base font-bold text-foreground mb-3">
             Live Broadcasters & Streams
           </h2>
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -370,7 +370,7 @@ function SportsPage() {
 
         {/* Official Hubs */}
         <section className="mt-8">
-          <h2 className="font-display text-base font-bold text-white mb-3">Official League Hubs</h2>
+          <h2 className="font-display text-base font-bold text-foreground mb-3">Official League Hubs</h2>
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {officialHubs.map((r) => (
               <ResourceCard key={r.name} resource={r} />

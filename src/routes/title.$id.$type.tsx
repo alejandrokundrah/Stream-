@@ -34,7 +34,7 @@ const PRIMARY_SERVER = "vidsrc";
 
 function TitleErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#090a0f] px-6 text-center text-white">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 text-center text-foreground">
       <div className="size-16 rounded-full bg-red-500/20 flex items-center justify-center text-red-500 mb-4">
         <Film className="size-8" />
       </div>
@@ -51,7 +51,7 @@ function TitleErrorComponent({ error, reset }: ErrorComponentProps) {
         </button>
         <Link
           to="/"
-          className="rounded-xl bg-white/10 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/20"
+          className="rounded-xl bg-foreground/10 px-5 py-2.5 text-xs font-bold text-foreground hover:bg-foreground/20"
         >
           Go Home
         </Link>
@@ -238,7 +238,7 @@ function TitleDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#090a0f] pb-24 text-white">
+      <div className="min-h-screen bg-background pb-24 text-foreground">
         {/* Floating top bar skeleton */}
         <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between p-4 pointer-events-none">
           <div className="size-10 rounded-full skeleton" />
@@ -251,7 +251,7 @@ function TitleDetailsPage() {
         {/* Backdrop hero skeleton */}
         <div className="relative aspect-[16/10] w-full skeleton sm:aspect-[21/9]">
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="size-16 rounded-full bg-white/10" />
+            <div className="size-16 rounded-full bg-foreground/10" />
           </div>
         </div>
 
@@ -276,7 +276,7 @@ function TitleDetailsPage() {
             <div className="h-3 w-4/5 rounded skeleton" />
           </div>
           {/* Tabs skeleton */}
-          <div className="pt-4 flex gap-4 border-b border-white/10 pb-3">
+          <div className="pt-4 flex gap-4 border-b border-foreground/10 pb-3">
             <div className="h-5 w-24 rounded skeleton" />
             <div className="h-5 w-16 rounded skeleton" />
             <div className="h-5 w-20 rounded skeleton" />
@@ -286,7 +286,7 @@ function TitleDetailsPage() {
             {Array.from({ length: 3 }).map((_, i) => (
               <div
                 key={i}
-                className="flex gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-2.5"
+                className="flex gap-3 rounded-xl border border-foreground/5 bg-foreground/[0.03] p-2.5"
               >
                 <div className="aspect-video w-28 shrink-0 rounded-lg skeleton" />
                 <div className="flex-1 space-y-2 py-1">
@@ -305,12 +305,12 @@ function TitleDetailsPage() {
 
   if (isError || !data) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#090a0f] px-6 text-center">
+      <div className="grid min-h-screen place-items-center bg-background px-6 text-center">
         <div>
-          <p className="font-display text-2xl font-bold text-white">Title unavailable</p>
+          <p className="font-display text-2xl font-bold text-foreground">Title unavailable</p>
           <Link
             to="/"
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
+            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-foreground/10 px-4 py-2 text-xs font-bold text-foreground hover:bg-foreground/20"
           >
             <ArrowLeft className="size-4" /> Return to Home
           </Link>
@@ -329,7 +329,7 @@ function TitleDetailsPage() {
 
   if (isMature && !allowed) {
     return (
-      <div className="relative min-h-screen bg-[#090a0f] pb-24 text-foreground">
+      <div className="relative min-h-screen bg-background pb-24 text-foreground">
         {/* Hinted blurred backdrop so user glimpses the content (but can't read) */}
         {data.backdrop_path ? (
           <div
@@ -356,11 +356,11 @@ function TitleDetailsPage() {
         </div>
 
         <main className="relative z-10 flex min-h-[calc(100vh-5rem)] flex-col items-center justify-center px-6 pt-24 pb-12 text-center">
-          <div className="mx-auto w-full max-w-md rounded-3xl border border-white/10 bg-[#0c0e16]/90 backdrop-blur-xl p-6 shadow-2xl">
+          <div className="mx-auto w-full max-w-md rounded-3xl border border-foreground/10 bg-surface/90 backdrop-blur-xl p-6 shadow-2xl">
             <div className="mx-auto flex size-16 items-center justify-center rounded-3xl bg-primary/15 ring-1 ring-primary/30">
               <ShieldAlert className="size-7 text-primary" />
             </div>
-            <h1 className="mt-4 font-display text-xl font-extrabold tracking-tight text-white">
+            <h1 className="mt-4 font-display text-xl font-extrabold tracking-tight text-foreground">
               18+ PIN required
             </h1>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground px-3">
@@ -385,7 +385,7 @@ function TitleDetailsPage() {
                   triggerHaptic("light");
                   void navigate({ to: "/" });
                 }}
-                className="rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-xs font-semibold text-muted-foreground hover:text-white hover:bg-white/[0.08] active:scale-[0.98] transition"
+                className="rounded-xl border border-foreground/10 bg-foreground/[0.04] px-5 py-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-foreground/[0.08] active:scale-[0.98] transition"
               >
                 Return to Home
               </button>
@@ -394,7 +394,7 @@ function TitleDetailsPage() {
             <Link
               to="/profile"
               onClick={() => triggerHaptic("light")}
-              className="mt-5 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-white underline-offset-2 hover:underline"
+              className="mt-5 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
             >
               Manage PIN settings
               <ArrowLeft className="size-3" style={{ transform: "scaleX(-1)" }} />
@@ -429,9 +429,9 @@ function TitleDetailsPage() {
   const cast = data.credits?.cast?.slice(0, 10) ?? [];
 
   return (
-    <main className="min-h-screen bg-[#090a0f] pb-24 text-foreground">
+    <main className="min-h-screen bg-background pb-24 text-foreground">
       {/* Top Floating Nav Bar */}
-      <div className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md bg-gradient-to-b from-[#090a0f]/90 via-[#090a0f]/40 to-transparent">
+      <div className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md bg-gradient-to-b from-background/90 via-background/40 to-transparent">
         <button
           type="button"
           onClick={() => {
@@ -484,7 +484,7 @@ function TitleDetailsPage() {
           className="size-full object-cover object-center brightness-90"
         />
         {/* Gradients */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#090a0f] via-[#090a0f]/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
 
         {/* Center play icon overlay */}
         <div className="absolute inset-0 flex items-center justify-center">
@@ -514,26 +514,26 @@ function TitleDetailsPage() {
             <span className="flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 text-xs font-bold text-emerald-400 border border-emerald-500/30">
               <Star className="size-3 fill-current" /> {rating}
             </span>
-            <span className="rounded bg-white/10 px-2 py-0.5 text-xs font-semibold text-white/90">
+            <span className="rounded bg-foreground/10 px-2 py-0.5 text-xs font-semibold text-foreground/90">
               {year || "2026"}
             </span>
-            <span className="rounded border border-white/20 px-1.5 py-0.5 text-[10px] font-bold text-white/80">
+            <span className="rounded border border-foreground/20 px-1.5 py-0.5 text-[10px] font-bold text-foreground/80">
               {type === "tv" ? "TV-MA" : "PG-13"}
             </span>
-            <span className="rounded bg-white/10 px-2 py-0.5 text-xs text-white/80">
+            <span className="rounded bg-foreground/10 px-2 py-0.5 text-xs text-foreground/80">
               {runtime
                 ? `${runtime} min`
                 : type === "tv"
                   ? `${data.number_of_seasons ?? "—"} Seasons`
                   : "Feature"}
             </span>
-            <span className="rounded border border-white/20 px-1.5 py-0.5 text-[9px] font-bold text-white/70">
+            <span className="rounded border border-foreground/20 px-1.5 py-0.5 text-[9px] font-bold text-foreground/70">
               4K ULTRA HD
             </span>
           </div>
 
           {/* Title Heading */}
-          <h1 className="font-display mt-3 text-2xl font-black tracking-tight text-white sm:text-4xl md:text-5xl">
+          <h1 className="font-display mt-3 text-2xl font-black tracking-tight text-foreground sm:text-4xl md:text-5xl">
             {name}
           </h1>
 
@@ -542,7 +542,7 @@ function TitleDetailsPage() {
             {data.genres?.map((genre) => (
               <span
                 key={genre.id}
-                className="rounded-full bg-white/[0.08] px-3 py-0.5 text-[11px] font-medium text-white/80"
+                className="rounded-full bg-foreground/[0.08] px-3 py-0.5 text-[11px] font-medium text-foreground/80"
               >
                 {genre.name}
               </span>
@@ -580,8 +580,8 @@ function TitleDetailsPage() {
               }}
               className={`flex items-center gap-2 rounded-xl border py-3.5 px-4 text-xs font-bold transition-all active:scale-95 ${
                 saved
-                  ? "border-primary bg-primary/20 text-white"
-                  : "border-white/20 bg-white/10 text-white hover:bg-white/20"
+                  ? "border-primary bg-primary/20 text-foreground"
+                  : "border-foreground/20 bg-foreground/10 text-foreground hover:bg-foreground/20"
               }`}
             >
               {saved ? <Check className="size-4 text-primary" /> : <Bookmark className="size-4" />}
@@ -590,12 +590,12 @@ function TitleDetailsPage() {
           </div>
 
           {/* Synopsis */}
-          <p className="mt-4 text-xs leading-relaxed text-white/80 sm:text-sm">
+          <p className="mt-4 text-xs leading-relaxed text-foreground/80 sm:text-sm">
             {data.overview || "No overview available for this title."}
           </p>
 
           {/* Navigation Tabs for Series vs Movies */}
-          <div className="mt-8 flex border-b border-white/10">
+          <div className="mt-8 flex border-b border-foreground/10">
             {mediaType === "tv" && (
               <button
                 type="button"
@@ -605,8 +605,8 @@ function TitleDetailsPage() {
                 }}
                 className={`pb-3 text-xs font-bold tracking-wider uppercase transition-all ${
                   activeTab === "episodes"
-                    ? "border-b-2 border-primary text-white"
-                    : "text-muted-foreground hover:text-white"
+                    ? "border-b-2 border-primary text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 Episodes
@@ -620,8 +620,8 @@ function TitleDetailsPage() {
               }}
               className={`${mediaType === "tv" ? "ml-6" : ""} pb-3 text-xs font-bold tracking-wider uppercase transition-all ${
                 activeTab === "cast"
-                  ? "border-b-2 border-primary text-white"
-                  : "text-muted-foreground hover:text-white"
+                  ? "border-b-2 border-primary text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               Cast & Crew
@@ -634,8 +634,8 @@ function TitleDetailsPage() {
               }}
               className={`ml-6 pb-3 text-xs font-bold tracking-wider uppercase transition-all ${
                 activeTab === "details"
-                  ? "border-b-2 border-primary text-white"
-                  : "text-muted-foreground hover:text-white"
+                  ? "border-b-2 border-primary text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               Details
@@ -659,7 +659,7 @@ function TitleDetailsPage() {
                     className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-all active:scale-95 ${
                       selectedSeason === season.season_number
                         ? "bg-primary text-white shadow-md shadow-primary/20"
-                        : "bg-white/10 text-white/70 hover:bg-white/20"
+                        : "bg-foreground/10 text-foreground/70 hover:bg-foreground/20"
                     }`}
                   >
                     Season {season.season_number}
@@ -688,7 +688,7 @@ function TitleDetailsPage() {
                         className={`flex gap-3 rounded-xl border p-2.5 transition-all cursor-pointer active:scale-98 ${
                           isSelected
                             ? "border-primary/60 bg-primary/10"
-                            : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"
+                            : "border-foreground/10 bg-foreground/[0.04] hover:bg-foreground/[0.08]"
                         }`}
                       >
                         {/* Episode Still */}
@@ -704,7 +704,7 @@ function TitleDetailsPage() {
                             className="size-full object-cover"
                           />
                           <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                            <Play className="size-4 fill-white text-white drop-shadow" />
+                            <Play className="size-4 fill-white text-foreground drop-shadow" />
                           </div>
                         </div>
 
@@ -720,10 +720,10 @@ function TitleDetailsPage() {
                               </span>
                             )}
                           </div>
-                          <h4 className="truncate text-xs font-bold text-white mt-0.5">
+                          <h4 className="truncate text-xs font-bold text-foreground mt-0.5">
                             {ep.name || `Episode ${ep.episode_number}`}
                           </h4>
-                          <p className="mt-1 line-clamp-2 text-[10px] text-white/60">
+                          <p className="mt-1 line-clamp-2 text-[10px] text-foreground/60">
                             {ep.overview || "No overview available for this episode."}
                           </p>
                         </div>
@@ -740,7 +740,7 @@ function TitleDetailsPage() {
             <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
               {cast.map((person) => (
                 <div key={person.id} className="text-center">
-                  <div className="aspect-square overflow-hidden rounded-full border border-white/10 bg-surface">
+                  <div className="aspect-square overflow-hidden rounded-full border border-foreground/10 bg-surface">
                     <img
                       src={
                         person.profile_path
@@ -752,7 +752,7 @@ function TitleDetailsPage() {
                       className="size-full object-cover"
                     />
                   </div>
-                  <p className="mt-1.5 truncate text-xs font-bold text-white">{person.name}</p>
+                  <p className="mt-1.5 truncate text-xs font-bold text-foreground">{person.name}</p>
                   <p className="truncate text-[10px] text-muted-foreground">{person.character}</p>
                 </div>
               ))}
@@ -761,12 +761,12 @@ function TitleDetailsPage() {
 
           {/* Tab Content: Details */}
           {activeTab === "details" && (
-            <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-xs space-y-3">
+            <div className="mt-5 rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 text-xs space-y-3">
               <div>
                 <span className="text-muted-foreground block text-[10px] uppercase font-bold">
                   Directors / Creators
                 </span>
-                <span className="text-white font-medium">
+                <span className="text-foreground font-medium">
                   {directors.map((d) => d.name).join(", ") || "Information not available"}
                 </span>
               </div>
@@ -774,7 +774,7 @@ function TitleDetailsPage() {
                 <span className="text-muted-foreground block text-[10px] uppercase font-bold">
                   Audio & Subtitles
                 </span>
-                <span className="text-white font-medium">
+                <span className="text-foreground font-medium">
                   English [Original], Spanish, Multi-Language Subtitles
                 </span>
               </div>
@@ -782,7 +782,7 @@ function TitleDetailsPage() {
                 <span className="text-muted-foreground block text-[10px] uppercase font-bold">
                   Production Studio
                 </span>
-                <span className="text-white font-medium">TMDB Verified Content</span>
+                <span className="text-foreground font-medium">TMDB Verified Content</span>
               </div>
             </div>
           )}

@@ -1,78 +1,65 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Bookmark, Compass, House, CircleUserRound, Tv } from "lucide-react";
+import { Bookmark, CircleUserRound, House, Search } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
 
-export function MobileNavBar() {
-  const location = useLocation();
-  const pathname = location.pathname;
+const tabs = [
+  { label: "Home", href: "/", icon: House, match: (path: string) => path === "/" },
+  {
+    label: "Search",
+    href: "/explore",
+    icon: Search,
+    match: (path: string) => path.startsWith("/explore"),
+  },
+  {
+    label: "My List",
+    href: "/watchlist",
+    icon: Bookmark,
+    match: (path: string) => path.startsWith("/watchlist"),
+  },
+  {
+    label: "Profile",
+    href: "/profile",
+    icon: CircleUserRound,
+    match: (path: string) => path.startsWith("/profile") || path.startsWith("/account"),
+  },
+];
 
-  const tabs = [
-    { label: "Home", href: "/", icon: House, isActive: pathname === "/" },
-    {
-      label: "Explore",
-      href: "/explore",
-      icon: Compass,
-      isActive: pathname.startsWith("/explore"),
-    },
-    {
-      label: "Series",
-      href: "/series",
-      icon: Tv,
-      isActive: pathname.startsWith("/series"),
-    },
-    {
-      label: "My List",
-      href: "/watchlist",
-      icon: Bookmark,
-      isActive: pathname.startsWith("/watchlist"),
-    },
-    {
-      label: "Profile",
-      href: "/profile",
-      icon: CircleUserRound,
-      isActive: pathname.startsWith("/profile") || pathname.startsWith("/profiles"),
-    },
-  ];
+/** Icon-only bottom tab bar: the active tab is violet with a short underline. */
+export function MobileNavBar() {
+  const pathname = useLocation().pathname;
 
   return (
     <nav
       aria-label="Bottom Navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-[#06070a]/95 p-1.5 backdrop-blur-xl transition-all md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl md:hidden"
     >
-      <div className="mx-auto max-w-screen-xl flex items-center justify-around px-2">
+      <ul className="mx-auto flex max-w-md items-center justify-around px-4 pt-2">
         {tabs.map((tab) => {
           const Icon = tab.icon;
-          const active = tab.isActive;
+          const active = tab.match(pathname);
           return (
-            <Link
-              key={tab.label}
-              to={tab.href}
-              onClick={() => triggerHaptic("selection")}
-              className={`group relative flex min-w-[58px] flex-col items-center justify-center rounded-lg py-1 px-1.5 transition-all duration-200 active:scale-90 ${
-                active ? "text-white" : "text-white/40 hover:text-white/70"
-              }`}
-            >
-              <div
-                className={`relative flex size-7 items-center justify-center transition-all duration-200 ${
-                  active ? "text-primary" : ""
+            <li key={tab.label}>
+              <Link
+                to={tab.href}
+                aria-label={tab.label}
+                aria-current={active ? "page" : undefined}
+                onClick={() => triggerHaptic("selection")}
+                className={`group relative flex h-12 w-16 items-center justify-center rounded-2xl transition-colors active:scale-90 ${
+                  active ? "text-primary" : "text-foreground/45 hover:text-foreground/70"
                 }`}
               >
-                <Icon
-                  className={`size-[20px] transition-transform ${active ? "scale-110" : ""}`}
-                  strokeWidth={active ? 2.5 : 1.8}
+                <Icon className="size-[26px]" strokeWidth={active ? 2.1 : 1.7} />
+                <span
+                  aria-hidden="true"
+                  className={`absolute bottom-0 h-[3px] w-7 rounded-full bg-primary transition-all duration-200 ${
+                    active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
+                  }`}
                 />
-              </div>
-              <span
-                className={`relative mt-0.5 text-[10px] tracking-tight transition-colors ${
-                  active ? "font-bold text-white" : "font-medium text-white/45"
-                }`}
-              >
-                {tab.label}
-              </span>
-            </Link>
+              </Link>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </nav>
   );
 }

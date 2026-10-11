@@ -14,6 +14,7 @@ import { Capacitor } from "@capacitor/core";
 import appCss from "../styles.css?url";
 import { closeTopOverlay } from "../lib/overlay";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { ThemeSync, themeBootScript } from "../components/ThemeSync";
 
 function NotFoundComponent() {
   return (
@@ -86,7 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Discover movies, series, anime, sports, and original stories on STREAM+.",
       },
       { name: "author", content: "STREAM+" },
-      { name: "theme-color", content: "#090a0f" },
+      { name: "theme-color", content: "#f9f9fc" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "STREAM+" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -118,8 +119,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <HeadContent />
       </head>
       <body>
@@ -156,7 +158,7 @@ function RootComponent() {
     void import("@capacitor/status-bar")
       .then(({ StatusBar, Style }) =>
         Promise.all([
-          StatusBar.setStyle({ style: Style.Dark }),
+          StatusBar.setStyle({ style: Style.Light }),
           // Overlay rather than paint the bar: a coloured status bar draws a
           // visible strip along the cutout edge while the player is fullscreen.
           StatusBar.setOverlaysWebView({ overlay: true }),
@@ -169,6 +171,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <ThemeSync />
       <div className="relative min-h-screen">
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />

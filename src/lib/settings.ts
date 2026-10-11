@@ -33,8 +33,8 @@ export const DEFAULT_PROFILE_SETTINGS: Omit<ProfileSettingsRecord, "profileId" |
   requirePinToSwitch: true,
   profileLocked: false,
   blockedTitles: [],
-  theme: "dark",
-  accent: "red",
+  theme: "light",
+  accent: "purple",
   reduceMotion: false,
   gridDensity: "comfortable",
   notifyNewReleases: true,
@@ -48,13 +48,37 @@ export const DEFAULT_PROFILE_SETTINGS: Omit<ProfileSettingsRecord, "profileId" |
 
 export const DEFAULT_APP_SETTINGS: Omit<AppSettingsRecord, "updatedAt"> = {
   key: "app",
-  theme: "dark",
-  accent: "red",
+  theme: "light",
+  accent: "purple",
   storageDownloads: 0,
   storageCache: 0,
 };
 
 const SETTINGS_EVENT = "streamplus:settings-changed";
+const DESIGN_MIGRATION_PREFIX = "streamplus:design-v2:";
+
+/**
+ * The app used to default to dark + red. Records that still hold exactly those
+ * defaults were never customised, so move them to the new light + violet look
+ * once. Anything the user changed on purpose is left alone.
+ */
+function migrateLegacyDesign<T extends { theme: string; accent: string }>(
+  scope: string,
+  existing: T | undefined | null,
+): T | undefined | null {
+  if (!existing || typeof localStorage === "undefined") return existing;
+  const key = DESIGN_MIGRATION_PREFIX + scope;
+  try {
+    if (localStorage.getItem(key)) return existing;
+    localStorage.setItem(key, "1");
+  } catch {
+    return existing;
+  }
+  if (existing.theme === "dark" && existing.accent === "red") {
+    return { ...existing, theme: "light", accent: "purple" };
+  }
+  return existing;
+}
 const queues = new Map<string, Promise<unknown>>();
 
 const emitSettingsChange = (profileId?: string) => {
@@ -81,8 +105,9 @@ const normalizeProfileSettings = (
 export async function getProfileSettings(profileId: string): Promise<ProfileSettingsRecord> {
   await initializeLocalDatabase();
   const existing = await getLocalProfileSettings(profileId);
-  const settings = normalizeProfileSettings(profileId, existing);
-  if (!existing) await saveLocalProfileSettings(settings);
+  const migrated = migrateLegacyDesign(profileId, existing);
+  const settings = normalizeProfileSettings(profileId, migrated);
+  if (!existing || migrated !== existing) await saveLocalProfileSettings(settings);
   return settings;
 }
 
@@ -109,12 +134,13 @@ export async function updateProfileSettings(
 export async function getAppSettings(): Promise<AppSettingsRecord> {
   await initializeLocalDatabase();
   const existing = await getLocalAppSettings();
+  const migrated = migrateLegacyDesign("app", existing);
   const settings = {
     ...DEFAULT_APP_SETTINGS,
-    ...(existing ?? {}),
+    ...(migrated ?? {}),
     updatedAt: existing?.updatedAt ?? Date.now(),
   };
-  if (!existing) await saveLocalAppSettings(settings);
+  if (!existing || migrated !== existing) await saveLocalAppSettings(settings);
   return settings;
 }
 

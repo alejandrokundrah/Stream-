@@ -121,12 +121,12 @@ function PlatformsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#090a0f] pb-28 text-foreground">
+    <div className="min-h-screen bg-background pb-28 text-foreground">
       <MobileHeader />
       <main className="mx-auto max-w-6xl px-4 pb-8 pt-5 sm:px-6 lg:px-8">
         <Link
           to="/profile"
-          className="mb-5 inline-flex items-center gap-2 text-xs font-bold text-muted-foreground transition hover:text-white"
+          className="mb-5 inline-flex items-center gap-2 text-xs font-bold text-muted-foreground transition hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> Back to profile
         </Link>
@@ -134,7 +134,7 @@ function PlatformsPage() {
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <p className="eyebrow text-primary/90">STREAM+ PLATFORMS</p>
-            <h1 className="font-display mt-1 text-3xl font-black tracking-tight text-white sm:text-4xl">
+            <h1 className="font-display mt-1 text-3xl font-black tracking-tight text-foreground sm:text-4xl">
               Choose your service
             </h1>
             <p className="mt-2 max-w-xl text-sm text-muted-foreground">
@@ -142,7 +142,7 @@ function PlatformsPage() {
               cart.
             </p>
           </div>
-          <div className="hidden shrink-0 rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3 sm:block">
+          <div className="hidden shrink-0 rounded-2xl border border-foreground/[0.08] bg-foreground/[0.04] p-3 sm:block">
             <ShoppingCart className="size-5 text-primary" />
           </div>
         </div>
@@ -163,7 +163,7 @@ function PlatformsPage() {
                     className={`relative rounded-2xl border p-4 text-left transition active:scale-[0.98] ${
                       active
                         ? "border-primary bg-primary/[0.1] ring-1 ring-primary/50"
-                        : "border-white/[0.08] bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.06]"
+                        : "border-foreground/[0.08] bg-foreground/[0.03] hover:border-foreground/20 hover:bg-foreground/[0.06]"
                     }`}
                   >
                     {active && <Check className="absolute right-3 top-3 size-4 text-primary" />}
@@ -174,9 +174,9 @@ function PlatformsPage() {
                         className="max-h-full max-w-full object-contain"
                       />
                     </span>
-                    <p className="mt-4 text-sm font-bold text-white">{platform.name}</p>
+                    <p className="mt-4 text-sm font-bold text-foreground">{platform.name}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{platform.description}</p>
-                    <p className="mt-4 text-sm font-black text-white">
+                    <p className="mt-4 text-sm font-black text-foreground">
                       ${platform.price.toFixed(2)}{" "}
                       <span className="text-[10px] font-medium text-muted-foreground">/ month</span>
                     </p>
@@ -186,8 +186,8 @@ function PlatformsPage() {
             </div>
           </section>
 
-          <aside className="rounded-3xl border border-white/[0.08] bg-white/[0.04] p-4 shadow-2xl shadow-black/20 lg:sticky lg:top-24">
-            <h2 className="font-display text-lg font-extrabold text-white">Build your order</h2>
+          <aside className="rounded-3xl border border-foreground/[0.08] bg-foreground/[0.04] p-4 shadow-2xl shadow-black/20 lg:sticky lg:top-24">
+            <h2 className="font-display text-lg font-extrabold text-foreground">Build your order</h2>
             <p className="mt-1 text-xs text-muted-foreground">{selected.name}</p>
 
             <label
@@ -205,7 +205,7 @@ function PlatformsPage() {
                 inputMode="numeric"
                 value={monthsInput}
                 onChange={(event) => setMonthsInput(event.target.value.replace(/[^0-9]/g, ""))}
-                className="w-full bg-transparent py-3 text-sm font-bold text-white outline-none"
+                className="w-full bg-transparent py-3 text-sm font-bold text-foreground outline-none"
                 aria-describedby="subscription-months-help"
               />
               <span className="shrink-0 text-xs text-muted-foreground">months</span>
@@ -214,9 +214,9 @@ function PlatformsPage() {
               Enter the number of months you want.
             </p>
 
-            <div className="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-4">
+            <div className="mt-4 flex items-center justify-between border-t border-foreground/[0.08] pt-4">
               <span className="text-xs text-muted-foreground">Current selection</span>
-              <span className="text-base font-black text-white">
+              <span className="text-base font-black text-foreground">
                 ${(selected.price * months).toFixed(2)}
               </span>
             </div>
@@ -229,18 +229,18 @@ function PlatformsPage() {
             </button>
 
             {cart.length > 0 && (
-              <div className="mt-5 border-t border-white/[0.08] pt-4">
+              <div className="mt-5 border-t border-foreground/[0.08] pt-4">
                 <div className="flex items-center justify-between">
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                     Cart ({cart.length})
                   </p>
-                  <p className="text-sm font-black text-white">${total.toFixed(2)}</p>
+                  <p className="text-sm font-black text-foreground">${total.toFixed(2)}</p>
                 </div>
                 <div className="mt-3 space-y-2">
                   {cart.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center gap-2 rounded-xl bg-white/[0.04] p-2.5"
+                      className="flex items-center gap-2 rounded-xl bg-foreground/[0.04] p-2.5"
                     >
                       <img
                         src={item.logo}
@@ -248,10 +248,10 @@ function PlatformsPage() {
                         className="size-6 rounded-md bg-black/30 p-1 object-contain"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold text-white">{item.name}</p>
+                        <p className="truncate text-xs font-bold text-foreground">{item.name}</p>
                         <p className="text-[10px] text-muted-foreground">{item.months} months</p>
                       </div>
-                      <p className="text-xs font-bold text-white">
+                      <p className="text-xs font-bold text-foreground">
                         ${(item.price * item.months).toFixed(2)}
                       </p>
                       <button
@@ -259,7 +259,7 @@ function PlatformsPage() {
                         onClick={() =>
                           setCart((current) => current.filter((entry) => entry.id !== item.id))
                         }
-                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-white/[0.08] hover:text-white"
+                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground"
                         aria-label={`Remove ${item.name} from cart`}
                       >
                         <Trash2 className="size-3.5" />
@@ -272,7 +272,7 @@ function PlatformsPage() {
                   onClick={() => {
                     continueToWhatsApp();
                   }}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 py-3 text-xs font-black text-white hover:bg-primary/20"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 py-3 text-xs font-black text-foreground hover:bg-primary/20"
                 >
                   <CreditCard className="size-4" /> Continue to checkout
                 </button>

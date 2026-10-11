@@ -288,7 +288,7 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="w-[92%] max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain rounded-2xl border-white/10 bg-[#0c0e16] text-foreground p-0 shadow-2xl data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+        className="w-[92%] max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain rounded-2xl border-foreground/10 bg-surface text-foreground p-0 shadow-2xl data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
         style={
           // Keep Radix's translate-x/translate-y centering untouched. Changing
           // transform here overrides those utilities and can send the panel
@@ -304,11 +304,11 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
       >
         <div className="flex items-start justify-between gap-3 px-5 pt-5">
           <div className="flex items-start gap-3">
-            <div className="flex size-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
+            <div className="flex size-11 items-center justify-center rounded-2xl border border-foreground/10 bg-foreground/[0.04]">
               {headerIcon}
             </div>
             <DialogHeader className="text-left space-y-1.5">
-              <DialogTitle className="text-base font-bold tracking-tight text-white">
+              <DialogTitle className="text-base font-bold tracking-tight text-foreground">
                 {title}
               </DialogTitle>
               <DialogDescription className="text-xs leading-relaxed text-muted-foreground pr-4">
@@ -320,7 +320,7 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
             type="button"
             aria-label="Close"
             onClick={close}
-            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-white hover:bg-white/[0.06] active:scale-95 transition"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] active:scale-95 transition"
           >
             <X className="size-4" />
           </button>
@@ -450,13 +450,13 @@ const PinField = forwardRef<HTMLInputElement, PinFieldProps>(function PinField(
             }
           }}
           placeholder="••••"
-          className="h-12 rounded-2xl border-white/10 bg-white/[0.03] pl-4 pr-11 font-mono tracking-[0.5em] text-lg text-white placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:ring-primary focus-visible:border-primary/40"
+          className="h-12 rounded-2xl border-foreground/10 bg-foreground/[0.03] pl-4 pr-11 font-mono tracking-[0.5em] text-lg text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:ring-primary focus-visible:border-primary/40"
         />
         <button
           type="button"
           onClick={onToggleShow}
           aria-label={show ? "Hide PIN" : "Show PIN"}
-          className="absolute inset-y-0 right-1 my-1 flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:text-white hover:bg-white/[0.06] active:scale-95 transition"
+          className="absolute inset-y-0 right-1 my-1 flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] active:scale-95 transition"
         >
           {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </button>
@@ -476,7 +476,7 @@ function PinDots({ length, max, min }: { length: number; max: number; min: numbe
           <span
             key={i}
             className={`block h-1.5 flex-1 rounded-full transition-all ${
-              filled ? (reached ? "bg-primary" : "bg-white/40") : "bg-white/[0.08]"
+              filled ? (reached ? "bg-primary" : "bg-white/40") : "bg-foreground/[0.08]"
             } ${i < min ? "opacity-100" : "opacity-40"}`}
           />
         );
