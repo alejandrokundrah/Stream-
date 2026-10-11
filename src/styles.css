@@ -30,7 +30,7 @@
   color-scheme: light;
   --background: #f9f9fc;
   --foreground: #14142b;
-  --primary: #6c5ce7;
+  --primary: oklch(0.58 0.22 25);
   --primary-foreground: #ffffff;
   --secondary: #efeefc;
   --secondary-foreground: #14142b;
@@ -52,7 +52,7 @@
   color-scheme: dark;
   --background: oklch(0.06 0.003 255);
   --foreground: oklch(0.95 0.004 255);
-  --primary: #7c6df2;
+  --primary: oklch(0.62 0.23 25);
   --secondary: oklch(0.96 0.004 255);
   --secondary-foreground: oklch(0.13 0.01 255);
   --muted: oklch(0.12 0.005 255);
@@ -64,7 +64,7 @@
   --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
-/* Accent colors. The default (no attribute) is the violet from the design. */
+/* Accent colors. The default (no attribute) is red. */
 :root[data-stream-accent="red"] {
   --primary: oklch(0.58 0.22 25);
 }

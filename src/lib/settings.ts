@@ -33,8 +33,8 @@ export const DEFAULT_PROFILE_SETTINGS: Omit<ProfileSettingsRecord, "profileId" |
   requirePinToSwitch: true,
   profileLocked: false,
   blockedTitles: [],
-  theme: "light",
-  accent: "purple",
+  theme: "dark",
+  accent: "red",
   reduceMotion: false,
   gridDensity: "comfortable",
   notifyNewReleases: true,
@@ -49,18 +49,18 @@ export const DEFAULT_PROFILE_SETTINGS: Omit<ProfileSettingsRecord, "profileId" |
 
 export const DEFAULT_APP_SETTINGS: Omit<AppSettingsRecord, "updatedAt"> = {
   key: "app",
-  theme: "light",
-  accent: "purple",
+  theme: "dark",
+  accent: "red",
   storageDownloads: 0,
   storageCache: 0,
 };
 
 const SETTINGS_EVENT = "streamplus:settings-changed";
-const DESIGN_MIGRATION_PREFIX = "streamplus:design-v2:";
+const DESIGN_MIGRATION_PREFIX = "streamplus:design-v3:";
 
 /**
- * The app used to default to dark + red. Records that still hold exactly those
- * defaults were never customised, so move them to the new light + violet look
+ * The default look is dark + red. Records that still hold exactly the previous
+ * defaults (light + violet) were never customised, so move them to dark + red
  * once. Anything the user changed on purpose is left alone.
  */
 function migrateLegacyDesign<T extends { theme: string; accent: string }>(
@@ -75,8 +75,8 @@ function migrateLegacyDesign<T extends { theme: string; accent: string }>(
   } catch {
     return existing;
   }
-  if (existing.theme === "dark" && existing.accent === "red") {
-    return { ...existing, theme: "light", accent: "purple" };
+  if (existing.theme === "light" && existing.accent === "purple") {
+    return { ...existing, theme: "dark", accent: "red" };
   }
   return existing;
 }
