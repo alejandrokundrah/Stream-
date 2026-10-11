@@ -87,7 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Discover movies, series, anime, sports, and original stories on STREAM+.",
       },
       { name: "author", content: "STREAM+" },
-      { name: "theme-color", content: "#f9f9fc" },
+      { name: "theme-color", content: "#090a0f" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "STREAM+" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -158,7 +158,7 @@ function RootComponent() {
     void import("@capacitor/status-bar")
       .then(({ StatusBar, Style }) =>
         Promise.all([
-          StatusBar.setStyle({ style: Style.Light }),
+          StatusBar.setStyle({ style: Style.Dark }),
           // Overlay rather than paint the bar: a coloured status bar draws a
           // visible strip along the cutout edge while the player is fullscreen.
           StatusBar.setOverlaysWebView({ overlay: true }),

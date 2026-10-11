@@ -4,8 +4,8 @@
   "description": "Discover movies, series, anime, sports, and original stories on STREAM+.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f9f9fc",
-  "theme_color": "#6c5ce7",
+  "background_color": "#090a0f",
+  "theme_color": "#e5383b",
   "icons": [
     {
       "src": "/app-icon.png",
