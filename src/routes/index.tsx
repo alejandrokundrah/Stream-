@@ -925,7 +925,7 @@ function TopSearches({ items, onPlay }: { items: Title[]; onPlay: (title: Title)
 
   return (
     <section>
-      <SectionHeading title="Top Searches" seeMoreHref="/explore" />
+      <SectionHeading title="Top Searches" seeMoreHref="/top-searches" />
       <ul className="space-y-3 px-5">
         {items.map((title) => (
           <li key={title.id} className="flex items-center gap-4">

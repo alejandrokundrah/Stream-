@@ -8,7 +8,8 @@ const tabs = [
     label: "Search",
     href: "/explore",
     icon: Search,
-    match: (path: string) => path.startsWith("/explore"),
+    match: (path: string) =>
+      path.startsWith("/explore") || path.startsWith("/search") || path.startsWith("/top-searches"),
   },
   {
     label: "My List",
