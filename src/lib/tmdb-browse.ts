@@ -141,3 +141,9 @@ export function genreLine(title: BrowseTitle): string {
 export function titleLinkProps(title: BrowseTitle) {
   return { to: "/title/$id/$type" as const, params: { id: String(title.id), type: title.type } };
 }
+
+/** Full image URL for a stored poster, which may be a TMDB path or already a URL. */
+export function posterUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return path.startsWith("http") ? path : `https://image.tmdb.org/t/p/w500${path}`;
+}

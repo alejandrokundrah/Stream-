@@ -1,0 +1,245 @@
+import { Link } from "@tanstack/react-router";
+import { Search, X, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { triggerHaptic } from "../lib/haptics";
+import { MobileHeader } from "./MobileHeader";
+import { ScreenHeader } from "./ScreenHeader";
+
+/** Shared frame for list screens: soft canvas, app bar on phones, main header on desktop. */
+export function PageShell({
+  title,
+  width = "max-w-7xl",
+  children,
+}: {
+  title: string;
+  width?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="app-canvas min-h-screen pb-28 text-foreground md:pb-12">
+      <div className="hidden md:block">
+        <MobileHeader />
+      </div>
+      <ScreenHeader title={title} />
+      <main className={`mx-auto ${width}`}>
+        <h1 className="hidden px-5 pb-1 pt-6 font-display text-3xl font-extrabold tracking-tight md:block">
+          {title}
+        </h1>
+        {children}
+      </main>
+    </div>
+  );
+}
+
+/** Pill search field that filters the page in place. */
+export function SearchField({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <div className="px-5 pt-1 md:pt-4">
+      <label className="flex h-14 items-center gap-3 rounded-full border border-foreground/15 bg-surface px-5 focus-within:border-primary">
+        <Search className="size-6 shrink-0 text-foreground/70" strokeWidth={1.7} />
+        <input
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+        />
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            aria-label="Clear search"
+            className="rounded-full p-1 text-foreground/50 hover:text-foreground"
+          >
+            <X className="size-5" />
+          </button>
+        )}
+      </label>
+    </div>
+  );
+}
+
+/** Scrolling row of category chips: the chosen one is filled red. */
+export function ChipRow({
+  options,
+  value,
+  onChange,
+}: {
+  options: string[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={value === option}
+          onClick={() => {
+            triggerHaptic("selection");
+            onChange(option);
+          }}
+          className={`shrink-0 rounded-xl px-5 py-2.5 text-[15px] font-semibold transition active:scale-95 ${
+            value === option ? "bg-primary text-primary-foreground" : "text-foreground/80"
+          }`}
+        >
+          {option}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const GRID =
+  "grid grid-cols-3 gap-3 px-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8";
+
+export function PosterGrid({ children }: { children: ReactNode }) {
+  return <div className={`mt-5 ${GRID}`}>{children}</div>;
+}
+
+export function GridSkeleton({ count = 12 }: { count?: number }) {
+  return (
+    <div className={`mt-5 ${GRID}`} aria-hidden="true">
+      {Array.from({ length: count }).map((_, index) => (
+        <div key={index} className="space-y-2">
+          <div className="aspect-[2/3] animate-pulse rounded-2xl bg-foreground/5" />
+          <div className="h-3 w-4/5 animate-pulse rounded bg-foreground/5" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Poster with the title and a detail line underneath, in a grid or a rail. */
+export function PosterTile({
+  to,
+  params,
+  image,
+  name,
+  detail,
+  badge,
+  action,
+}: {
+  to: "/title/$id/$type";
+  params: { id: string; type: "movie" | "tv" };
+  image: string | null | undefined;
+  name: string;
+  detail?: string;
+  /** Small pill in the top-right corner, e.g. a rating. */
+  badge?: ReactNode;
+  /** Extra control layered over the poster, e.g. a remove button. */
+  action?: ReactNode;
+}) {
+  return (
+    <div className="group relative min-w-0">
+      <Link
+        to={to}
+        params={params}
+        onClick={() => triggerHaptic("light")}
+        className="block text-left transition-transform active:scale-95"
+      >
+        <div className="poster-card aspect-[2/3] bg-surface">
+          {image ? (
+            <img
+              src={image}
+              alt={name}
+              loading="lazy"
+              className="size-full object-cover transition duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
+              No image
+            </div>
+          )}
+          {badge && (
+            <span className="absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+              {badge}
+            </span>
+          )}
+        </div>
+        <p className="mt-2 truncate text-sm font-bold">{name}</p>
+        {detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
+      </Link>
+      {action}
+    </div>
+  );
+}
+
+/** Centred message for empty, error and loading-failed states. */
+export function StateMessage({
+  icon: Icon,
+  title,
+  text,
+  children,
+}: {
+  icon?: LucideIcon;
+  title: string;
+  text?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="mx-auto flex max-w-sm flex-col items-center px-5 py-16 text-center">
+      {Icon && (
+        <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Icon className="size-8" strokeWidth={1.6} />
+        </div>
+      )}
+      <h2 className="font-display text-lg font-bold">{title}</h2>
+      {text && <p className="mt-2 text-sm text-muted-foreground">{text}</p>}
+      {children && <div className="mt-6">{children}</div>}
+    </div>
+  );
+}
+
+/** Red call-to-action link used in empty states. */
+export function PrimaryLink({
+  to,
+  icon: Icon,
+  children,
+}: {
+  to: "/" | "/account";
+  icon?: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      onClick={() => triggerHaptic("light")}
+      className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition active:scale-95"
+    >
+      {Icon && <Icon className="size-4" />}
+      {children}
+    </Link>
+  );
+}
+
+/** Spinner row shown at the bottom of infinite lists. */
+export function LoadMore({
+  sentinelRef,
+  loading,
+  label,
+}: {
+  sentinelRef: React.RefObject<HTMLDivElement | null>;
+  loading: boolean;
+  label: string;
+}) {
+  return (
+    <div ref={sentinelRef} className="flex min-h-16 items-center justify-center py-8">
+      {loading && (
+        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          {label}
+        </div>
+      )}
+    </div>
+  );
+}
