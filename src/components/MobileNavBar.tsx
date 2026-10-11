@@ -1,9 +1,9 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Bookmark, CircleUserRound, House, Search } from "lucide-react";
+import { Bookmark, CircleUserRound, LayoutGrid, Search } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
 
 const tabs = [
-  { label: "Home", href: "/", icon: House, match: (path: string) => path === "/" },
+  { label: "Home", href: "/", icon: LayoutGrid, match: (path: string) => path === "/" },
   {
     label: "Search",
     href: "/explore",

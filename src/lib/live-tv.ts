@@ -6,7 +6,8 @@
  * Everything runs client-side — no account or persistence layer is needed.
  */
 
-export type LiveSourceId = "general" | "kids" | "sports" | "spain" | "iptv-org" | "free-tv";
+export type LiveSourceId =
+  "general" | "kids" | "sports" | "spain" | "iptv-org" | "free-tv" | "imported";
 
 export type LiveSource = {
   id: LiveSourceId;

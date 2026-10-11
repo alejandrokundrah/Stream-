@@ -5,11 +5,15 @@ import {
   initializeLocalDatabase,
   listLocalHistory,
   listLocalMyList,
+  listLocalLiveFavorites,
   removeLocalHistory,
   removeLocalMyList,
+  removeLocalLiveFavorite,
   clearLocalHistory,
   saveLocalHistory,
   saveLocalMyList,
+  saveLocalLiveFavorite,
+  setLocalActiveProfile,
 } from "./local-db";
 
 export type MediaKind = "movie" | "tv";
@@ -19,9 +23,22 @@ export type LibraryEntry = {
   mediaType: MediaKind;
   title: string;
   posterPath?: string | null | undefined;
+  progress?: number;
+};
+
+export type LiveFavoriteEntry = {
+  channelId: string;
+  channelName: string;
+  channelLogo?: string;
+  channelUrl: string;
+  channelCategories: string[];
+  channelCountry?: string;
 };
 
 export type WatchlistState = { status: "ready"; items: LibraryEntry[] } | { status: "error" };
+
+export type LiveFavoritesState =
+  { status: "ready"; items: LiveFavoriteEntry[] } | { status: "error" };
 
 /* =========================================================
    18+ PIN AGE GATE
@@ -689,7 +706,11 @@ async function activeProfileId() {
     const mode = window.localStorage.getItem("streamplus:session-mode");
     if (mode === "kids") return "kids-session";
   }
-  return getLocalActiveProfile();
+  const profileId = await getLocalActiveProfile();
+  if (profileId) return profileId;
+  // No active profile set yet - default to standard-session
+  await setLocalActiveProfile("standard-session");
+  return "standard-session";
 }
 
 const toContentId = (entry: Pick<LibraryEntry, "mediaId" | "mediaType">) =>
@@ -759,7 +780,24 @@ export async function loadHistory(): Promise<LibraryEntry[]> {
     mediaType: row.mediaType,
     title: row.title,
     posterPath: row.posterPath,
+    progress: row.progress,
   }));
+}
+
+export async function loadResumeWatching(): Promise<LibraryEntry[]> {
+  const profileId = await activeProfileId();
+  if (!profileId) return [];
+  const rows = await listLocalHistory(profileId);
+  return rows
+    .filter((row) => (row.progress ?? 0) >= 10)
+    .slice(0, 12)
+    .map((row) => ({
+      mediaId: row.contentId.split(":").slice(1).join(":"),
+      mediaType: row.mediaType,
+      title: row.title,
+      posterPath: row.posterPath,
+      progress: row.progress,
+    }));
 }
 
 export async function removeFromHistory(mediaId: string, mediaType: MediaKind): Promise<boolean> {
@@ -774,6 +812,48 @@ export async function clearHistory(): Promise<boolean> {
   const profileId = await activeProfileId();
   if (!profileId) return false;
   await clearLocalHistory(profileId);
+  notifyLibraryChanged();
+  return true;
+}
+
+export async function loadLiveFavorites(): Promise<LiveFavoritesState> {
+  const profileId = await activeProfileId();
+  if (!profileId) return { status: "ready", items: [] };
+  const rows = await listLocalLiveFavorites(profileId);
+  return {
+    status: "ready",
+    items: rows.map((row) => ({
+      channelId: row.channelId,
+      channelName: row.channelName,
+      channelLogo: row.channelLogo,
+      channelUrl: row.channelUrl,
+      channelCategories: row.channelCategories,
+      channelCountry: row.channelCountry,
+    })),
+  };
+}
+
+export async function addToLiveFavorites(entry: LiveFavoriteEntry): Promise<boolean> {
+  const profileId = await activeProfileId();
+  if (!profileId) return false;
+  await saveLocalLiveFavorite({
+    profileId,
+    channelId: entry.channelId,
+    channelName: entry.channelName,
+    ...(entry.channelLogo ? { channelLogo: entry.channelLogo } : {}),
+    channelUrl: entry.channelUrl,
+    channelCategories: entry.channelCategories,
+    ...(entry.channelCountry ? { channelCountry: entry.channelCountry } : {}),
+    addedAt: Date.now(),
+  });
+  notifyLibraryChanged();
+  return true;
+}
+
+export async function removeFromLiveFavorites(channelId: string): Promise<boolean> {
+  const profileId = await activeProfileId();
+  if (!profileId) return false;
+  await removeLocalLiveFavorite(profileId, channelId);
   notifyLibraryChanged();
   return true;
 }

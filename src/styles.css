@@ -57,7 +57,7 @@
   --secondary-foreground: oklch(0.13 0.01 255);
   --muted: oklch(0.12 0.005 255);
   --muted-foreground: oklch(0.65 0.008 255);
-  --surface: oklch(0.10 0.004 255);
+  --surface: oklch(0.1 0.004 255);
   --border: rgba(255, 255, 255, 0.07);
   --success: oklch(0.72 0.15 155);
   --destructive: #ff6b6e;
@@ -128,7 +128,11 @@ body {
 /* Soft canvas used behind the light screens: white fading into a faint violet wash. */
 .app-canvas {
   background:
-    radial-gradient(120% 60% at 50% 0%, color-mix(in oklab, var(--primary) 6%, transparent), transparent 70%),
+    radial-gradient(
+      120% 60% at 50% 0%,
+      color-mix(in oklab, var(--primary) 6%, transparent),
+      transparent 70%
+    ),
     var(--background);
 }
 .card-soft {
@@ -149,7 +153,9 @@ a {
   border: none;
   background: var(--surface);
   box-shadow: var(--shadow-card);
-  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms ease;
+  transition:
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 300ms ease;
 }
 .poster-card:active {
   transform: scale(0.97);
@@ -157,7 +163,9 @@ a {
 @media (hover: hover) {
   .poster-card:hover {
     transform: translateY(-4px) scale(1.03);
-    box-shadow: 0 14px 32px -10px rgba(20, 20, 43, 0.35), 0 0 0 2px color-mix(in oklab, var(--primary) 50%, transparent);
+    box-shadow:
+      0 14px 32px -10px rgba(20, 20, 43, 0.35),
+      0 0 0 2px color-mix(in oklab, var(--primary) 50%, transparent);
     z-index: 10;
   }
 }
@@ -167,7 +175,10 @@ a {
   background: transparent !important;
   border-bottom: 1px solid transparent !important;
   box-shadow: none !important;
-  transition: background 400ms ease, border-color 400ms ease, box-shadow 400ms ease;
+  transition:
+    background 400ms ease,
+    border-color 400ms ease,
+    box-shadow 400ms ease;
 }
 .stream-header.scrolled {
   background: color-mix(in oklab, var(--background) 92%, transparent) !important;
@@ -185,7 +196,9 @@ a {
   border: none;
   background: var(--surface);
   box-shadow: var(--shadow-card);
-  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 250ms ease;
+  transition:
+    transform 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 250ms ease;
 }
 .continue-card:active {
   transform: scale(0.97);
@@ -211,7 +224,11 @@ a {
   pointer-events: none;
   background:
     linear-gradient(90deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.3) 45%, transparent 70%),
-    radial-gradient(circle at 30% 60%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 50%);
+    radial-gradient(
+      circle at 30% 60%,
+      color-mix(in oklab, var(--primary) 12%, transparent),
+      transparent 50%
+    );
 }
 
 .stream-hero::after {
@@ -268,7 +285,11 @@ a {
   .stream-hero::before {
     background:
       linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, transparent 30%, rgba(0, 0, 0, 0.75) 80%),
-      radial-gradient(circle at 50% 55%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 50%);
+      radial-gradient(
+        circle at 50% 55%,
+        color-mix(in oklab, var(--primary) 8%, transparent),
+        transparent 50%
+      );
   }
 
   .stream-hero::after {
@@ -354,7 +375,12 @@ button {
   line-height: 0.72;
   letter-spacing: -0.06em;
   color: transparent;
-  background: linear-gradient(180deg, color-mix(in oklab, var(--primary) 55%, transparent) 0%, color-mix(in oklab, var(--primary) 18%, transparent) 70%, transparent 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--primary) 55%, transparent) 0%,
+    color-mix(in oklab, var(--primary) 18%, transparent) 70%,
+    transparent 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-stroke: 2px color-mix(in oklab, var(--primary) 70%, transparent);
@@ -541,10 +567,14 @@ button {
 .btn-glow {
   position: relative;
   overflow: hidden;
-  transition: box-shadow 300ms ease, transform 200ms ease;
+  transition:
+    box-shadow 300ms ease,
+    transform 200ms ease;
 }
 .btn-glow:hover {
-  box-shadow: 0 0 20px color-mix(in oklab, var(--primary) 40%, transparent), 0 4px 16px rgba(20, 20, 43, 0.25);
+  box-shadow:
+    0 0 20px color-mix(in oklab, var(--primary) 40%, transparent),
+    0 4px 16px rgba(20, 20, 43, 0.25);
   transform: translateY(-1px);
 }
 .btn-glow:active {
@@ -592,15 +622,30 @@ img:not([src]) {
 .stagger-children > * {
   animation: staggerIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.stagger-children > *:nth-child(1) { animation-delay: 0ms; }
-.stagger-children > *:nth-child(2) { animation-delay: 60ms; }
-.stagger-children > *:nth-child(3) { animation-delay: 120ms; }
-.stagger-children > *:nth-child(4) { animation-delay: 180ms; }
-.stagger-children > *:nth-child(5) { animation-delay: 240ms; }
-.stagger-children > *:nth-child(6) { animation-delay: 300ms; }
+.stagger-children > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+.stagger-children > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+.stagger-children > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+.stagger-children > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+.stagger-children > *:nth-child(5) {
+  animation-delay: 240ms;
+}
+.stagger-children > *:nth-child(6) {
+  animation-delay: 300ms;
+}
 
 /* ── Inputs ───────────────────────────────────────────────────────────────── */
-input, textarea, select, [role=combobox] {
+input,
+textarea,
+select,
+[role="combobox"] {
   border-color: var(--border) !important;
   background: var(--muted) !important;
   color: var(--foreground);
