@@ -5,7 +5,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, Bookmark, Check, Film, Play, Share2, ShieldAlert, Star } from "lucide-react";
 import { tmdbFetch } from "../lib/tmdb-client";
 import {
@@ -31,29 +31,31 @@ export const Route = createFileRoute("/title/$id/$type")({
 });
 
 const PRIMARY_SERVER = "vidsrc";
+const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
 function TitleErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 text-center text-foreground">
-      <div className="size-16 rounded-full bg-red-500/20 flex items-center justify-center text-red-500 mb-4">
-        <Film className="size-8" />
+    <div className="app-canvas flex min-h-screen flex-col items-center justify-center px-6 text-center text-foreground">
+      <div className="mb-5 flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <Film className="size-10" strokeWidth={1.6} />
       </div>
-      <h1 className="font-display text-2xl font-bold">Unable to Load Title</h1>
-      <p className="mt-2 max-w-sm text-xs text-muted-foreground">
+      <h1 className="font-display text-2xl font-bold">Unable to load title</h1>
+      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
         {error instanceof Error ? error.message : "Something went wrong loading this title."}
       </p>
-      <div className="mt-6 flex gap-3">
+      <div className="mt-8 flex w-full max-w-xs flex-col gap-3">
         <button
+          type="button"
           onClick={() => reset()}
-          className="rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-primary/30"
+          className="flex h-14 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground transition active:scale-[0.98]"
         >
-          Try Again
+          Try again
         </button>
         <Link
           to="/"
-          className="rounded-xl bg-foreground/10 px-5 py-2.5 text-xs font-bold text-foreground hover:bg-foreground/20"
+          className="card-soft flex h-14 items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.98]"
         >
-          Go Home
+          Go home
         </Link>
       </div>
     </div>
@@ -103,6 +105,51 @@ async function fetchSeason(id: string, season: number): Promise<{ episodes: Epis
   return tmdbFetch<{ episodes: Episode[] }>(`tv/${encodeURIComponent(id)}/season/${season}`);
 }
 
+function formatRuntime(minutes: number) {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
+}
+
+function formatDate(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+}
+
+/** Round glass button that floats over the hero artwork. */
+function FloatingButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="pointer-events-auto flex size-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-xl transition hover:bg-black/60 active:scale-90"
+    >
+      {children}
+    </button>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="px-5 py-4">
+      <p className="eyebrow">{label}</p>
+      <p className="mt-1.5 text-[15px] font-medium leading-snug text-foreground">{value}</p>
+    </div>
+  );
+}
+
 function TitleDetailsPage() {
   const navigate = useNavigate();
   const { id, type } = Route.useParams();
@@ -119,6 +166,7 @@ function TitleDetailsPage() {
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
   const [saved, setSaved] = useState(false);
+  const [overviewOpen, setOverviewOpen] = useState(false);
   const [activePlayer, setActivePlayer] = useState<{
     key: string;
     episode?: number | undefined;
@@ -238,64 +286,41 @@ function TitleDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background pb-24 text-foreground">
-        {/* Floating top bar skeleton */}
-        <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between p-4 pointer-events-none">
-          <div className="size-10 rounded-full skeleton" />
-          <div className="flex items-center gap-2">
-            <div className="size-10 rounded-full skeleton" />
-            <div className="size-10 rounded-full skeleton" />
-          </div>
+      <div className="app-canvas min-h-screen pb-28 text-foreground">
+        {/* Floating buttons skeleton */}
+        <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <div className="skeleton size-11 rounded-full" />
+          <div className="skeleton size-11 rounded-full" />
         </div>
 
-        {/* Backdrop hero skeleton */}
-        <div className="relative aspect-[16/10] w-full skeleton sm:aspect-[21/9]">
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="size-16 rounded-full bg-foreground/10" />
-          </div>
-        </div>
+        {/* Hero skeleton */}
+        <div className="skeleton aspect-[16/11] max-h-[460px] w-full sm:aspect-[21/9]" />
 
-        {/* Metadata section skeleton */}
-        <div className="relative z-10 -mt-6 px-4 space-y-4 sm:px-6">
-          <div className="h-8 w-3/4 rounded-xl skeleton" />
-          <div className="flex items-center gap-2">
-            <div className="h-4 w-12 rounded skeleton" />
-            <div className="h-4 w-16 rounded skeleton" />
-            <div className="h-4 w-10 rounded skeleton" />
-            <div className="h-4 w-14 rounded skeleton" />
+        <div className="relative z-10 mx-auto -mt-10 max-w-3xl space-y-5 px-4">
+          <div className="card-soft space-y-4 rounded-3xl p-5">
+            <div className="skeleton h-8 w-3/4 rounded-xl" />
+            <div className="flex gap-2">
+              <div className="skeleton h-6 w-14 rounded-full" />
+              <div className="skeleton h-6 w-12 rounded-full" />
+              <div className="skeleton h-6 w-16 rounded-full" />
+            </div>
+            <div className="skeleton h-14 w-full rounded-full" />
+            <div className="space-y-2">
+              <div className="skeleton h-3 w-full rounded" />
+              <div className="skeleton h-3 w-11/12 rounded" />
+              <div className="skeleton h-3 w-4/5 rounded" />
+            </div>
           </div>
-          <div className="flex gap-2">
-            <div className="h-7 w-20 rounded-full skeleton" />
-            <div className="h-7 w-24 rounded-full skeleton" />
-            <div className="h-7 w-20 rounded-full skeleton" />
-          </div>
-          <div className="h-12 w-full rounded-2xl skeleton" />
-          <div className="space-y-2 pt-2">
-            <div className="h-3 w-full rounded skeleton" />
-            <div className="h-3 w-11/12 rounded skeleton" />
-            <div className="h-3 w-4/5 rounded skeleton" />
-          </div>
-          {/* Tabs skeleton */}
-          <div className="pt-4 flex gap-4 border-b border-foreground/10 pb-3">
-            <div className="h-5 w-24 rounded skeleton" />
-            <div className="h-5 w-16 rounded skeleton" />
-            <div className="h-5 w-20 rounded skeleton" />
-          </div>
-          {/* Episode cards skeleton */}
-          <div className="space-y-3 pt-2">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div
-                key={i}
-                className="flex gap-3 rounded-xl border border-foreground/5 bg-foreground/[0.03] p-2.5"
-              >
-                <div className="aspect-video w-28 shrink-0 rounded-lg skeleton" />
-                <div className="flex-1 space-y-2 py-1">
-                  <div className="h-3 w-3/4 rounded skeleton" />
-                  <div className="h-2 w-1/2 rounded skeleton" />
-                </div>
+          <div className="skeleton h-12 w-full rounded-full" />
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="card-soft flex gap-3 rounded-2xl p-3">
+              <div className="skeleton aspect-video w-32 shrink-0 rounded-xl" />
+              <div className="flex-1 space-y-2 py-1">
+                <div className="skeleton h-3 w-3/4 rounded" />
+                <div className="skeleton h-2 w-1/2 rounded" />
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -305,12 +330,15 @@ function TitleDetailsPage() {
 
   if (isError || !data) {
     return (
-      <div className="grid min-h-screen place-items-center bg-background px-6 text-center">
+      <div className="app-canvas grid min-h-screen place-items-center px-6 text-center text-foreground">
         <div>
-          <p className="font-display text-2xl font-bold text-foreground">Title unavailable</p>
+          <div className="mx-auto mb-5 flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Film className="size-10" strokeWidth={1.6} />
+          </div>
+          <p className="font-display text-2xl font-bold">Title unavailable</p>
           <Link
             to="/"
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-foreground/10 px-4 py-2 text-xs font-bold text-foreground hover:bg-foreground/20"
+            className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition active:scale-95"
           >
             <ArrowLeft className="size-4" /> Return to Home
           </Link>
@@ -327,55 +355,66 @@ function TitleDetailsPage() {
     posterPath: data.poster_path,
   };
 
+  const goBack = () => {
+    triggerHaptic("light");
+    window.history.back();
+  };
+
+  const toggleSaved = async () => {
+    triggerHaptic("light");
+    const next = !saved;
+    setSaved(next);
+    const ok = next ? await addToWatchlist(libraryEntry) : await removeFromWatchlist(libraryEntry);
+    if (!ok) setSaved(!next);
+  };
+
+  const play = (episode?: number) => {
+    triggerHaptic("medium");
+    void recordWatch(libraryEntry);
+    setActivePlayer({ key: PRIMARY_SERVER, episode });
+  };
+
   if (isMature && !allowed) {
     return (
-      <div className="relative min-h-screen bg-background pb-24 text-foreground">
+      <div className="app-canvas relative min-h-screen pb-24 text-foreground">
         {/* Hinted blurred backdrop so user glimpses the content (but can't read) */}
         {data.backdrop_path ? (
           <div
             aria-hidden
-            className="absolute inset-0 h-[55vh] w-full bg-cover bg-top blur-2xl brightness-50 opacity-70"
+            className="absolute inset-0 h-[55vh] w-full bg-cover bg-top opacity-70 blur-2xl brightness-50"
             style={{
-              backgroundImage: `url(https://image.tmdb.org/t/p/original${data.backdrop_path})`,
+              backgroundImage: `url(${IMAGE_BASE}/w780${data.backdrop_path})`,
             }}
           />
         ) : null}
 
-        <div className="fixed top-0 z-20 flex w-full items-center justify-between px-4 pt-[max(0.8rem,env(safe-area-inset-top))]">
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic("light");
-              window.history.back();
-            }}
-            className="flex size-10 items-center justify-center rounded-full bg-black/50 backdrop-blur text-white hover:bg-black/70 active:scale-95 transition"
-            aria-label="Back"
-          >
-            <ArrowLeft className="size-4" />
-          </button>
+        <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <FloatingButton label="Back" onClick={goBack}>
+            <ArrowLeft className="size-5" strokeWidth={1.8} />
+          </FloatingButton>
         </div>
 
-        <main className="relative z-10 flex min-h-[calc(100vh-5rem)] flex-col items-center justify-center px-6 pt-24 pb-12 text-center">
-          <div className="mx-auto w-full max-w-md rounded-3xl border border-foreground/10 bg-surface/90 backdrop-blur-xl p-6 shadow-2xl">
-            <div className="mx-auto flex size-16 items-center justify-center rounded-3xl bg-primary/15 ring-1 ring-primary/30">
-              <ShieldAlert className="size-7 text-primary" />
+        <main className="relative z-10 flex min-h-[calc(100vh-5rem)] flex-col items-center justify-center px-5 pb-12 pt-24 text-center">
+          <div className="card-soft w-full max-w-md rounded-3xl p-7">
+            <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <ShieldAlert className="size-10" strokeWidth={1.6} />
             </div>
-            <h1 className="mt-4 font-display text-xl font-extrabold tracking-tight text-foreground">
+            <h1 className="mt-5 font-display text-2xl font-extrabold tracking-tight">
               18+ PIN required
             </h1>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground px-3">
-              "{name}" has been flagged as mature (18+) content. To continue you need to enter the
-              access PIN.
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              &ldquo;{name}&rdquo; has been flagged as mature (18+) content. To continue you need to
+              enter the access PIN.
             </p>
 
-            <div className="mt-6 flex flex-col items-stretch gap-2.5">
+            <div className="mt-7 flex flex-col gap-3">
               <button
                 type="button"
                 onClick={() => {
                   triggerHaptic("light");
                   setPinGateOpen(true);
                 }}
-                className="rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-primary/30 hover:bg-primary/90 active:scale-[0.98] transition"
+                className="flex h-14 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground transition active:scale-[0.98]"
               >
                 Enter 18+ PIN
               </button>
@@ -385,7 +424,7 @@ function TitleDetailsPage() {
                   triggerHaptic("light");
                   void navigate({ to: "/" });
                 }}
-                className="rounded-xl border border-foreground/10 bg-foreground/[0.04] px-5 py-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-foreground/[0.08] active:scale-[0.98] transition"
+                className="flex h-14 items-center justify-center rounded-full bg-foreground/[0.07] text-base font-semibold transition active:scale-[0.98]"
               >
                 Return to Home
               </button>
@@ -394,10 +433,9 @@ function TitleDetailsPage() {
             <Link
               to="/profile"
               onClick={() => triggerHaptic("light")}
-              className="mt-5 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
+              className="mt-5 inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground hover:text-foreground"
             >
               Manage PIN settings
-              <ArrowLeft className="size-3" style={{ transform: "scaleX(-1)" }} />
             </Link>
           </div>
         </main>
@@ -421,330 +459,283 @@ function TitleDetailsPage() {
 
   const year = (data.release_date ?? data.first_air_date ?? "").slice(0, 4);
   const runtime = data.runtime ?? data.episode_run_time?.[0];
-  const rating = data.vote_average && data.vote_average > 0 ? data.vote_average.toFixed(1) : "8.2";
+  const hasRating = typeof data.vote_average === "number" && data.vote_average > 0;
+  const rating = hasRating ? data.vote_average!.toFixed(1) : "";
   const directors =
     data.credits?.crew
       ?.filter((person) => person.job === "Director" || person.job === "Executive Producer")
       .slice(0, 3) ?? [];
   const cast = data.credits?.cast?.slice(0, 10) ?? [];
+  const heroPath = data.backdrop_path ?? data.poster_path;
+  const overview = data.overview || "No overview available for this title.";
+  const longOverview = overview.length > 180;
+  const lengthLabel = runtime
+    ? formatRuntime(runtime)
+    : type === "tv" && data.number_of_seasons
+      ? `${data.number_of_seasons} ${data.number_of_seasons === 1 ? "Season" : "Seasons"}`
+      : "";
+
+  const tabs: { id: "episodes" | "cast" | "details"; label: string }[] = [
+    ...(mediaType === "tv" ? [{ id: "episodes" as const, label: "Episodes" }] : []),
+    { id: "cast", label: "Cast" },
+    { id: "details", label: "Details" },
+  ];
 
   return (
-    <main className="min-h-screen bg-background pb-24 text-foreground">
-      {/* Top Floating Nav Bar */}
-      <div className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md bg-gradient-to-b from-background/90 via-background/40 to-transparent">
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic("light");
-            window.history.back();
-          }}
-          aria-label="Back"
-          className="flex size-10 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white backdrop-blur-xl transition active:scale-90 hover:bg-black/70"
-        >
-          <ArrowLeft className="size-4" />
-        </button>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleShare}
-            aria-label="Share"
-            className="flex size-10 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white backdrop-blur-xl transition active:scale-90 hover:bg-black/70"
-          >
-            <Share2 className="size-4" />
-          </button>
-          <button
-            type="button"
-            onClick={async () => {
-              triggerHaptic("light");
-              const next = !saved;
-              setSaved(next);
-              const ok = next
-                ? await addToWatchlist(libraryEntry)
-                : await removeFromWatchlist(libraryEntry);
-              if (!ok) setSaved(!next);
-            }}
-            aria-label={saved ? "Remove from watchlist" : "Add to watchlist"}
-            className={`flex size-10 items-center justify-center rounded-full border backdrop-blur-xl transition active:scale-90 ${
-              saved
-                ? "border-primary bg-primary text-white"
-                : "border-white/15 bg-black/50 text-white hover:bg-black/70"
-            }`}
-          >
-            {saved ? <Check className="size-4" /> : <Bookmark className="size-4" />}
-          </button>
-        </div>
+    <main className="app-canvas min-h-screen pb-28 text-foreground md:pb-12">
+      {/* Floating controls over the artwork */}
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <FloatingButton label="Back" onClick={goBack}>
+          <ArrowLeft className="size-5" strokeWidth={1.8} />
+        </FloatingButton>
+        <FloatingButton label="Share" onClick={() => void handleShare()}>
+          <Share2 className="size-5" strokeWidth={1.8} />
+        </FloatingButton>
       </div>
 
-      {/* Cinematic Backdrop Header */}
-      <section className="relative aspect-[16/10] w-full max-h-[460px] overflow-hidden sm:aspect-[21/9]">
-        <img
-          src={`https://image.tmdb.org/t/p/original${data.backdrop_path ?? data.poster_path}`}
-          alt={name}
-          className="size-full object-cover object-center brightness-90"
-        />
-        {/* Gradients */}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
-
-        {/* Center play icon overlay */}
-        <div className="absolute inset-0 flex items-center justify-center">
+      {/* Hero artwork */}
+      <section className="relative aspect-[16/11] max-h-[460px] w-full overflow-hidden bg-surface sm:aspect-[21/9]">
+        {heroPath && (
+          <img
+            src={`${IMAGE_BASE}/w1280${heroPath}`}
+            alt={name}
+            className="size-full object-cover object-center"
+          />
+        )}
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/50 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
+        <div className="absolute inset-0 flex items-center justify-center pb-8">
           <button
             type="button"
-            onClick={() => {
-              triggerHaptic("medium");
-              void recordWatch(libraryEntry);
-              setActivePlayer({
-                key: PRIMARY_SERVER,
-                episode: type === "tv" ? selectedEpisode : undefined,
-              });
-            }}
+            onClick={() => play(type === "tv" ? selectedEpisode : undefined)}
             aria-label="Play title"
-            className="flex size-16 items-center justify-center rounded-full bg-primary text-white shadow-2xl shadow-primary/60 transition-transform active:scale-90 hover:scale-105"
+            className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-2xl shadow-primary/50 transition-transform hover:scale-105 active:scale-90"
           >
-            <Play className="size-7 fill-current translate-x-0.5" />
+            <Play className="size-7 translate-x-0.5 fill-current" />
           </button>
         </div>
       </section>
 
-      {/* Title Details & Action Bar */}
-      <section className="relative z-10 -mt-6 px-4 sm:px-8">
-        <div className="mx-auto max-w-4xl">
-          {/* Metadata badges row */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 text-xs font-bold text-emerald-400 border border-emerald-500/30">
-              <Star className="size-3 fill-current" /> {rating}
-            </span>
-            <span className="rounded bg-foreground/10 px-2 py-0.5 text-xs font-semibold text-foreground/90">
-              {year || "2026"}
-            </span>
-            <span className="rounded border border-foreground/20 px-1.5 py-0.5 text-[10px] font-bold text-foreground/80">
-              {type === "tv" ? "TV-MA" : "PG-13"}
-            </span>
-            <span className="rounded bg-foreground/10 px-2 py-0.5 text-xs text-foreground/80">
-              {runtime
-                ? `${runtime} min`
-                : type === "tv"
-                  ? `${data.number_of_seasons ?? "—"} Seasons`
-                  : "Feature"}
-            </span>
-            <span className="rounded border border-foreground/20 px-1.5 py-0.5 text-[9px] font-bold text-foreground/70">
-              4K ULTRA HD
-            </span>
-          </div>
-
-          {/* Title Heading */}
-          <h1 className="font-display mt-3 text-2xl font-black tracking-tight text-foreground sm:text-4xl md:text-5xl">
+      <div className="relative z-10 mx-auto -mt-10 max-w-3xl space-y-5 px-4">
+        {/* Title card */}
+        <section className="card-soft rounded-3xl p-5">
+          <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
             {name}
           </h1>
 
-          {/* Genre tags */}
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {data.genres?.map((genre) => (
-              <span
-                key={genre.id}
-                className="rounded-full bg-foreground/[0.08] px-3 py-0.5 text-[11px] font-medium text-foreground/80"
-              >
-                {genre.name}
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+            {hasRating && (
+              <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-sm font-bold text-primary">
+                <Star className="size-3.5 fill-current" />
+                {rating}
               </span>
-            ))}
-          </div>
-
-          {/* Primary Action Buttons */}
-          <div className="mt-4 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("medium");
-                void recordWatch(libraryEntry);
-                setActivePlayer({
-                  key: PRIMARY_SERVER,
-                  episode: type === "tv" ? selectedEpisode : undefined,
-                });
-              }}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-3.5 px-6 text-sm font-black text-white shadow-lg shadow-primary/30 transition-all active:scale-95"
-            >
-              <Play className="size-4 fill-current" />
-              {type === "tv" ? `Play S${selectedSeason} E${selectedEpisode}` : "Play Now"}
-            </button>
-
-            <button
-              type="button"
-              onClick={async () => {
-                triggerHaptic("light");
-                const next = !saved;
-                setSaved(next);
-                const ok = next
-                  ? await addToWatchlist(libraryEntry)
-                  : await removeFromWatchlist(libraryEntry);
-                if (!ok) setSaved(!next);
-              }}
-              className={`flex items-center gap-2 rounded-xl border py-3.5 px-4 text-xs font-bold transition-all active:scale-95 ${
-                saved
-                  ? "border-primary bg-primary/20 text-foreground"
-                  : "border-foreground/20 bg-foreground/10 text-foreground hover:bg-foreground/20"
-              }`}
-            >
-              {saved ? <Check className="size-4 text-primary" /> : <Bookmark className="size-4" />}
-              <span>{saved ? "Saved" : "Watchlist"}</span>
-            </button>
-          </div>
-
-          {/* Synopsis */}
-          <p className="mt-4 text-xs leading-relaxed text-foreground/80 sm:text-sm">
-            {data.overview || "No overview available for this title."}
-          </p>
-
-          {/* Navigation Tabs for Series vs Movies */}
-          <div className="mt-8 flex border-b border-foreground/10">
-            {mediaType === "tv" && (
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic("selection");
-                  setActiveTab("episodes");
-                }}
-                className={`pb-3 text-xs font-bold tracking-wider uppercase transition-all ${
-                  activeTab === "episodes"
-                    ? "border-b-2 border-primary text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Episodes
-              </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("selection");
-                setActiveTab("cast");
-              }}
-              className={`${mediaType === "tv" ? "ml-6" : ""} pb-3 text-xs font-bold tracking-wider uppercase transition-all ${
-                activeTab === "cast"
-                  ? "border-b-2 border-primary text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Cast & Crew
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("selection");
-                setActiveTab("details");
-              }}
-              className={`ml-6 pb-3 text-xs font-bold tracking-wider uppercase transition-all ${
-                activeTab === "details"
-                  ? "border-b-2 border-primary text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Details
-            </button>
+            {year && <span className="font-medium">{year}</span>}
+            {data.maturity_rating && (
+              <span className="rounded-md border border-foreground/25 px-1.5 py-0.5 text-xs font-bold text-foreground/80">
+                {data.maturity_rating}
+              </span>
+            )}
+            {lengthLabel && <span className="font-medium">{lengthLabel}</span>}
           </div>
 
-          {/* Tab Content: Episodes */}
-          {mediaType === "tv" && activeTab === "episodes" && (
-            <div className="mt-4">
-              {/* Seasons scrollable pill bar */}
-              <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-3 [scrollbar-width:none]">
-                {seasons.map((season) => (
-                  <button
-                    key={season.season_number}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic("selection");
-                      setSelectedSeason(season.season_number);
-                      setSelectedEpisode(1);
-                    }}
-                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-all active:scale-95 ${
-                      selectedSeason === season.season_number
-                        ? "bg-primary text-white shadow-md shadow-primary/20"
-                        : "bg-foreground/10 text-foreground/70 hover:bg-foreground/20"
-                    }`}
-                  >
-                    Season {season.season_number}
-                  </button>
-                ))}
-              </div>
-
-              {/* Episode list */}
-              <div className="mt-2 space-y-3">
-                {episodesLoading ? (
-                  <div className="py-8 text-center text-xs text-muted-foreground">
-                    Loading season episodes…
-                  </div>
-                ) : (
-                  episodes.map((ep) => {
-                    const isSelected = selectedEpisode === ep.episode_number;
-                    return (
-                      <div
-                        key={ep.episode_number}
-                        onClick={() => {
-                          triggerHaptic("medium");
-                          setSelectedEpisode(ep.episode_number);
-                          void recordWatch(libraryEntry);
-                          setActivePlayer({ key: PRIMARY_SERVER, episode: ep.episode_number });
-                        }}
-                        className={`flex gap-3 rounded-xl border p-2.5 transition-all cursor-pointer active:scale-98 ${
-                          isSelected
-                            ? "border-primary/60 bg-primary/10"
-                            : "border-foreground/10 bg-foreground/[0.04] hover:bg-foreground/[0.08]"
-                        }`}
-                      >
-                        {/* Episode Still */}
-                        <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-surface">
-                          <img
-                            src={
-                              ep.still_path
-                                ? `https://image.tmdb.org/t/p/w300${ep.still_path}`
-                                : `https://image.tmdb.org/t/p/w300${data.backdrop_path ?? data.poster_path}`
-                            }
-                            alt={ep.name}
-                            loading="lazy"
-                            className="size-full object-cover"
-                          />
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                            <Play className="size-4 fill-white text-foreground drop-shadow" />
-                          </div>
-                        </div>
-
-                        {/* Episode Text Info */}
-                        <div className="flex flex-1 flex-col justify-center min-w-0 pr-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-black uppercase text-primary">
-                              EP {ep.episode_number}
-                            </span>
-                            {ep.air_date && (
-                              <span className="text-[9px] text-muted-foreground">
-                                {ep.air_date}
-                              </span>
-                            )}
-                          </div>
-                          <h4 className="truncate text-xs font-bold text-foreground mt-0.5">
-                            {ep.name || `Episode ${ep.episode_number}`}
-                          </h4>
-                          <p className="mt-1 line-clamp-2 text-[10px] text-foreground/60">
-                            {ep.overview || "No overview available for this episode."}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
+          {data.genres && data.genres.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {data.genres.map((genre) => (
+                <span
+                  key={genre.id}
+                  className="rounded-full bg-foreground/[0.07] px-3 py-1 text-xs font-semibold text-foreground/80"
+                >
+                  {genre.name}
+                </span>
+              ))}
             </div>
           )}
 
-          {/* Tab Content: Cast */}
-          {activeTab === "cast" && (
-            <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+          <div className="mt-5 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => play(type === "tv" ? selectedEpisode : undefined)}
+              className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition active:scale-[0.98]"
+            >
+              <Play className="size-5 fill-current" />
+              {type === "tv" ? `Play S${selectedSeason} E${selectedEpisode}` : "Play now"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void toggleSaved()}
+              aria-pressed={saved}
+              aria-label={saved ? "Remove from my list" : "Add to my list"}
+              className={`flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold transition active:scale-95 ${
+                saved
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-foreground/15 bg-transparent text-foreground"
+              }`}
+            >
+              {saved ? (
+                <Check className="size-5" strokeWidth={2.2} />
+              ) : (
+                <Bookmark className="size-5" strokeWidth={1.8} />
+              )}
+              <span className="hidden min-[380px]:inline">{saved ? "Saved" : "My List"}</span>
+            </button>
+          </div>
+
+          <p
+            className={`mt-5 text-[15px] leading-relaxed text-foreground/80 ${
+              longOverview && !overviewOpen ? "line-clamp-3" : ""
+            }`}
+          >
+            {overview}
+          </p>
+          {longOverview && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("selection");
+                setOverviewOpen((open) => !open);
+              }}
+              aria-expanded={overviewOpen}
+              className="mt-1 flex min-h-11 items-center text-sm font-semibold text-primary"
+            >
+              {overviewOpen ? "Show less" : "Read more"}
+            </button>
+          )}
+        </section>
+
+        {/* Section tabs */}
+        <div
+          role="tablist"
+          aria-label="Title sections"
+          className="card-soft flex gap-1 rounded-full p-1"
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => {
+                triggerHaptic("selection");
+                setActiveTab(tab.id);
+              }}
+              className={`h-11 flex-1 rounded-full text-sm font-semibold transition active:scale-95 ${
+                activeTab === tab.id
+                  ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Episodes */}
+        {mediaType === "tv" && activeTab === "episodes" && (
+          <section className="space-y-4">
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+              {seasons.map((season) => (
+                <button
+                  key={season.season_number}
+                  type="button"
+                  aria-pressed={selectedSeason === season.season_number}
+                  onClick={() => {
+                    triggerHaptic("selection");
+                    setSelectedSeason(season.season_number);
+                    setSelectedEpisode(1);
+                  }}
+                  className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-95 ${
+                    selectedSeason === season.season_number
+                      ? "bg-foreground text-background"
+                      : "bg-foreground/[0.07] text-foreground/75"
+                  }`}
+                >
+                  Season {season.season_number}
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-3">
+              {episodesLoading ? (
+                <div className="space-y-3" aria-label="Loading episodes">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div key={i} className="card-soft flex gap-3 rounded-2xl p-3">
+                      <div className="skeleton aspect-video w-32 shrink-0 rounded-xl" />
+                      <div className="flex-1 space-y-2 py-1">
+                        <div className="skeleton h-3 w-3/4 rounded" />
+                        <div className="skeleton h-2 w-1/2 rounded" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                episodes.map((ep) => {
+                  const isSelected = selectedEpisode === ep.episode_number;
+                  const still = ep.still_path ?? heroPath;
+                  return (
+                    <button
+                      key={ep.episode_number}
+                      type="button"
+                      onClick={() => {
+                        setSelectedEpisode(ep.episode_number);
+                        play(ep.episode_number);
+                      }}
+                      className={`card-soft flex w-full gap-3 rounded-2xl p-3 text-left transition active:scale-[0.99] ${
+                        isSelected ? "ring-2 ring-primary" : ""
+                      }`}
+                    >
+                      <span className="relative block aspect-video w-32 shrink-0 overflow-hidden rounded-xl bg-foreground/10">
+                        {still && (
+                          <img
+                            src={`${IMAGE_BASE}/w300${still}`}
+                            alt=""
+                            loading="lazy"
+                            className="size-full object-cover"
+                          />
+                        )}
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                          <span className="flex size-8 items-center justify-center rounded-full bg-white/90 text-black">
+                            <Play className="size-4 translate-x-px fill-current" />
+                          </span>
+                        </span>
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col justify-center">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold uppercase tracking-wide text-primary">
+                            Episode {ep.episode_number}
+                          </span>
+                          {ep.air_date && (
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                              {ep.air_date}
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-1 block truncate text-[15px] font-semibold">
+                          {ep.name || `Episode ${ep.episode_number}`}
+                        </span>
+                        <span className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                          {ep.overview || "No overview available for this episode."}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Cast */}
+        {activeTab === "cast" &&
+          (cast.length > 0 ? (
+            <section className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
               {cast.map((person) => (
-                <div key={person.id} className="text-center">
-                  <div className="aspect-square overflow-hidden rounded-full border border-foreground/10 bg-surface">
+                <div key={person.id} className="w-24 shrink-0 text-center">
+                  <div className="mx-auto size-20 overflow-hidden rounded-full bg-surface shadow-[var(--shadow-card)]">
                     <img
                       src={
                         person.profile_path
-                          ? `https://image.tmdb.org/t/p/w185${person.profile_path}`
+                          ? `${IMAGE_BASE}/w185${person.profile_path}`
                           : "/placeholder.svg"
                       }
                       alt={person.name}
@@ -752,42 +743,48 @@ function TitleDetailsPage() {
                       className="size-full object-cover"
                     />
                   </div>
-                  <p className="mt-1.5 truncate text-xs font-bold text-foreground">{person.name}</p>
-                  <p className="truncate text-[10px] text-muted-foreground">{person.character}</p>
+                  <p className="mt-2 truncate text-sm font-semibold">{person.name}</p>
+                  {person.character && (
+                    <p className="truncate text-xs text-muted-foreground">{person.character}</p>
+                  )}
                 </div>
               ))}
-            </div>
-          )}
+            </section>
+          ) : (
+            <p className="card-soft rounded-3xl p-6 text-center text-sm text-muted-foreground">
+              Cast information isn&apos;t available for this title.
+            </p>
+          ))}
 
-          {/* Tab Content: Details */}
-          {activeTab === "details" && (
-            <div className="mt-5 rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 text-xs space-y-3">
-              <div>
-                <span className="text-muted-foreground block text-[10px] uppercase font-bold">
-                  Directors / Creators
-                </span>
-                <span className="text-foreground font-medium">
-                  {directors.map((d) => d.name).join(", ") || "Information not available"}
-                </span>
-              </div>
-              <div>
-                <span className="text-muted-foreground block text-[10px] uppercase font-bold">
-                  Audio & Subtitles
-                </span>
-                <span className="text-foreground font-medium">
-                  English [Original], Spanish, Multi-Language Subtitles
-                </span>
-              </div>
-              <div>
-                <span className="text-muted-foreground block text-[10px] uppercase font-bold">
-                  Production Studio
-                </span>
-                <span className="text-foreground font-medium">TMDB Verified Content</span>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
+        {/* Details */}
+        {activeTab === "details" && (
+          <section className="card-soft divide-y divide-border overflow-hidden rounded-3xl">
+            {formatDate(data.release_date ?? data.first_air_date) && (
+              <DetailRow
+                label="Release date"
+                value={formatDate(data.release_date ?? data.first_air_date)}
+              />
+            )}
+            {mediaType === "tv" && data.number_of_seasons ? (
+              <DetailRow
+                label="Seasons"
+                value={`${data.number_of_seasons} ${data.number_of_seasons === 1 ? "season" : "seasons"}${
+                  data.number_of_episodes ? ` · ${data.number_of_episodes} episodes` : ""
+                }`}
+              />
+            ) : null}
+            {runtime ? <DetailRow label="Runtime" value={formatRuntime(runtime)} /> : null}
+            {data.genres && data.genres.length > 0 && (
+              <DetailRow label="Genres" value={data.genres.map((genre) => genre.name).join(", ")} />
+            )}
+            <DetailRow
+              label="Directors / Creators"
+              value={directors.map((d) => d.name).join(", ") || "Information not available"}
+            />
+            {hasRating && <DetailRow label="Rating" value={`${rating} / 10 on TMDB`} />}
+          </section>
+        )}
+      </div>
 
       {/* Redesigned Stream Player Modal */}
       {activePlayer && (
@@ -806,15 +803,7 @@ function TitleDetailsPage() {
           }}
           close={() => setActivePlayer(null)}
           isSaved={saved}
-          onToggleWatchlist={async () => {
-            triggerHaptic("light");
-            const next = !saved;
-            setSaved(next);
-            const ok = next
-              ? await addToWatchlist(libraryEntry)
-              : await removeFromWatchlist(libraryEntry);
-            if (!ok) setSaved(!next);
-          }}
+          onToggleWatchlist={toggleSaved}
         />
       )}
 
