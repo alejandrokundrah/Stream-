@@ -15,12 +15,9 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "../components/ui/dialog";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
 import { triggerHaptic } from "../lib/haptics";
 import { useAdultPinGate } from "../lib/library";
 
@@ -260,12 +257,13 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
 
   const headerIcon =
     mode === "verify" ? (
-      <ShieldAlert className="size-6 text-primary" />
+      <ShieldAlert className="size-8" strokeWidth={1.6} />
     ) : mode === "remove" ? (
-      <AlertCircle className="size-6 text-destructive" />
+      <AlertCircle className="size-8" strokeWidth={1.6} />
     ) : (
-      <ShieldCheck className="size-6 text-primary" />
+      <ShieldCheck className="size-8" strokeWidth={1.6} />
     );
+  const twoStep = mode === "create" || mode === "change";
 
   function onBack() {
     triggerHaptic("selection");
@@ -288,7 +286,8 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="w-[92%] max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain rounded-2xl border-foreground/10 bg-surface text-foreground p-0 shadow-2xl data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+        overlayClassName="bg-black/60 backdrop-blur-sm"
+        className="w-[92%] max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain rounded-3xl border-0 bg-surface p-0 text-foreground shadow-2xl data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
         style={
           // Keep Radix's translate-x/translate-y centering untouched. Changing
           // transform here overrides those utilities and can send the panel
@@ -302,35 +301,43 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
             : undefined
         }
       >
-        <div className="flex items-start justify-between gap-3 px-5 pt-5">
-          <div className="flex items-start gap-3">
-            <div className="flex size-11 items-center justify-center rounded-2xl border border-foreground/10 bg-foreground/[0.04]">
-              {headerIcon}
-            </div>
-            <DialogHeader className="text-left space-y-1.5">
-              <DialogTitle className="text-base font-bold tracking-tight text-foreground">
-                {title}
-              </DialogTitle>
-              <DialogDescription className="text-xs leading-relaxed text-muted-foreground pr-4">
-                {description}
-              </DialogDescription>
-            </DialogHeader>
-          </div>
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={close}
-            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] active:scale-95 transition"
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={close}
+          className="absolute right-3 top-3 flex size-10 items-center justify-center rounded-full text-foreground/60 transition hover:bg-foreground/[0.06] hover:text-foreground active:scale-90"
+        >
+          <X className="size-5" strokeWidth={1.8} />
+        </button>
+
+        <div className="flex flex-col items-center px-6 pb-2 pt-8 text-center">
+          <div
+            className={`flex size-16 items-center justify-center rounded-full ${
+              mode === "remove"
+                ? "bg-destructive/10 text-destructive"
+                : "bg-primary/10 text-primary"
+            }`}
           >
-            <X className="size-4" />
-          </button>
+            {headerIcon}
+          </div>
+          {twoStep && !successMsg && <p className="eyebrow mt-4">Step {step} of 2</p>}
+          <DialogHeader
+            className={`space-y-2 text-center sm:text-center ${twoStep ? "mt-1.5" : "mt-4"}`}
+          >
+            <DialogTitle className="font-display text-xl font-bold leading-snug tracking-tight text-foreground">
+              {title}
+            </DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
+              {description}
+            </DialogDescription>
+          </DialogHeader>
         </div>
 
-        <div className="space-y-3 px-5 pt-4">
+        <div className="space-y-4 px-6 pt-4">
           {successMsg ? (
-            <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.07] px-3.5 py-3">
-              <CheckCircle2 className="mt-0.5 size-4 text-emerald-400 shrink-0" />
-              <p className="text-xs text-emerald-200/90">{successMsg}</p>
+            <div className="flex items-center gap-3 rounded-2xl bg-emerald-500/10 px-4 py-3.5">
+              <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
+              <p className="text-sm font-medium text-foreground">{successMsg}</p>
             </div>
           ) : (
             <>
@@ -364,37 +371,43 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
                 />
               ) : null}
               {error && (
-                <div className="flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/[0.08] px-3 py-2">
-                  <AlertCircle className="mt-0.5 size-3.5 text-destructive shrink-0" />
-                  <p className="text-[11px] leading-snug text-destructive-foreground/90">{error}</p>
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl bg-destructive/10 px-4 py-3"
+                >
+                  <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+                  <p className="text-sm leading-snug text-destructive">{error}</p>
                 </div>
               )}
             </>
           )}
         </div>
 
-        <DialogFooter className="sm:justify-between px-5 py-4 gap-2">
-          {secondaryLabel ? (
-            <Button variant="ghost" className="text-xs" onClick={onBack}>
-              <ArrowLeft className="size-3.5 mr-1" />
-              {secondaryLabel}
-            </Button>
-          ) : (
-            <span />
-          )}
-          <Button
-            variant={successMsg ? "secondary" : "default"}
-            size="sm"
+        <div className="flex flex-col gap-3 px-6 pb-6 pt-5">
+          <button
+            type="button"
             disabled={submitting || !!successMsg}
             aria-busy={submitting}
             onClick={handleSubmit}
-            // size="sm" is h-8, well under the 44px minimum comfortable touch
-            // target, which made the save button easy to miss on a phone.
-            className="text-xs rounded-xl px-4 min-h-11 min-w-[7.5rem]"
+            className={`flex h-14 w-full items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.98] disabled:opacity-60 ${
+              mode === "remove" && !successMsg
+                ? "bg-destructive text-white"
+                : "bg-primary text-primary-foreground"
+            }`}
           >
             {primaryLabel}
-          </Button>
-        </DialogFooter>
+          </button>
+          {secondaryLabel && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground/[0.07] text-sm font-semibold transition active:scale-[0.98]"
+            >
+              <ArrowLeft className="size-4" />
+              {secondaryLabel}
+            </button>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -414,20 +427,18 @@ const PinField = forwardRef<HTMLInputElement, PinFieldProps>(function PinField(
   ref,
 ) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between px-0.5">
-        <label className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          {label}
-        </label>
+    <div className="space-y-2">
+      <div className="flex items-center justify-between px-1">
+        <label className="eyebrow">{label}</label>
         {/* This used to be a <button onClick={onSubmit}> rendering static hint
             copy. On the confirm field it silently saved the PIN when tapped; on
             the first field it was a dead control that looked clickable. */}
-        <span className="text-[10px] font-semibold text-muted-foreground">
+        <span className="text-xs font-medium text-muted-foreground">
           {MIN_PIN_LEN}–{MAX_PIN_LEN} digits
         </span>
       </div>
       <div className="relative">
-        <Input
+        <input
           ref={ref}
           type={show ? "tel" : "password"}
           inputMode="numeric"
@@ -450,15 +461,19 @@ const PinField = forwardRef<HTMLInputElement, PinFieldProps>(function PinField(
             }
           }}
           placeholder="••••"
-          className="h-12 rounded-2xl border-foreground/10 bg-foreground/[0.03] pl-4 pr-11 font-mono tracking-[0.5em] text-lg text-foreground placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:ring-primary focus-visible:border-primary/40"
+          className="h-14 w-full rounded-2xl border border-foreground/15 bg-background px-14 text-center font-mono text-xl tracking-[0.5em] text-foreground outline-none transition placeholder:tracking-normal placeholder:text-muted-foreground focus:border-primary"
         />
         <button
           type="button"
           onClick={onToggleShow}
           aria-label={show ? "Hide PIN" : "Show PIN"}
-          className="absolute inset-y-0 right-1 my-1 flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] active:scale-95 transition"
+          className="absolute inset-y-0 right-2 my-auto flex size-10 items-center justify-center rounded-full text-foreground/60 transition hover:text-foreground active:scale-90"
         >
-          {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          {show ? (
+            <EyeOff className="size-5" strokeWidth={1.7} />
+          ) : (
+            <Eye className="size-5" strokeWidth={1.7} />
+          )}
         </button>
       </div>
       <PinDots length={value.length} max={MAX_PIN_LEN} min={MIN_PIN_LEN} />
@@ -468,16 +483,22 @@ const PinField = forwardRef<HTMLInputElement, PinFieldProps>(function PinField(
 
 function PinDots({ length, max, min }: { length: number; max: number; min: number }) {
   return (
-    <div className="flex items-center gap-1.5 px-1 pt-0.5">
+    <div className="flex items-center justify-center gap-2 pt-1" aria-hidden="true">
       {Array.from({ length: max }).map((_, i) => {
         const filled = i < length;
         const reached = length >= min;
         return (
           <span
             key={i}
-            className={`block h-1.5 flex-1 rounded-full transition-all ${
-              filled ? (reached ? "bg-primary" : "bg-white/40") : "bg-foreground/[0.08]"
-            } ${i < min ? "opacity-100" : "opacity-40"}`}
+            className={`block size-2.5 rounded-full transition-all ${
+              filled
+                ? reached
+                  ? "scale-110 bg-primary"
+                  : "bg-foreground/40"
+                : i < min
+                  ? "bg-foreground/15"
+                  : "bg-foreground/[0.07]"
+            }`}
           />
         );
       })}
