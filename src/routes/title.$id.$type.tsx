@@ -21,8 +21,11 @@ import { registerOverlayClose } from "../lib/overlay";
 import { triggerHaptic } from "../lib/haptics";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { PinGateSheet } from "../components/PinGateSheet";
+import { PosterRail, SectionBar } from "../components/browse";
+import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles";
 import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings";
+import { applyBrowseFilters, titlesFromRows, type TmdbRow } from "../lib/tmdb-browse";
 
 export const Route = createFileRoute("/title/$id/$type")({
   ssr: false,
@@ -84,11 +87,13 @@ type Detail = {
     cast?: { id: number; name: string; character?: string; profile_path?: string | null }[];
     crew?: { id: number; name: string; job: string }[];
   };
+  recommendations?: { results?: TmdbRow[] };
+  similar?: { results?: TmdbRow[] };
 };
 
 async function fetchDetails(id: string, type: string): Promise<Detail> {
   return tmdbFetch<Detail>(`${type === "tv" ? "tv" : "movie"}/${encodeURIComponent(id)}`, {
-    append_to_response: "credits",
+    append_to_response: "credits,recommendations,similar",
   });
 }
 
@@ -228,6 +233,40 @@ function TitleDetailsPage() {
       setPinGateOpen(false);
     }
   }, [data, isMature, bypassTick]);
+
+  // "More like this" links back into this same route, which keeps the component
+  // mounted, so start each title from a clean slate and the top of the page.
+  useEffect(() => {
+    setSelectedSeason(1);
+    setSelectedEpisode(1);
+    setOverviewOpen(false);
+    setActivePlayer(null);
+    setActiveTab(mediaType === "tv" ? "episodes" : "details");
+    window.scrollTo(0, 0);
+  }, [id, mediaType]);
+
+  const allowMature = useAllowMature();
+  const moreLikeThis = useMemo(() => {
+    if (!data) return [];
+    const recommended = data.recommendations?.results ?? [];
+    const rows = recommended.length > 0 ? recommended : (data.similar?.results ?? []);
+    const titles = applyBrowseFilters(titlesFromRows(rows, mediaType), {
+      allowMature,
+      kidsOnly,
+    });
+    return titles
+      .filter(
+        (title) =>
+          String(title.id) !== id &&
+          (!activeProfileSettings ||
+            isTitleAllowedForProfile(activeProfileSettings, {
+              id: title.id,
+              mediaType: title.type,
+              ...(title.rating === undefined ? {} : { rating: title.rating }),
+            })),
+      )
+      .slice(0, 12);
+  }, [data, mediaType, allowMature, kidsOnly, id, activeProfileSettings]);
 
   useEffect(() => {
     if (!activePlayer) {
@@ -782,6 +821,14 @@ function TitleDetailsPage() {
               value={directors.map((d) => d.name).join(", ") || "Information not available"}
             />
             {hasRating && <DetailRow label="Rating" value={`${rating} / 10 on TMDB`} />}
+          </section>
+        )}
+
+        {/* More like this */}
+        {moreLikeThis.length > 0 && (
+          <section className="-mx-4 pt-3" aria-label="More like this">
+            <SectionBar title="More like this" />
+            <PosterRail titles={moreLikeThis} />
           </section>
         )}
       </div>

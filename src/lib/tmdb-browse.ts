@@ -1,7 +1,7 @@
 import { tmdbFetch } from "./tmdb-client";
 import { filterMatureContent } from "./library";
 
-type TmdbRow = {
+export type TmdbRow = {
   id: number;
   title?: string;
   name?: string;
@@ -85,6 +85,11 @@ function toTitle(row: TmdbRow, type: "movie" | "tv"): BrowseTitle {
     poster: row.poster_path ? `https://image.tmdb.org/t/p/w500${row.poster_path}` : null,
     backdrop: row.backdrop_path ? `https://image.tmdb.org/t/p/w780${row.backdrop_path}` : null,
   };
+}
+
+/** Rows from a single-media list (e.g. a title's recommendations) that have a poster. */
+export function titlesFromRows(rows: TmdbRow[], type: "movie" | "tv"): BrowseTitle[] {
+  return rows.filter((row) => row.poster_path).map((row) => toTitle(row, type));
 }
 
 function fromMixed(rows: TmdbRow[]): BrowseTitle[] {
