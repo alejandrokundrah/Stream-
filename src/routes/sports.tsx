@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { ArrowUpRight, CalendarDays, Play, Radio, Trophy, Tv } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
-import { MobileHeader } from "../components/MobileHeader";
+import { SectionBar } from "../components/browse";
+import { ChipRow, PageShell } from "../components/page";
 import { SportsPlayerModal, type SportsStream } from "../components/SportsPlayerModal";
 import { useProfiles } from "../lib/profiles";
 
@@ -182,6 +183,14 @@ async function resolveStreams(match: SportsMatch): Promise<SportsStream[]> {
   return results.flat();
 }
 
+const SPORT_FILTERS = [
+  { label: "Live now", value: "live" },
+  { label: "Football", value: "football" },
+  { label: "Basketball", value: "basketball" },
+  { label: "Tennis", value: "tennis" },
+  { label: "MMA", value: "mma" },
+];
+
 function ResourceCard({ resource }: { resource: Resource }) {
   return (
     <a
@@ -189,20 +198,20 @@ function ResourceCard({ resource }: { resource: Resource }) {
       target="_blank"
       rel="noreferrer"
       onClick={() => triggerHaptic("light")}
-      className="group flex flex-col justify-between rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 transition-all hover:border-primary/50 hover:bg-foreground/[0.07] active:scale-95"
+      className="card-soft group flex flex-col justify-between p-4 transition active:scale-[0.99]"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <span className="text-[9px] font-black uppercase tracking-wider text-primary">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             {resource.tag}
           </span>
-          <h3 className="mt-1 font-display text-sm font-bold text-foreground group-hover:text-primary">
+          <h3 className="mt-1 font-display text-base font-bold group-hover:text-primary">
             {resource.name}
           </h3>
         </div>
-        <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:text-primary" />
+        <ArrowUpRight className="size-5 text-muted-foreground transition-transform group-hover:text-primary" />
       </div>
-      <p className="mt-2 text-xs text-foreground/70">{resource.description}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{resource.description}</p>
     </a>
   );
 }
@@ -234,70 +243,64 @@ function SportsPage() {
 
   if (activeProfile?.isKids) return null;
 
+  const activeLabel =
+    SPORT_FILTERS.find((filter) => filter.value === activeSport)?.label ?? "Live now";
+  const note = "card-soft mx-5 p-4 text-sm text-muted-foreground";
+
   return (
-    <div className="min-h-screen bg-background pb-24 text-foreground">
-      <MobileHeader />
-
-      <main className="px-4 pt-4 sm:px-6">
-        {/* Banner */}
-        <div className="rounded-2xl border border-foreground/10 bg-gradient-to-br from-primary/20 via-black to-background p-5 shadow-xl">
-          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-primary">
-            <Trophy className="size-4" /> Sports Desk
-          </div>
-          <h1 className="font-display mt-2 text-2xl font-black text-foreground sm:text-4xl">
-            Live Sports & Scores
-          </h1>
-          <p className="mt-1 text-xs text-foreground/70">
-            Official live streaming hubs, scoreboards, and league platforms.
-          </p>
-
-          <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold text-foreground/80">
-            <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1">
-              <Radio className="size-3 text-primary" /> Live Feeds
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1">
-              <CalendarDays className="size-3 text-primary" /> Match Schedules
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1">
-              <Tv className="size-3 text-primary" /> Official Partners
-            </span>
-          </div>
-        </div>
-
-        <section className="mt-6">
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <div>
-              <p className="eyebrow text-primary/90">LIVE NOW</p>
-              <h2 className="font-display text-base font-bold text-foreground">Live Matches</h2>
+    <>
+      <PageShell title="Sports">
+        <section
+          aria-label="Sports desk"
+          className="relative mx-5 mt-2 overflow-hidden rounded-[28px] bg-primary p-6 text-primary-foreground shadow-[0_18px_40px_-20px_var(--primary)]"
+        >
+          <div
+            aria-hidden="true"
+            className="absolute -bottom-20 -right-6 size-48 rounded-full border-2 border-white/60"
+          />
+          <div className="relative">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary-foreground/80">
+              <Trophy className="size-4" /> Sports Desk
+            </p>
+            <h2 className="mt-2 font-display text-[26px] font-bold leading-tight sm:text-4xl">
+              Live Sports &amp; Scores
+            </h2>
+            <p className="mt-1.5 max-w-xs text-sm text-primary-foreground/80">
+              Official live streaming hubs, scoreboards, and league platforms.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
+                <Radio className="size-3.5" /> Live Feeds
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
+                <CalendarDays className="size-3.5" /> Match Schedules
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
+                <Tv className="size-3.5" /> Official Partners
+              </span>
             </div>
-            <select
-              value={activeSport}
-              onChange={(event) => setActiveSport(event.target.value)}
-              className="rounded-lg border border-foreground/10 bg-foreground/10 px-2.5 py-2 text-xs font-bold text-foreground outline-none"
-            >
-              <option value="live">Live now</option>
-              <option value="football">Football</option>
-              <option value="basketball">Basketball</option>
-              <option value="tennis">Tennis</option>
-              <option value="mma">MMA</option>
-            </select>
           </div>
-          {isLoading && (
-            <p className="rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 text-xs text-muted-foreground">
-              Loading live matches…
-            </p>
-          )}
+        </section>
+
+        <ChipRow
+          options={SPORT_FILTERS.map((filter) => filter.label)}
+          value={activeLabel}
+          onChange={(label) => {
+            const next = SPORT_FILTERS.find((filter) => filter.label === label);
+            if (next) setActiveSport(next.value);
+          }}
+        />
+
+        <section className="mt-6" aria-label="Live matches">
+          <SectionBar title="Live Matches" />
+          {isLoading && <p className={note}>Loading live matches…</p>}
           {error && (
-            <p className="rounded-xl border border-primary/30 bg-primary/10 p-4 text-xs text-foreground/80">
-              Live match data is unavailable. Please try again shortly.
-            </p>
+            <p className={note}>Live match data is unavailable. Please try again shortly.</p>
           )}
           {!isLoading && !error && matches.length === 0 && (
-            <p className="rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 text-xs text-muted-foreground">
-              No live {activeSport} matches are listed right now.
-            </p>
+            <p className={note}>No live {activeSport} matches are listed right now.</p>
           )}
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3">
             {matches.map((match) => (
               <button
                 key={match.id}
@@ -306,35 +309,35 @@ function SportsPage() {
                   triggerHaptic("medium");
                   setSelectedMatch(match);
                 }}
-                className="group rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4 text-left transition hover:border-primary/50 hover:bg-foreground/[0.07] active:scale-95"
+                className="card-soft group w-full p-4 text-left transition active:scale-[0.99]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[9px] font-black uppercase tracking-wider text-primary">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                       {match.category}
                       {match.popular ? " · Popular" : ""}
                     </p>
-                    <h3 className="mt-1 truncate font-display text-sm font-bold text-foreground">
+                    <h3 className="mt-1 truncate font-display text-base font-bold">
                       {match.title}
                     </h3>
                     {match.teams && (
-                      <div className="mt-2 flex items-center gap-2 text-[10px] font-semibold text-foreground/70">
+                      <div className="mt-2 flex items-center gap-3 text-xs font-medium text-muted-foreground">
                         {match.teams.home && (
-                          <span className="flex min-w-0 items-center gap-1">
+                          <span className="flex min-w-0 items-center gap-1.5">
                             <img
                               src={streamedImage(match.teams.home.badge) ?? ""}
                               alt=""
-                              className="size-4 rounded-full object-contain"
+                              className="size-5 rounded-full object-contain"
                             />
                             <span className="truncate">{match.teams.home.name}</span>
                           </span>
                         )}
                         {match.teams.away && (
-                          <span className="flex min-w-0 items-center gap-1">
+                          <span className="flex min-w-0 items-center gap-1.5">
                             <img
                               src={streamedImage(match.teams.away.badge) ?? ""}
                               alt=""
-                              className="size-4 rounded-full object-contain"
+                              className="size-5 rounded-full object-contain"
                             />
                             <span className="truncate">{match.teams.away.name}</span>
                           </span>
@@ -342,11 +345,11 @@ function SportsPage() {
                       </div>
                     )}
                   </div>
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-white">
-                    <Play className="size-3.5 fill-current" />
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <Play className="size-4 fill-current" />
                   </span>
                 </div>
-                <p className="mt-2 text-[10px] text-muted-foreground">
+                <p className="mt-3 text-xs text-muted-foreground">
                   {match.date
                     ? new Date(match.date).toLocaleString()
                     : `${match.sources.length} stream source${match.sources.length === 1 ? "" : "s"}`}
@@ -356,30 +359,25 @@ function SportsPage() {
           </div>
         </section>
 
-        {/* Live Coverage Grid */}
-        <section className="mt-6">
-          <h2 className="font-display text-base font-bold text-foreground mb-3">
-            Live Broadcasters & Streams
-          </h2>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="mt-8" aria-label="Live broadcasters and streams">
+          <SectionBar title="Live Broadcasters & Streams" />
+          <div className="grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3">
             {liveCoverage.map((r) => (
               <ResourceCard key={r.name} resource={r} />
             ))}
           </div>
         </section>
 
-        {/* Official Hubs */}
-        <section className="mt-8">
-          <h2 className="font-display text-base font-bold text-foreground mb-3">
-            Official League Hubs
-          </h2>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-8" aria-label="Official league hubs">
+          <SectionBar title="Official League Hubs" />
+          <div className="grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-4">
             {officialHubs.map((r) => (
               <ResourceCard key={r.name} resource={r} />
             ))}
           </div>
         </section>
-      </main>
+      </PageShell>
+
       {selectedMatch && streams.length > 0 && (
         <SportsPlayerModal
           title={selectedMatch.title}
@@ -392,7 +390,7 @@ function SportsPage() {
           Finding live streams…
         </div>
       )}
-    </div>
+    </>
   );
 }
 
