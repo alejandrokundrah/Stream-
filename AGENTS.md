@@ -14,3 +14,4 @@
 ## Project architecture
 
 - Keep the streaming catalog as client-side curated content; no account or persistence layer is required until subscription features are requested.
+- Live TV (`/live`) is built from M3U playlists: curated lists in `public/playlists/` plus community lists fetched at runtime (see `src/lib/live-tv.ts`). Add or swap a source in `LIVE_SOURCES`; Kids profiles only see Kids/Animation/Family channels.
