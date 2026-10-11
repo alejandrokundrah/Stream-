@@ -1,5 +1,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import type { StreamProfile } from "../lib/profiles";
+import defaultCat from "../assets/avatars/cat-default.webp";
+import anonymousCat from "../assets/avatars/cat-anonymous.webp";
 
 const avatarGradients: Record<string, string> = {
   "avatar-blue": "from-sky-400 to-blue-700",
@@ -10,22 +12,50 @@ const avatarGradients: Record<string, string> = {
   "avatar-kids": "from-pink-300 to-fuchsia-700",
 };
 
+/**
+ * Built-in picture avatars. The glasses cat is the default; the sunglasses cat
+ * is for anonymous use (no profile, or a profile without a name). "avatar-blue"
+ * was the old default gradient, so existing profiles pick up the cat too.
+ */
+export const CAT_AVATARS: Record<string, string> = {
+  "avatar-default": defaultCat,
+  "avatar-blue": defaultCat,
+  "avatar-anonymous": anonymousCat,
+};
+
 type ProfileAvatarProps = {
-  profile: Pick<StreamProfile, "name" | "image" | "isKids">;
+  /** Leave out for an anonymous (signed-out or unknown) user. */
+  profile?: Pick<StreamProfile, "name" | "image" | "isKids"> | undefined;
   /** Size and shape utilities, e.g. "size-12 rounded-full". */
   className?: string;
 };
 
-/** Profile picture: an uploaded image when there is one, otherwise a gradient with the initial. */
+/** Profile picture: a built-in cat, an uploaded image, or a gradient with the initial. */
 export function ProfileAvatar({ profile, className = "size-12 rounded-full" }: ProfileAvatarProps) {
-  const isImage = profile.image.startsWith("data:") || profile.image.startsWith("http");
+  const anonymous = !profile || !profile.name.trim();
+  const key = anonymous ? "avatar-anonymous" : profile.image;
+  const cat = CAT_AVATARS[key];
+  const name = anonymous ? "Guest" : profile.name;
+
+  if (cat) {
+    return (
+      <Avatar className={`${className} bg-white`}>
+        <AvatarImage src={cat} alt={`${name} avatar`} className="object-cover" />
+        <AvatarFallback className="rounded-[inherit] bg-white font-black text-primary">
+          {name.slice(0, 1).toUpperCase()}
+        </AvatarFallback>
+      </Avatar>
+    );
+  }
+
+  const isImage = key.startsWith("data:") || key.startsWith("http");
   return (
     <Avatar className={className}>
-      {isImage && <AvatarImage src={profile.image} alt={`${profile.name} avatar`} />}
+      {isImage && <AvatarImage src={key} alt={`${name} avatar`} />}
       <AvatarFallback
-        className={`bg-gradient-to-br ${avatarGradients[profile.image] ?? avatarGradients["avatar-blue"]} rounded-[inherit] font-black text-white`}
+        className={`bg-gradient-to-br ${avatarGradients[key] ?? avatarGradients["avatar-blue"]} rounded-[inherit] font-black text-white`}
       >
-        {profile.isKids ? "★" : profile.name.slice(0, 1).toUpperCase()}
+        {profile?.isKids ? "★" : name.slice(0, 1).toUpperCase()}
       </AvatarFallback>
     </Avatar>
   );
