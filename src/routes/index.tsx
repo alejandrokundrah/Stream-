@@ -10,7 +10,6 @@ import {
   Flame,
   Orbit,
   Play,
-  Search,
   Skull,
   Sparkles,
   Trophy,
@@ -179,13 +178,6 @@ async function fetchTmdbTitles(kidsOnly = false): Promise<Title[]> {
   return mapTmdbTitles(uniqueResults);
 }
 
-async function searchTmdbTitles(query: string): Promise<Title[]> {
-  const data = await tmdbFetch<{ results: TmdbResult[] }>("search/multi", { query });
-  return mapTmdbTitles(
-    data.results.filter((item) => item.media_type === "movie" || item.media_type === "tv"),
-  );
-}
-
 async function discoverTmdbTitles(
   params: string,
   mediaType: "movie" | "tv" = "movie",
@@ -260,20 +252,16 @@ function StreamApp() {
     staleTime: 1000 * 60 * 30,
   });
 
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const normalizedQuery = query.trim();
-
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setSearchOpen((prev) => !prev);
+        void navigate({ to: "/search" });
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [navigate]);
 
   // Continue Watching (recently played titles)
   const [recentlyWatched, setRecentlyWatched] = useState<LibraryEntry[]>([]);
@@ -300,13 +288,6 @@ function StreamApp() {
       prev.filter((i) => !(i.mediaId === item.mediaId && i.mediaType === item.mediaType)),
     );
   };
-
-  const { data: searchTitles = [], isFetching: isSearching } = useQuery({
-    queryKey: ["tmdb-search", normalizedQuery],
-    queryFn: () => searchTmdbTitles(normalizedQuery),
-    enabled: normalizedQuery.length >= 2,
-    staleTime: 1000 * 60 * 10,
-  });
 
   const [activeTitle, setActiveTitle] = useState<Title | null>(null);
   const [heroIndex, setHeroIndex] = useState(0);
@@ -366,19 +347,6 @@ function StreamApp() {
     }, 8000);
     return () => window.clearInterval(interval);
   }, [heroList.length]);
-
-  const results = useMemo(() => {
-    if (normalizedQuery.length >= 2)
-      return searchTitles.filter((title) => (!kidsOnly || isKidsTitle(title)) && canShow(title));
-    if (!normalizedQuery) return catalog;
-    const normalized = normalizedQuery.toLowerCase();
-    return catalog.filter((title) =>
-      [title.name, title.type, title.year, ...title.genres]
-        .join(" ")
-        .toLowerCase()
-        .includes(normalized),
-    );
-  }, [catalog, canShow, kidsOnly, normalizedQuery, searchTitles]);
 
   const quickFilters = [
     { label: "Trending", icon: Flame, color: "text-amber-500", targetId: "trending-section" },
@@ -445,7 +413,7 @@ function StreamApp() {
 
   return (
     <div className="app-canvas min-h-screen pb-28 text-foreground md:pb-12">
-      <MobileHeader onOpenSearch={() => setSearchOpen(true)} />
+      <MobileHeader />
 
       <main id="top" className="mx-auto max-w-7xl">
         <HeroBanner
@@ -616,20 +584,6 @@ function StreamApp() {
           />
         </div>
       </main>
-
-      {/* Search Overlay */}
-      {searchOpen && (
-        <SearchOverlay
-          query={query}
-          setQuery={setQuery}
-          results={results}
-          isSearching={isSearching}
-          close={() => {
-            setSearchOpen(false);
-            setQuery("");
-          }}
-        />
-      )}
 
       {/* Stream Player Modal */}
       {activeTitle && (
@@ -1030,118 +984,6 @@ function TopTen({
         })}
       </div>
     </section>
-  );
-}
-
-/* ── Search overlay (full-screen) ─────────────────────────────────────────── */
-function SearchOverlay({
-  query,
-  setQuery,
-  results,
-  isSearching,
-  close,
-}: {
-  query: string;
-  setQuery: (value: string) => void;
-  results: Title[];
-  isSearching: boolean;
-  close: () => void;
-}) {
-  const suggestions = ["Marvel", "Anime", "Action", "Batman", "Sci-Fi", "Comedy", "Horror"];
-
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-background/98 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-2xl">
-      <div className="flex items-center gap-3 border-b border-border pb-4">
-        <div className="flex flex-1 items-center gap-3 rounded-2xl bg-foreground/[0.06] px-4 py-3">
-          <Search className="size-5 shrink-0 text-foreground/40" />
-          <input
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search movies, series, anime…"
-            className="w-full bg-transparent text-base text-foreground outline-none placeholder:text-foreground/35"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="rounded-full p-1 text-foreground/40 hover:text-foreground"
-            >
-              <X className="size-4" />
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={close}
-          className="px-2 text-sm font-semibold text-primary hover:opacity-80"
-        >
-          Cancel
-        </button>
-      </div>
-
-      {!query && (
-        <div className="py-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-foreground/40">
-            Popular Searches
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {suggestions.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => setQuery(tag)}
-                className="rounded-full bg-foreground/[0.06] px-4 py-2 text-sm text-foreground/70 hover:bg-foreground/[0.12] hover:text-foreground"
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="flex-1 overflow-y-auto pt-2 [scrollbar-width:none]">
-        {isSearching ? (
-          <div className="flex h-48 items-center justify-center text-sm text-foreground/40">
-            Searching…
-          </div>
-        ) : results.length > 0 ? (
-          <div className="grid grid-cols-3 gap-3 pb-20 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-            {results.map((title) => (
-              <Link
-                key={title.id}
-                to="/title/$id/$type"
-                params={{ id: String(title.id), type: title.mediaType === "tv" ? "tv" : "movie" }}
-                onClick={() => {
-                  triggerHaptic("light");
-                  close();
-                }}
-                className="group block cursor-pointer"
-              >
-                <div className="poster-card aspect-[2/3] overflow-hidden bg-surface">
-                  <img
-                    src={title.image}
-                    alt={title.name}
-                    loading="lazy"
-                    className="size-full object-cover transition group-hover:scale-105"
-                  />
-                </div>
-                <p className="mt-1.5 truncate text-xs font-semibold text-foreground">
-                  {title.name}
-                </p>
-                <p className="text-[10px] text-muted-foreground">{title.year}</p>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="flex h-48 flex-col items-center justify-center text-center">
-            <p className="font-display text-lg font-bold text-foreground">No results found</p>
-            <p className="mt-1 text-sm text-muted-foreground">Try another keyword or genre</p>
-          </div>
-        )}
-      </div>
-    </div>
   );
 }
 
