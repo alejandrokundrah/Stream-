@@ -6,8 +6,8 @@ import {
   Sparkles,
   Baby,
   ShieldCheck,
-  X,
-  Check,
+  ArrowLeft,
+  CheckCheck,
   Film,
   Flame,
   ArrowRight,
@@ -102,16 +102,39 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
 
   const unreadCount = NOTIFICATIONS.filter((n) => !readIds.includes(n.id)).length;
 
-  const markAllRead = () => {
-    triggerHaptic("medium");
-    const all = NOTIFICATIONS.map((n) => n.id);
-    setReadIds(all);
+  const persistRead = (ids: string[]) => {
+    setReadIds(ids);
     try {
-      localStorage.setItem(READ_KEY, JSON.stringify(all));
+      localStorage.setItem(READ_KEY, JSON.stringify(ids));
     } catch {
       // Ignore
     }
   };
+
+  const markAllRead = () => {
+    triggerHaptic("medium");
+    persistRead(NOTIFICATIONS.map((n) => n.id));
+  };
+
+  const markRead = (id: string) => {
+    if (readIds.includes(id)) return;
+    triggerHaptic("selection");
+    persistRead([...readIds, id]);
+  };
+
+  const closeNotifications = () => {
+    triggerHaptic("light");
+    setNotifOpen(false);
+  };
+
+  useEffect(() => {
+    if (!notifOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNotifOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [notifOpen]);
 
   const handleSearchClick = () => {
     triggerHaptic("light");
@@ -318,100 +341,115 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
         </div>
       </header>
 
-      {/* Interactive Notifications Sheet */}
+      {/* Notifications: full-screen sheet on phones, side panel on larger screens */}
       {notifOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-end bg-black/50 backdrop-blur-sm animate-in fade-in">
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
+          onClick={closeNotifications}
+        >
           <div
-            className="flex h-full w-full max-w-sm flex-col justify-between overflow-y-auto border-l border-border bg-surface p-5 shadow-2xl"
+            className="app-canvas flex h-full w-full flex-col shadow-2xl animate-in slide-in-from-right duration-200 md:max-w-md md:rounded-l-3xl"
             role="dialog"
             aria-modal="true"
             aria-label="Notifications"
+            onClick={(event) => event.stopPropagation()}
           >
-            <div>
-              <div className="flex items-center justify-between border-b border-border pb-4">
-                <div className="flex items-center gap-2">
-                  <Bell className="size-4 text-primary" />
-                  <h2 className="font-display text-base font-bold text-foreground">
-                    Notifications
-                  </h2>
-                  {unreadCount > 0 && (
-                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
-                      {unreadCount} new
-                    </span>
-                  )}
-                </div>
+            <header className="border-b border-border pt-[env(safe-area-inset-top)]">
+              <div className="grid h-16 grid-cols-[2.75rem_1fr_2.75rem] items-center px-4">
                 <button
                   type="button"
-                  onClick={() => setNotifOpen(false)}
-                  className="rounded-full p-1.5 text-foreground/40 hover:bg-foreground/10 hover:text-foreground"
-                  aria-label="Close"
+                  onClick={closeNotifications}
+                  aria-label="Close notifications"
+                  className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
                 >
-                  <X className="size-4" />
+                  <ArrowLeft className="size-6" strokeWidth={1.8} />
                 </button>
-              </div>
-
-              {unreadCount > 0 && (
-                <div className="mt-3 flex justify-end">
+                <h2 className="text-center font-display text-lg font-semibold">Notifications</h2>
+                {unreadCount > 0 ? (
                   <button
                     type="button"
                     onClick={markAllRead}
-                    className="flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
+                    aria-label="Mark all as read"
+                    className="flex size-11 items-center justify-center rounded-full text-primary transition hover:bg-primary/10 active:scale-90"
                   >
-                    <Check className="size-3" /> Mark all as read
+                    <CheckCheck className="size-6" strokeWidth={1.8} />
                   </button>
-                </div>
-              )}
+                ) : (
+                  <span aria-hidden="true" />
+                )}
+              </div>
+            </header>
 
-              <div className="mt-4 space-y-3">
+            <div className="flex-1 overflow-y-auto px-5 py-5">
+              {unreadCount > 0 && (
+                <p className="mb-3 text-sm font-semibold text-primary">{unreadCount} new</p>
+              )}
+              <ul className="space-y-3">
                 {NOTIFICATIONS.map((notif) => {
                   const Icon = notif.icon;
                   const read = readIds.includes(notif.id);
                   return (
-                    <div
-                      key={notif.id}
-                      className={`rounded-2xl p-3.5 transition-all ${
-                        read
-                          ? "bg-foreground/[0.03] text-foreground/50"
-                          : "bg-primary/[0.07] text-foreground"
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div
-                          className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl ${
+                    <li key={notif.id}>
+                      <button
+                        type="button"
+                        onClick={() => markRead(notif.id)}
+                        className="card-soft flex w-full items-start gap-4 rounded-2xl p-4 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        <span
+                          className={`flex size-11 shrink-0 items-center justify-center rounded-full ${
                             read
-                              ? "bg-foreground/5 text-foreground/40"
-                              : "bg-primary/15 text-primary"
+                              ? "bg-foreground/[0.06] text-foreground/45"
+                              : "bg-primary/10 text-primary"
                           }`}
                         >
-                          <Icon className="size-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <h3 className="text-xs font-bold text-foreground">{notif.title}</h3>
-                            <span className="text-[10px] text-foreground/40">{notif.time}</span>
-                          </div>
-                          <p className="mt-1 text-xs leading-relaxed text-foreground/60">
+                          <Icon className="size-5" strokeWidth={1.8} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-3">
+                            <span
+                              className={`truncate text-[15px] ${
+                                read
+                                  ? "font-medium text-foreground/70"
+                                  : "font-bold text-foreground"
+                              }`}
+                            >
+                              {notif.title}
+                            </span>
+                            <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                              {notif.time}
+                              {!read && (
+                                <span className="size-2 rounded-full bg-primary">
+                                  <span className="sr-only">Unread</span>
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                          <span
+                            className={`mt-1 block text-sm leading-relaxed ${
+                              read ? "text-muted-foreground/80" : "text-muted-foreground"
+                            }`}
+                          >
                             {notif.message}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+                          </span>
+                        </span>
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </div>
 
-            <div className="mt-6 border-t border-border pt-4">
+            <div className="border-t border-border px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
               <Link
                 to="/explore"
                 onClick={() => {
-                  setNotifOpen(false);
+                  closeNotifications();
                   triggerHaptic("light");
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-3 text-xs font-bold text-primary-foreground transition hover:opacity-90 active:scale-95"
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-base font-semibold text-primary-foreground transition active:scale-[0.98]"
               >
-                <span>Browse What&apos;s New</span>
-                <ArrowRight className="size-3.5" />
+                <span>Browse what&apos;s new</span>
+                <ArrowRight className="size-5" />
               </Link>
             </div>
           </div>
