@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as KidsRouteImport } from './routes/kids'
+import { Route as LiveRouteImport } from './routes/live'
 import { Route as MatureRouteImport } from './routes/mature'
 import { Route as MoviesRouteImport } from './routes/movies'
 import { Route as PlatformsRouteImport } from './routes/platforms'
@@ -49,6 +50,11 @@ const ExploreRoute = ExploreRouteImport.update({
 const KidsRoute = KidsRouteImport.update({
   id: '/kids',
   path: '/kids',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveRoute = LiveRouteImport.update({
+  id: '/live',
+  path: '/live',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MatureRoute = MatureRouteImport.update({
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
+  '/live': typeof LiveRoute
   '/mature': typeof MatureRoute
   '/movies': typeof MoviesRoute
   '/platforms': typeof PlatformsRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
+  '/live': typeof LiveRoute
   '/mature': typeof MatureRoute
   '/movies': typeof MoviesRoute
   '/platforms': typeof PlatformsRoute
@@ -189,6 +197,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
+  '/live': typeof LiveRoute
   '/mature': typeof MatureRoute
   '/movies': typeof MoviesRoute
   '/platforms': typeof PlatformsRoute
@@ -214,6 +223,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/explore'
     | '/kids'
+    | '/live'
     | '/mature'
     | '/movies'
     | '/platforms'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/explore'
     | '/kids'
+    | '/live'
     | '/mature'
     | '/movies'
     | '/platforms'
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/explore'
     | '/kids'
+    | '/live'
     | '/mature'
     | '/movies'
     | '/platforms'
@@ -284,6 +296,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   ExploreRoute: typeof ExploreRoute
   KidsRoute: typeof KidsRoute
+  LiveRoute: typeof LiveRoute
   MatureRoute: typeof MatureRoute
   MoviesRoute: typeof MoviesRoute
   PlatformsRoute: typeof PlatformsRoute
@@ -331,6 +344,13 @@ declare module '@tanstack/react-router' {
       path: '/kids'
       fullPath: '/kids'
       preLoaderRoute: typeof KidsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live': {
+      id: '/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof LiveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mature': {
@@ -460,6 +480,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   ExploreRoute: ExploreRoute,
   KidsRoute: KidsRoute,
+  LiveRoute: LiveRoute,
   MatureRoute: MatureRoute,
   MoviesRoute: MoviesRoute,
   PlatformsRoute: PlatformsRoute,
