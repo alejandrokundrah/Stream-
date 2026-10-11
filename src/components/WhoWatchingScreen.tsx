@@ -40,9 +40,9 @@ function AvatarTile({
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br ${avatarColors[avatar] ?? avatarColors["avatar-blue"]} shadow-lg transition active:scale-95 ${selected ? "ring-2 ring-white ring-offset-2 ring-offset-[#090a0f]" : "hover:scale-105"}`}
+      className={`relative flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br ${avatarColors[avatar] ?? avatarColors["avatar-blue"]} shadow-lg transition active:scale-95 ${selected ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "hover:scale-105"}`}
     >
-      <span className="font-display text-2xl font-black text-white/90">{displayInitial}</span>
+      <span className="font-display text-2xl font-black text-foreground/90">{displayInitial}</span>
       {selected && (
         <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-primary text-white">
           <Check className="size-3" />
@@ -140,7 +140,7 @@ export function WhoWatchingScreen() {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#05060a] px-5 py-12 text-white">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-5 py-12 text-foreground">
       {/* Ambient background glow */}
       <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 size-[650px] rounded-full bg-primary/15 blur-[160px]" />
       <div className="pointer-events-none absolute -bottom-40 right-1/4 size-[500px] rounded-full bg-cyan-500/10 blur-[150px]" />
@@ -152,7 +152,7 @@ export function WhoWatchingScreen() {
         <h1 className="font-display mt-4 text-center text-3xl font-black tracking-tight sm:text-4xl">
           Who&apos;s watching?
         </h1>
-        <p className="mt-2 text-center text-sm text-white/60">
+        <p className="mt-2 text-center text-sm text-foreground/60">
           Choose a profile to keep everyone&apos;s library separate.
         </p>
         {profiles.profiles.length > 0 && (
@@ -160,7 +160,7 @@ export function WhoWatchingScreen() {
             <button
               type="button"
               onClick={() => setManageProfiles((value) => !value)}
-              className="min-h-11 rounded-xl border border-white/10 px-4 text-xs font-bold text-white hover:bg-white/[0.06]"
+              className="min-h-11 rounded-xl border border-foreground/10 px-4 text-xs font-bold text-foreground hover:bg-foreground/[0.06]"
             >
               {manageProfiles ? "Done" : "Manage profiles"}
             </button>
@@ -189,7 +189,7 @@ export function WhoWatchingScreen() {
                     type="button"
                     onClick={() => beginEdit(profile.id)}
                     aria-label={`Edit ${profile.name}`}
-                    className="flex size-6 items-center justify-center rounded-full bg-white/10 text-white"
+                    className="flex size-6 items-center justify-center rounded-full bg-foreground/10 text-foreground"
                   >
                     <Pencil className="size-3" />
                   </button>
@@ -210,9 +210,9 @@ export function WhoWatchingScreen() {
               <button
                 type="button"
                 onClick={() => setShowForm(true)}
-                className="flex flex-col items-center gap-2 text-muted-foreground transition hover:text-white"
+                className="flex flex-col items-center gap-2 text-muted-foreground transition hover:text-foreground"
               >
-                <span className="flex size-20 items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.03]">
+                <span className="flex size-20 items-center justify-center rounded-2xl border border-dashed border-foreground/20 bg-foreground/[0.03]">
                   <Plus className="size-7" />
                 </span>
                 <span className="text-sm font-semibold">Add Profile</span>
@@ -227,7 +227,7 @@ export function WhoWatchingScreen() {
         )}
 
         {showForm && (profiles.canAddProfile || editingId !== null) && (
-          <div className="mx-auto mt-10 max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-5">
+          <div className="mx-auto mt-10 max-w-md rounded-3xl border border-foreground/10 bg-foreground/[0.04] p-5">
             <h2 className="font-display text-lg font-bold">
               {editingId ? "Edit profile" : "Create a profile"}
             </h2>
@@ -248,7 +248,7 @@ export function WhoWatchingScreen() {
                 aria-checked={isKids}
                 disabled={profiles.profiles.length === 0 && editingId === null}
                 onClick={() => setIsKids((value) => !value)}
-                className={`rounded-full px-3 py-1 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40 ${isKids ? "bg-pink-500 text-white" : "bg-white/10 text-muted-foreground"}`}
+                className={`rounded-full px-3 py-1 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40 ${isKids ? "bg-pink-500 text-white" : "bg-foreground/10 text-muted-foreground"}`}
               >
                 {isKids ? "On" : "Off"}
               </button>
@@ -283,7 +283,7 @@ export function WhoWatchingScreen() {
                     setShowForm(false);
                     setEditingId(null);
                   }}
-                  className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-muted-foreground"
+                  className="rounded-xl border border-foreground/10 px-4 py-2.5 text-sm font-semibold text-muted-foreground"
                 >
                   Cancel
                 </button>
@@ -299,12 +299,12 @@ export function WhoWatchingScreen() {
             <div
               role="dialog"
               aria-modal="true"
-              className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#12151d] p-5 shadow-2xl"
+              className="w-full max-w-sm rounded-3xl border border-foreground/10 bg-surface p-5 shadow-2xl"
             >
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
                 Parental controls
               </p>
-              <h2 className="font-display mt-2 text-xl font-extrabold text-white">
+              <h2 className="font-display mt-2 text-xl font-extrabold text-foreground">
                 {hasAdultPinSync() ? "Enter your parental PIN" : "Create a parental PIN"}
               </h2>
               <p className="mt-2 text-xs text-muted-foreground">
@@ -347,7 +347,7 @@ export function WhoWatchingScreen() {
                     setPinConfirmation("");
                     setError("");
                   }}
-                  className="min-h-12 flex-1 rounded-xl border border-white/10 text-sm font-bold text-muted-foreground"
+                  className="min-h-12 flex-1 rounded-xl border border-foreground/10 text-sm font-bold text-muted-foreground"
                 >
                   Cancel
                 </button>

@@ -140,7 +140,7 @@ function SeriesPage() {
   }, [visibleSeries, query, selectedGenre, settings.app.matureContent]);
 
   return (
-    <div className="min-h-screen bg-[#090a0f] pb-24 text-foreground">
+    <div className="min-h-screen bg-background pb-24 text-foreground">
       <MobileHeader />
 
       <main className="px-4 pt-4 sm:px-6 lg:px-10 max-w-screen-2xl mx-auto">
@@ -151,12 +151,12 @@ function SeriesPage() {
               <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-primary/80">
                 LIBRARY
               </p>
-              <h1 className="font-display text-2xl font-black tracking-tight text-white sm:text-3xl">
+              <h1 className="font-display text-2xl font-black tracking-tight text-foreground sm:text-3xl">
                 TV Series
               </h1>
             </div>
             {filteredSeries.length > 0 && !isLoading && (
-              <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-bold text-white/60">
+              <span className="rounded-full border border-foreground/10 bg-foreground/[0.05] px-3 py-1 text-xs font-bold text-foreground/60">
                 {filteredSeries.length}+ titles
               </span>
             )}
@@ -164,19 +164,19 @@ function SeriesPage() {
         </div>
 
         {/* Search Input Bar */}
-        <div className="relative mb-4 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-white shadow-lg backdrop-blur-md transition-all focus-within:border-primary/40 focus-within:bg-white/[0.07] fade-up fade-up-delay-1">
+        <div className="relative mb-4 flex items-center gap-2 rounded-2xl border border-foreground/10 bg-foreground/[0.04] px-4 py-3 text-foreground shadow-lg backdrop-blur-md transition-all focus-within:border-primary/40 focus-within:bg-foreground/[0.07] fade-up fade-up-delay-1">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search TV series & shows…"
-            className="w-full bg-transparent text-sm text-white outline-none placeholder:text-muted-foreground"
+            className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="rounded-full bg-white/10 p-0.5 text-muted-foreground transition hover:bg-white/20 hover:text-white"
+              className="rounded-full bg-foreground/10 p-0.5 text-muted-foreground transition hover:bg-foreground/20 hover:text-foreground"
             >
               <X className="size-3.5" />
             </button>
@@ -195,7 +195,7 @@ function SeriesPage() {
               className={`shrink-0 rounded-full border px-4 py-1.5 text-xs font-bold transition-all duration-200 active:scale-95 ${
                 selectedGenre === genre
                   ? "border-primary/60 bg-primary text-white shadow-lg shadow-primary/25"
-                  : "border-white/10 bg-white/[0.05] text-white/70 hover:border-white/20 hover:bg-white/10 hover:text-white"
+                  : "border-foreground/10 bg-foreground/[0.05] text-foreground/70 hover:border-foreground/20 hover:bg-foreground/10 hover:text-foreground"
               }`}
             >
               {genre}
@@ -229,10 +229,10 @@ function SeriesPage() {
 
         {!isLoading && !isError && filteredSeries.length === 0 && (
           <div className="flex flex-col items-center gap-3 py-20 text-center">
-            <div className="rounded-full border border-white/10 bg-white/5 p-6">
+            <div className="rounded-full border border-foreground/10 bg-foreground/5 p-6">
               <Search className="size-8 text-muted-foreground" />
             </div>
-            <p className="text-sm font-semibold text-white/60">No TV series match that search.</p>
+            <p className="text-sm font-semibold text-foreground/60">No TV series match that search.</p>
           </div>
         )}
 
@@ -267,7 +267,7 @@ function SeriesPage() {
                   </span>
                 )}
               </div>
-              <p className="mt-1.5 truncate text-xs font-bold text-white/90">{s.name}</p>
+              <p className="mt-1.5 truncate text-xs font-bold text-foreground/90">{s.name}</p>
               <p className="text-[10px] text-muted-foreground">
                 {s.year} {s.genres[0] ? `• ${s.genres[0]}` : ""}
               </p>

@@ -108,24 +108,24 @@ function KidsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#090a0f] pb-24 text-foreground">
+    <div className="min-h-screen bg-background pb-24 text-foreground">
       <MobileHeader />
 
       <main className="px-4 pt-4 sm:px-6">
         {/* Search Input Bar */}
-        <div className="relative mb-3 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-white">
+        <div className="relative mb-3 flex items-center gap-2 rounded-xl border border-foreground/10 bg-foreground/[0.05] px-3 py-2 text-foreground">
           <Search className="size-4 text-muted-foreground" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search kids animation and series…"
-            className="w-full bg-transparent text-xs text-white outline-none placeholder:text-muted-foreground"
+            className="w-full bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="text-muted-foreground hover:text-white"
+              className="text-muted-foreground hover:text-foreground"
             >
               <X className="size-3.5" />
             </button>
@@ -144,7 +144,7 @@ function KidsPage() {
               className={`shrink-0 rounded-full px-3.5 py-1 text-xs font-bold transition active:scale-95 ${
                 selectedGenre === genre
                   ? "bg-primary text-white shadow-md shadow-primary/20"
-                  : "bg-white/[0.06] text-white/70 hover:bg-white/10 hover:text-white"
+                  : "bg-foreground/[0.06] text-foreground/70 hover:bg-foreground/10 hover:text-foreground"
               }`}
             >
               {genre}
@@ -190,7 +190,7 @@ function KidsPage() {
                   className="size-full object-cover transition duration-300 group-hover:scale-105"
                 />
               </div>
-              <p className="mt-1 truncate text-xs font-bold text-white/90">{t.name}</p>
+              <p className="mt-1 truncate text-xs font-bold text-foreground/90">{t.name}</p>
               <p className="text-[10px] text-muted-foreground">
                 {t.year} {t.genres[0] ? `• ${t.genres[0]}` : ""}
               </p>

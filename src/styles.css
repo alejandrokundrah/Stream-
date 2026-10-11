@@ -2,6 +2,9 @@
 @source "../src";
 @import "tw-animate-css";
 
+/* Tailwind's dark: variant follows the .dark class set by ThemeSync, not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -16,23 +19,28 @@
   --color-input: var(--border);
   --color-ring: var(--primary);
   --color-success: var(--success);
-  --font-sans: "Plus Jakarta Sans", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: "Outfit", "Manrope", sans-serif;
+  --color-destructive: var(--destructive);
+  --font-sans: "Outfit", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
 }
 
+/* Light is the default look (white canvas, violet accent). `.dark` restores the
+   original cinema-dark palette and is toggled by the profile's theme setting. */
 :root {
-  color-scheme: dark;
-  --background: oklch(0.06 0.003 255);
-  --foreground: oklch(0.95 0.004 255);
-  --primary: oklch(0.58 0.22 25);
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.96 0.004 255);
-  --secondary-foreground: oklch(0.13 0.01 255);
-  --muted: oklch(0.12 0.005 255);
-  --muted-foreground: oklch(0.65 0.008 255);
-  --surface: oklch(0.10 0.004 255);
-  --border: rgba(255, 255, 255, 0.07);
-  --success: oklch(0.72 0.15 155);
+  color-scheme: light;
+  --background: #f9f9fc;
+  --foreground: #14142b;
+  --primary: #6c5ce7;
+  --primary-foreground: #ffffff;
+  --secondary: #efeefc;
+  --secondary-foreground: #14142b;
+  --muted: #f1f1f7;
+  --muted-foreground: #6e6e85;
+  --surface: #ffffff;
+  --border: rgba(20, 20, 43, 0.08);
+  --success: #1fa971;
+  --destructive: #e5383b;
+  --shadow-card: 0 6px 24px -8px rgba(20, 20, 43, 0.1), 0 1px 3px rgba(20, 20, 43, 0.04);
   --gutter: clamp(1rem, 4vw, 4rem);
   --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
@@ -40,11 +48,34 @@
   --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
 }
 
+:root.dark {
+  color-scheme: dark;
+  --background: oklch(0.06 0.003 255);
+  --foreground: oklch(0.95 0.004 255);
+  --primary: #7c6df2;
+  --secondary: oklch(0.96 0.004 255);
+  --secondary-foreground: oklch(0.13 0.01 255);
+  --muted: oklch(0.12 0.005 255);
+  --muted-foreground: oklch(0.65 0.008 255);
+  --surface: oklch(0.10 0.004 255);
+  --border: rgba(255, 255, 255, 0.07);
+  --success: oklch(0.72 0.15 155);
+  --destructive: #ff6b6e;
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* Accent colors. The default (no attribute) is the violet from the design. */
+:root[data-stream-accent="red"] {
+  --primary: oklch(0.58 0.22 25);
+}
 :root[data-stream-accent="blue"] {
   --primary: oklch(0.62 0.22 255);
 }
 :root[data-stream-accent="purple"] {
-  --primary: oklch(0.62 0.24 300);
+  --primary: #6c5ce7;
+}
+:root.dark[data-stream-accent="purple"] {
+  --primary: #7c6df2;
 }
 :root[data-stream-accent="green"] {
   --primary: oklch(0.68 0.19 155);
@@ -52,13 +83,20 @@
 :root[data-stream-accent="orange"] {
   --primary: oklch(0.7 0.2 55);
 }
-:root.light {
-  --background: oklch(0.97 0.006 255);
-  --foreground: oklch(0.16 0.01 255);
-  --muted-foreground: oklch(0.42 0.01 255);
-  --surface: oklch(0.99 0 0);
-  --border: oklch(0.2 0.01 255 / 0.16);
-  color-scheme: light;
+
+/* Dark island: content that always sits on imagery or a video surface (hero
+   art, posters with badges, players). Re-points the semantic tokens at the dark
+   palette so text-foreground / bg-foreground/10 / border-foreground/10 stay
+   legible in both themes without hard-coding white. */
+.force-dark {
+  color-scheme: dark;
+  --background: oklch(0.06 0.003 255);
+  --foreground: oklch(0.97 0.003 255);
+  --muted: oklch(0.14 0.005 255);
+  --muted-foreground: oklch(0.72 0.008 255);
+  --surface: oklch(0.12 0.004 255);
+  --border: rgba(255, 255, 255, 0.12);
+  color: var(--foreground);
 }
 :root.reduce-motion *,
 :root.reduce-motion *::before,
@@ -87,6 +125,17 @@ body {
   background: color-mix(in oklab, var(--primary) 72%, transparent);
   color: white;
 }
+/* Soft canvas used behind the light screens: white fading into a faint violet wash. */
+.app-canvas {
+  background:
+    radial-gradient(120% 60% at 50% 0%, color-mix(in oklab, var(--primary) 6%, transparent), transparent 70%),
+    var(--background);
+}
+.card-soft {
+  background: var(--surface);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-card);
+}
 button,
 a {
   -webkit-tap-highlight-color: transparent;
@@ -96,45 +145,46 @@ a {
 .poster-card {
   position: relative;
   overflow: hidden;
-  border-radius: 0.5rem;
+  border-radius: 1rem;
   border: none;
   background: var(--surface);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-card);
   transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms ease;
 }
 .poster-card:active {
   transform: scale(0.97);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 @media (hover: hover) {
   .poster-card:hover {
     transform: translateY(-4px) scale(1.03);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 0 2px color-mix(in oklab, var(--primary) 50%, transparent);
+    box-shadow: 0 14px 32px -10px rgba(20, 20, 43, 0.35), 0 0 0 2px color-mix(in oklab, var(--primary) 50%, transparent);
     z-index: 10;
   }
 }
 
-/* ── Header (Netflix-style transparent → solid on scroll) ─────────────────── */
+/* ── Header (transparent on the canvas → solid with a hairline on scroll) ─── */
 .stream-header {
   background: transparent !important;
-  border-bottom: none !important;
+  border-bottom: 1px solid transparent !important;
   box-shadow: none !important;
   transition: background 400ms ease, border-color 400ms ease, box-shadow 400ms ease;
 }
 .stream-header.scrolled {
-  background: var(--background) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5) !important;
+  background: color-mix(in oklab, var(--background) 92%, transparent) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border) !important;
+  box-shadow: 0 6px 20px -12px rgba(20, 20, 43, 0.25) !important;
 }
 
 /* ── Continue Watching Cards ──────────────────────────────────────────────── */
 .continue-card {
   position: relative;
   overflow: hidden;
-  border-radius: 0.5rem;
+  border-radius: 1.25rem;
   border: none;
   background: var(--surface);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-card);
   transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 250ms ease;
 }
 .continue-card:active {
@@ -143,7 +193,7 @@ a {
 @media (hover: hover) {
   .continue-card:hover {
     transform: translateY(-2px) scale(1.02);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 14px 30px -12px rgba(20, 20, 43, 0.4);
   }
 }
 
@@ -273,7 +323,7 @@ a {
   background: linear-gradient(
     90deg,
     color-mix(in oklab, var(--primary) 40%, transparent) 0%,
-    rgba(255, 255, 255, 0.04) 40%,
+    color-mix(in oklab, var(--foreground) 6%, transparent) 40%,
     transparent 100%
   );
   height: 1px;
@@ -304,11 +354,11 @@ button {
   line-height: 0.72;
   letter-spacing: -0.06em;
   color: transparent;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.3) 60%, rgba(255, 255, 255, 0.08) 95%);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--primary) 55%, transparent) 0%, color-mix(in oklab, var(--primary) 18%, transparent) 70%, transparent 100%);
   -webkit-background-clip: text;
   background-clip: text;
-  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.5);
-  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.8));
+  -webkit-text-stroke: 2px color-mix(in oklab, var(--primary) 70%, transparent);
+  filter: drop-shadow(0 6px 14px color-mix(in oklab, var(--primary) 25%, transparent));
   user-select: none;
   pointer-events: none;
 }
@@ -321,19 +371,19 @@ button {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in oklab, var(--foreground) 16%, transparent);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: color-mix(in oklab, var(--foreground) 28%, transparent);
 }
 
 /* ── Glass pill (subtle frosted, Apple TV style) ──────────────────────────── */
 .glass-pill {
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
 }
 
 .no-scrollbar {
@@ -395,9 +445,9 @@ button {
 .skeleton {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.03) 25%,
-    rgba(255, 255, 255, 0.06) 50%,
-    rgba(255, 255, 255, 0.03) 75%
+    color-mix(in oklab, var(--foreground) 5%, transparent) 25%,
+    color-mix(in oklab, var(--foreground) 10%, transparent) 50%,
+    color-mix(in oklab, var(--foreground) 5%, transparent) 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.8s ease-in-out infinite;
@@ -432,7 +482,7 @@ button {
 .progress-bar {
   height: 3px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in oklab, var(--foreground) 14%, transparent);
   overflow: hidden;
 }
 .progress-bar-fill {
@@ -494,7 +544,7 @@ button {
   transition: box-shadow 300ms ease, transform 200ms ease;
 }
 .btn-glow:hover {
-  box-shadow: 0 0 20px color-mix(in oklab, var(--primary) 40%, transparent), 0 4px 16px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 20px color-mix(in oklab, var(--primary) 40%, transparent), 0 4px 16px rgba(20, 20, 43, 0.25);
   transform: translateY(-1px);
 }
 .btn-glow:active {
@@ -551,14 +601,7 @@ img:not([src]) {
 
 /* ── Inputs ───────────────────────────────────────────────────────────────── */
 input, textarea, select, [role=combobox] {
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: var(--border) !important;
   background: var(--muted) !important;
-}
-
-:root.light {
-  --background: oklch(0.97 0.004 255);
-  --foreground: oklch(0.15 0.005 255);
-  --surface: oklch(0.99 0 0);
-  --muted: oklch(0.93 0.003 255);
-  --muted-foreground: oklch(0.45 0.005 255);
+  color: var(--foreground);
 }

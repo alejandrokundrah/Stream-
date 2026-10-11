@@ -30,27 +30,27 @@ export function SportsPlayerModal({ title, streams, close }: SportsPlayerModalPr
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex flex-col bg-black"
+      className="force-dark fixed inset-0 z-[70] flex flex-col bg-black"
       role="dialog"
       aria-modal="true"
       aria-label={`${title} live player`}
     >
-      <header className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#090a0f] px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))]">
+      <header className="flex shrink-0 items-center gap-2 border-b border-foreground/10 bg-background px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))]">
         <button
           type="button"
           onClick={close}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground"
           aria-label="Close player"
         >
           <ChevronDown className="size-5" />
         </button>
-        <h2 className="min-w-0 flex-1 truncate font-display text-sm font-bold text-white">
+        <h2 className="min-w-0 flex-1 truncate font-display text-sm font-bold text-foreground">
           {title}
         </h2>
         <button
           type="button"
           onClick={() => setShowSources((value) => !value)}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground"
           aria-label="Choose stream source"
           aria-expanded={showSources}
         >
@@ -59,7 +59,7 @@ export function SportsPlayerModal({ title, streams, close }: SportsPlayerModalPr
         <button
           type="button"
           onClick={() => void openExternal(activeStream.url)}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground"
           aria-label="Open stream in browser"
         >
           <ExternalLink className="size-4" />
@@ -67,7 +67,7 @@ export function SportsPlayerModal({ title, streams, close }: SportsPlayerModalPr
         <button
           type="button"
           onClick={close}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground"
           aria-label="Close player"
         >
           <X className="size-4" />
@@ -75,7 +75,7 @@ export function SportsPlayerModal({ title, streams, close }: SportsPlayerModalPr
       </header>
 
       {showSources && (
-        <div className="absolute right-3 top-[calc(env(safe-area-inset-top)+3.65rem)] z-20 w-56 rounded-xl border border-white/15 bg-[#11131c] p-1.5 shadow-2xl">
+        <div className="absolute right-3 top-[calc(env(safe-area-inset-top)+3.65rem)] z-20 w-56 rounded-xl border border-foreground/15 bg-surface p-1.5 shadow-2xl">
           {streams.map((stream, index) => (
             <button
               key={`${stream.name}-${index}`}
@@ -86,7 +86,7 @@ export function SportsPlayerModal({ title, streams, close }: SportsPlayerModalPr
                 setNonce((value) => value + 1);
                 setShowSources(false);
               }}
-              className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-bold ${index === streamIndex ? "bg-primary text-white" : "text-white/80 hover:bg-white/10"}`}
+              className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-bold ${index === streamIndex ? "bg-primary text-white" : "text-white/80 hover:bg-foreground/10"}`}
             >
               {stream.name}
             </button>
@@ -104,14 +104,14 @@ export function SportsPlayerModal({ title, streams, close }: SportsPlayerModalPr
           />
           {isNative && (
             <div className="absolute inset-0 flex items-center justify-center p-5">
-              <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#11131c] p-6 text-center shadow-2xl">
+              <div className="w-full max-w-sm rounded-3xl border border-foreground/10 bg-surface p-6 text-center shadow-2xl">
                 <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
                   <ExternalLink className="size-7" />
                 </div>
-                <h3 className="mt-4 font-display text-lg font-bold text-white">
+                <h3 className="mt-4 font-display text-lg font-bold text-foreground">
                   Continue in browser
                 </h3>
-                <p className="mt-2 text-xs leading-relaxed text-white/60">
+                <p className="mt-2 text-xs leading-relaxed text-foreground/60">
                   This live provider does not allow playback inside Android’s embedded web view.
                   Opening it in your browser is required for the player controls to work.
                 </p>
@@ -123,7 +123,7 @@ export function SportsPlayerModal({ title, streams, close }: SportsPlayerModalPr
                   <ExternalLink className="size-4" />
                   Open live match
                 </button>
-                <p className="mt-3 text-[10px] text-white/35">Source: {activeStream.name}</p>
+                <p className="mt-3 text-[10px] text-foreground/35">Source: {activeStream.name}</p>
               </div>
             </div>
           )}

@@ -46,7 +46,7 @@ function WatchlistPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090a0f] pb-24 text-foreground">
+    <div className="min-h-screen bg-background pb-24 text-foreground">
       <MobileHeader />
 
       <main className="px-4 pt-4 sm:px-6 lg:px-10 max-w-screen-2xl mx-auto">
@@ -57,12 +57,12 @@ function WatchlistPage() {
               <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-primary/80">
                 PERSONAL LIBRARY
               </p>
-              <h1 className="font-display text-2xl font-black tracking-tight text-white sm:text-3xl">
+              <h1 className="font-display text-2xl font-black tracking-tight text-foreground sm:text-3xl">
                 My List
               </h1>
             </div>
             {state === "ready" && items.length > 0 && (
-              <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-bold text-white/60">
+              <span className="rounded-full border border-foreground/10 bg-foreground/[0.05] px-3 py-1 text-xs font-bold text-foreground/60">
                 {items.length} {items.length === 1 ? "title" : "titles"}
               </span>
             )}
@@ -82,11 +82,11 @@ function WatchlistPage() {
         )}
 
         {state === "signed-out" && (
-          <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.04] p-8 text-center backdrop-blur-sm">
+          <div className="mt-8 rounded-2xl border border-foreground/10 bg-foreground/[0.04] p-8 text-center backdrop-blur-sm">
             <div className="mx-auto flex size-16 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-primary shadow-lg shadow-primary/20">
               <Bookmark className="size-8" />
             </div>
-            <h3 className="mt-4 font-display text-lg font-bold text-white">
+            <h3 className="mt-4 font-display text-lg font-bold text-foreground">
               Sign in to sync your watchlist
             </h3>
             <p className="mt-2 mx-auto max-w-xs text-sm text-muted-foreground">
@@ -105,11 +105,11 @@ function WatchlistPage() {
           <div className="mt-16 flex flex-col items-center justify-center text-center">
             <div className="relative">
               <div className="absolute -inset-4 rounded-full bg-primary/10 blur-xl" />
-              <div className="relative flex size-20 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-muted-foreground">
+              <div className="relative flex size-20 items-center justify-center rounded-full border border-foreground/10 bg-foreground/[0.05] text-muted-foreground">
                 <Bookmark className="size-9" />
               </div>
             </div>
-            <h3 className="mt-6 font-display text-lg font-bold text-white">Your list is empty</h3>
+            <h3 className="mt-6 font-display text-lg font-bold text-foreground">Your list is empty</h3>
             <p className="mt-2 max-w-xs text-sm text-muted-foreground">
               Explore trending movies and series, and tap the bookmark icon to save them for later.
             </p>
@@ -141,7 +141,7 @@ function WatchlistPage() {
                     className="size-full object-cover transition duration-300 group-hover:brightness-110"
                   />
                 ) : (
-                  <div className="flex size-full items-center justify-center bg-white/5 text-xs text-muted-foreground">
+                  <div className="flex size-full items-center justify-center bg-foreground/5 text-xs text-muted-foreground">
                     No image
                   </div>
                 )}
@@ -169,7 +169,7 @@ function WatchlistPage() {
                 </button>
               </div>
 
-              <p className="mt-1.5 truncate text-xs font-bold text-white/90">{item.title}</p>
+              <p className="mt-1.5 truncate text-xs font-bold text-foreground/90">{item.title}</p>
               <p className="text-[10px] text-muted-foreground capitalize">
                 {item.mediaType === "tv" ? "Series" : "Movie"}
               </p>

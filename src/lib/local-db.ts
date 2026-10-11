@@ -278,8 +278,8 @@ const migrateLegacyStorage = async () => {
   if (!existingApp) {
     appTransaction.objectStore(APP_SETTINGS_STORE).put({
       key: "app",
-      theme: legacyApp.darkMode === false ? "light" : "dark",
-      accent: "red",
+      theme: legacyApp.darkMode === true ? "dark" : "light",
+      accent: "purple",
       storageDownloads: 0,
       storageCache: 0,
       updatedAt: Date.now(),

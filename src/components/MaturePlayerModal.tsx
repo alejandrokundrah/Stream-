@@ -53,27 +53,27 @@ export function MaturePlayerModal({ video, close }: MaturePlayerModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex flex-col bg-black"
+      className="force-dark fixed inset-0 z-[70] flex flex-col bg-black"
       role="dialog"
       aria-modal="true"
       aria-label={`${video.title} player`}
     >
-      <header className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#090a0f] px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))]">
+      <header className="flex shrink-0 items-center gap-2 border-b border-foreground/10 bg-background px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))]">
         <button
           type="button"
           onClick={close}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white active:scale-90"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
           aria-label="Close player"
         >
           <ChevronDown className="size-5" />
         </button>
-        <h2 className="min-w-0 flex-1 truncate font-display text-sm font-bold text-white">
+        <h2 className="min-w-0 flex-1 truncate font-display text-sm font-bold text-foreground">
           {video.title}
         </h2>
         <button
           type="button"
           onClick={retry}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white active:scale-90"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
           aria-label="Reload video"
         >
           <RotateCcw className="size-4" />
@@ -81,7 +81,7 @@ export function MaturePlayerModal({ video, close }: MaturePlayerModalProps) {
         <button
           type="button"
           onClick={() => void openExternal(video.watchUrl)}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white active:scale-90"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
           aria-label="Open video in browser"
         >
           <ExternalLink className="size-4" />
@@ -89,7 +89,7 @@ export function MaturePlayerModal({ video, close }: MaturePlayerModalProps) {
         <button
           type="button"
           onClick={close}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white active:scale-90"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
           aria-label="Close player"
         >
           <X className="size-4" />
@@ -112,7 +112,7 @@ export function MaturePlayerModal({ video, close }: MaturePlayerModalProps) {
           {status === "loading" && (
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/60">
               <div className="size-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <p className="text-[11px] text-white/70">Loading video…</p>
+              <p className="text-[11px] text-foreground/70">Loading video…</p>
             </div>
           )}
 
@@ -144,7 +144,7 @@ export function MaturePlayerModal({ video, close }: MaturePlayerModalProps) {
             <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 bg-gradient-to-t from-black via-black/90 to-transparent p-3 pb-4">
               <div className="flex items-center gap-2">
                 <AlertCircle className="size-4 shrink-0 text-primary" />
-                <p className="min-w-0 flex-1 text-[11px] leading-snug text-white/80">
+                <p className="min-w-0 flex-1 text-[11px] leading-snug text-foreground/80">
                   Still loading. If nothing plays, retry — or open the video in your browser.
                 </p>
               </div>
@@ -152,7 +152,7 @@ export function MaturePlayerModal({ video, close }: MaturePlayerModalProps) {
                 <button
                   type="button"
                   onClick={retry}
-                  className="rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white active:scale-95"
+                  className="rounded-xl bg-foreground/10 px-4 py-2 text-xs font-bold text-foreground active:scale-95"
                 >
                   Retry
                 </button>
@@ -167,7 +167,7 @@ export function MaturePlayerModal({ video, close }: MaturePlayerModalProps) {
                 <button
                   type="button"
                   onClick={() => setStatus("ready")}
-                  className="ml-auto rounded-xl px-3 py-2 text-xs font-bold text-white/60 active:scale-95"
+                  className="ml-auto rounded-xl px-3 py-2 text-xs font-bold text-foreground/60 active:scale-95"
                 >
                   Dismiss
                 </button>
@@ -177,7 +177,7 @@ export function MaturePlayerModal({ video, close }: MaturePlayerModalProps) {
         </div>
       </div>
 
-      <p className="shrink-0 border-t border-white/10 bg-[#090a0f] px-4 py-2 text-[10px] text-white/50">
+      <p className="shrink-0 border-t border-foreground/10 bg-background px-4 py-2 text-[10px] text-foreground/50">
         {video.duration} · {video.watchUrl.replace(/^https:\/\/www\./, "")}
       </p>
     </div>

@@ -146,24 +146,24 @@ function ExplorePage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#090a0f] pb-24 text-foreground">
+    <div className="min-h-screen bg-background pb-24 text-foreground">
       <MobileHeader />
 
       <main className="px-4 pt-4 sm:px-6">
         {/* Search Bar */}
-        <div className="relative mb-5 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-white shadow-lg">
+        <div className="relative mb-5 flex items-center gap-2 rounded-xl border border-foreground/10 bg-foreground/[0.05] px-3.5 py-2.5 text-foreground shadow-lg">
           <Search className="size-4 text-muted-foreground" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search movies, series, anime by title or actor…"
-            className="w-full bg-transparent text-xs text-white outline-none placeholder:text-muted-foreground"
+            className="w-full bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="text-muted-foreground hover:text-white"
+              className="text-muted-foreground hover:text-foreground"
             >
               <X className="size-4" />
             </button>
@@ -174,7 +174,7 @@ function ExplorePage() {
         {query.trim().length >= 2 ? (
           <section aria-labelledby="search-results">
             <div className="mb-3 flex items-center justify-between">
-              <h2 id="search-results" className="font-display text-base font-bold text-white">
+              <h2 id="search-results" className="font-display text-base font-bold text-foreground">
                 Results for “{query}”
               </h2>
               <span className="text-xs text-muted-foreground">
@@ -183,13 +183,13 @@ function ExplorePage() {
             </div>
 
             {search.isError ? (
-              <p className="rounded-xl border border-white/10 p-6 text-center text-xs text-muted-foreground">
+              <p className="rounded-xl border border-foreground/10 p-6 text-center text-xs text-muted-foreground">
                 Search is temporarily unavailable.
               </p>
             ) : search.isLoading ? (
               <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
                 {Array.from({ length: 9 }).map((_, index) => (
-                  <div key={index} className="aspect-[2/3] animate-pulse rounded-xl bg-white/5" />
+                  <div key={index} className="aspect-[2/3] animate-pulse rounded-xl bg-foreground/5" />
                 ))}
               </div>
             ) : filteredSearch.length ? (
@@ -215,7 +215,7 @@ function ExplorePage() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 truncate text-xs font-bold text-white/90">{title.name}</p>
+                    <p className="mt-1 truncate text-xs font-bold text-foreground/90">{title.name}</p>
                     <p className="text-[10px] text-muted-foreground">
                       {title.year} • {title.type === "tv" ? "TV" : "Movie"}
                     </p>
@@ -282,7 +282,7 @@ function ExploreRail({
           </p>
           <h2
             id={`explore-${section.key}`}
-            className="font-display mt-0.5 text-base font-extrabold tracking-tight text-white sm:text-xl"
+            className="font-display mt-0.5 text-base font-extrabold tracking-tight text-foreground sm:text-xl"
           >
             {section.label}
           </h2>
@@ -294,12 +294,12 @@ function ExploreRail({
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="aspect-[2/3] w-28 shrink-0 animate-pulse rounded-xl bg-white/5"
+              className="aspect-[2/3] w-28 shrink-0 animate-pulse rounded-xl bg-foreground/5"
             />
           ))}
         </div>
       ) : isError ? (
-        <p className="rounded-xl border border-white/10 p-4 text-xs text-muted-foreground">
+        <p className="rounded-xl border border-foreground/10 p-4 text-xs text-muted-foreground">
           This category is temporarily unavailable.
         </p>
       ) : (
@@ -325,7 +325,7 @@ function ExploreRail({
                   </span>
                 )}
               </div>
-              <p className="mt-1 truncate text-xs font-bold text-white/90">{title.name}</p>
+              <p className="mt-1 truncate text-xs font-bold text-foreground/90">{title.name}</p>
               <p className="text-[10px] text-muted-foreground">{title.year}</p>
             </Link>
           ))}

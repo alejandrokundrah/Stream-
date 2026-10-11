@@ -545,22 +545,7 @@ export function loadAppSettings(): AppSettings {
 
 export function saveAppSettings(value: AppSettings): void {
   writeJson(SETTINGS_KEY, value);
-  applyTheme(value.darkMode);
   notifyLibraryChanged();
-}
-
-export function applyTheme(darkMode: boolean): void {
-  if (typeof document === "undefined") return;
-  const root = document.documentElement;
-  if (darkMode) {
-    root.classList.add("dark");
-    root.style.colorScheme = "dark";
-    root.classList.remove("light");
-  } else {
-    root.classList.remove("dark");
-    root.style.colorScheme = "light";
-    root.classList.add("light");
-  }
 }
 
 export function useSettings(): AllSettings & {
@@ -576,13 +561,11 @@ export function useSettings(): AllSettings & {
     setNotificationsState(loadNotifications());
     const loaded = loadAppSettings();
     setAppState(loaded);
-    applyTheme(loaded.darkMode);
 
     const onChange = () => {
       setNotificationsState(loadNotifications());
       const latest = loadAppSettings();
       setAppState(latest);
-      applyTheme(latest.darkMode);
     };
     window.addEventListener("streamplus:library-changed", onChange);
     return () => window.removeEventListener("streamplus:library-changed", onChange);

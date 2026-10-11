@@ -407,7 +407,7 @@ export function StreamPlayerModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] bg-black"
+      className="force-dark fixed inset-0 z-[70] bg-black"
       role="dialog"
       aria-modal="true"
       aria-label={`${title} player`}
@@ -445,7 +445,7 @@ export function StreamPlayerModal({
             {isServerMenuOpen && (
               <div
                 id="floating-player-server-menu"
-                className="absolute right-14 top-1/2 max-h-[min(70vh,28rem)] w-56 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-[#11131c]/98 p-1.5 shadow-2xl backdrop-blur-xl [scrollbar-width:thin]"
+                className="absolute right-14 top-1/2 max-h-[min(70vh,28rem)] w-56 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-xl border border-foreground/15 bg-surface/98 p-1.5 shadow-2xl backdrop-blur-xl [scrollbar-width:thin]"
               >
                 <div className="flex items-center justify-between px-2 py-1.5">
                   <p className="text-[9px] font-black uppercase tracking-wider text-muted-foreground">
@@ -477,12 +477,12 @@ export function StreamPlayerModal({
                       className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-bold transition ${
                         isSelected
                           ? "bg-primary text-white"
-                          : "text-white/80 hover:bg-white/10 hover:text-white"
+                          : "text-foreground/80 hover:bg-foreground/10 hover:text-foreground"
                       }`}
                     >
                       <span>{server.name}</span>
                       <span
-                        className={`text-[9px] ${isSelected ? "text-white/80" : "text-white/45"}`}
+                        className={`text-[9px] ${isSelected ? "text-foreground/80" : "text-foreground/45"}`}
                       >
                         {server.tag}
                       </span>
@@ -518,7 +518,7 @@ export function StreamPlayerModal({
                 triggerHaptic("light");
                 close();
               }}
-              className={`${chromeInteractive} pointer-events-auto flex size-9 items-center justify-center rounded-full bg-white/[0.08] text-white transition hover:bg-white/15 active:scale-90`}
+              className={`${chromeInteractive} pointer-events-auto flex size-9 items-center justify-center rounded-full bg-foreground/[0.08] text-foreground transition hover:bg-foreground/15 active:scale-90`}
               aria-label="Close player"
             >
               <ChevronDown className="size-5" />
@@ -531,7 +531,7 @@ export function StreamPlayerModal({
                   {activeServer.name} {activeServer.tag}
                 </span>
               </div>
-              <h2 className="font-display truncate text-xs font-bold text-white sm:text-sm">
+              <h2 className="font-display truncate text-xs font-bold text-foreground sm:text-sm">
                 {title}
                 {mediaType === "tv" && (
                   <span className="ml-1.5 text-muted-foreground font-normal">
@@ -549,7 +549,7 @@ export function StreamPlayerModal({
               <button
                 type="button"
                 onClick={onToggleWatchlist}
-                className="flex size-8 items-center justify-center rounded-full bg-white/[0.06] text-white hover:bg-white/10 active:scale-90"
+                className="flex size-8 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground hover:bg-foreground/10 active:scale-90"
                 title={isSaved ? "Saved in My List" : "Add to My List"}
               >
                 {isSaved ? (
@@ -564,7 +564,7 @@ export function StreamPlayerModal({
             <button
               type="button"
               onClick={handleShare}
-              className="flex size-8 items-center justify-center rounded-full bg-white/[0.06] text-white hover:bg-white/10 active:scale-90"
+              className="flex size-8 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground hover:bg-foreground/10 active:scale-90"
               title="Share"
             >
               <Share2 className="size-3.5" />
@@ -578,7 +578,7 @@ export function StreamPlayerModal({
                 setIsServerMenuOpen((open) => !open);
               }}
               className={`flex size-8 items-center justify-center rounded-full transition hover:bg-white/10 active:scale-90 ${
-                isServerMenuOpen ? "bg-primary text-white" : "bg-white/[0.06] text-white"
+                isServerMenuOpen ? "bg-primary text-white" : "bg-foreground/[0.06] text-foreground"
               }`}
               title="Choose a streaming server"
               aria-expanded={isServerMenuOpen}
@@ -594,7 +594,7 @@ export function StreamPlayerModal({
                 triggerHaptic("light");
                 void openExternal(activeServer.url);
               }}
-              className="flex size-8 items-center justify-center rounded-full bg-white/[0.06] text-white hover:bg-white/10 active:scale-90"
+              className="flex size-8 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground hover:bg-foreground/10 active:scale-90"
               title="Open in Browser"
             >
               <ExternalLink className="size-3.5" />
@@ -607,7 +607,7 @@ export function StreamPlayerModal({
                 triggerHaptic("light");
                 close();
               }}
-              className="flex size-8 items-center justify-center rounded-full bg-white/[0.06] text-white hover:bg-white/10 active:scale-90"
+              className="flex size-8 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground hover:bg-foreground/10 active:scale-90"
               aria-label="Close"
             >
               <X className="size-4" />
@@ -618,7 +618,7 @@ export function StreamPlayerModal({
           {isServerMenuOpen && (
             <div
               id="player-server-menu"
-              className="stream-player-chrome pointer-events-auto absolute right-[max(0.75rem,var(--safe-right))] top-[calc(var(--safe-top)+3.5rem)] z-40 w-56 overflow-hidden rounded-xl border border-white/15 bg-[#11131c]/98 p-1.5 shadow-2xl backdrop-blur-xl"
+              className="stream-player-chrome pointer-events-auto absolute right-[max(0.75rem,var(--safe-right))] top-[calc(var(--safe-top)+3.5rem)] z-40 w-56 overflow-hidden rounded-xl border border-foreground/15 bg-surface/98 p-1.5 shadow-2xl backdrop-blur-xl"
             >
               <div className="flex items-center justify-between px-2 py-1.5">
                 <p className="text-[9px] font-black uppercase tracking-wider text-muted-foreground">
@@ -650,12 +650,12 @@ export function StreamPlayerModal({
                     className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-bold transition ${
                       isSelected
                         ? "bg-primary text-white"
-                        : "text-white/80 hover:bg-white/10 hover:text-white"
+                        : "text-foreground/80 hover:bg-foreground/10 hover:text-foreground"
                     }`}
                   >
                     <span>{server.name}</span>
                     <span
-                      className={`text-[9px] ${isSelected ? "text-white/80" : "text-white/45"}`}
+                      className={`text-[9px] ${isSelected ? "text-foreground/80" : "text-foreground/45"}`}
                     >
                       {server.tag}
                     </span>
@@ -686,12 +686,12 @@ export function StreamPlayerModal({
                 {!loadFailed && (
                   <div className="size-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 )}
-                <p className="text-[11px] font-medium tracking-wide text-white/70">
+                <p className="text-[11px] font-medium tracking-wide text-foreground/70">
                   {loadFailed
                     ? `${activeServer.name} isn't responding`
                     : `Loading ${activeServer.name}…`}
                 </p>
-                <p className="text-[10px] text-white/40">
+                <p className="text-[10px] text-foreground/40">
                   {loadFailed
                     ? "Pick another server from the menu"
                     : "If nothing loads, choose another server from the menu"}
@@ -701,7 +701,7 @@ export function StreamPlayerModal({
                     <button
                       type="button"
                       onClick={retryActiveServer}
-                      className="rounded-lg bg-white/10 px-3 py-2 text-[10px] font-bold text-white hover:bg-white/15"
+                      className="rounded-lg bg-foreground/10 px-3 py-2 text-[10px] font-bold text-foreground hover:bg-foreground/15"
                     >
                       Retry server
                     </button>
@@ -756,7 +756,7 @@ export function StreamPlayerModal({
                   <button
                     type="button"
                     onClick={() => setShowEpisodesDrawer(!showEpisodesDrawer)}
-                    className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] font-bold text-white transition active:scale-95 hover:bg-white/10"
+                    className="flex items-center gap-1 rounded-lg border border-foreground/10 bg-foreground/[0.06] px-2.5 py-1 text-[10px] font-bold text-foreground transition active:scale-95 hover:bg-foreground/10"
                   >
                     <ListVideo className="size-3 text-primary" />
                     <span>Episodes ({episodesList.length})</span>
@@ -784,11 +784,11 @@ export function StreamPlayerModal({
         {/* Drawer for TV Episodes inside the player */}
         {showEpisodesDrawer && mediaType === "tv" && episodesList.length > 0 && (
           <div
-            className="hidden absolute inset-x-0 bottom-0 z-30 max-h-[60%] flex flex-col rounded-t-2xl border-t border-white/15 bg-[#0d0f17]/95 p-3.5 backdrop-blur-2xl shadow-2xl animate-in slide-in-from-bottom duration-200"
+            className="hidden absolute inset-x-0 bottom-0 z-30 max-h-[60%] flex flex-col rounded-t-2xl border-t border-foreground/15 bg-[#0d0f17]/95 p-3.5 backdrop-blur-2xl shadow-2xl animate-in slide-in-from-bottom duration-200"
             style={{ display: "none" }}
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-2">
-              <h3 className="font-display text-xs font-bold text-white">
+            <div className="flex items-center justify-between border-b border-foreground/10 pb-2">
+              <h3 className="font-display text-xs font-bold text-foreground">
                 Season {season} Episodes
               </h3>
               <button
@@ -813,8 +813,8 @@ export function StreamPlayerModal({
                   }}
                   className={`flex items-center justify-between rounded-xl border p-2 text-left cursor-pointer transition active:scale-98 ${
                     currentEpisode === ep.episode_number
-                      ? "border-primary bg-primary/15 text-white"
-                      : "border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/10"
+                      ? "border-primary bg-primary/15 text-foreground"
+                      : "border-foreground/10 bg-foreground/[0.04] text-foreground/70 hover:bg-foreground/10"
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0 pr-2">
@@ -836,7 +836,7 @@ export function StreamPlayerModal({
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black px-8 text-center">
             <RotateCcw className="size-12 animate-[spin_3s_linear_infinite] text-primary" />
             <div>
-              <p className="font-display text-lg font-black text-white">Rotate your phone</p>
+              <p className="font-display text-lg font-black text-foreground">Rotate your phone</p>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                 {title} plays in full-screen landscape.
               </p>
@@ -847,7 +847,7 @@ export function StreamPlayerModal({
                 triggerHaptic("light");
                 close();
               }}
-              className="rounded-xl bg-white/10 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 active:scale-95"
+              className="rounded-xl bg-foreground/10 px-5 py-2.5 text-xs font-bold text-foreground transition hover:bg-foreground/20 active:scale-95"
             >
               Go back
             </button>
