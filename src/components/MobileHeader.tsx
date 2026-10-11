@@ -188,9 +188,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
       >
         {/* Mobile: greeting */}
         <div className="flex items-center gap-3 px-5 pb-3 pt-2 md:hidden">
-          {activeProfile && (
-            <ProfileAvatar profile={activeProfile} className="size-12 rounded-full text-lg" />
-          )}
+          <ProfileAvatar profile={activeProfile} className="size-12 rounded-full text-lg" />
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-lg font-bold leading-tight text-foreground">
               {isKids

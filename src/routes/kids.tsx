@@ -1,10 +1,18 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Search, X } from "lucide-react";
+import { Search } from "lucide-react";
 import { tmdbFetch } from "../lib/tmdb-client";
-import { triggerHaptic } from "../lib/haptics";
-import { MobileHeader } from "../components/MobileHeader";
+import {
+  ChipRow,
+  GridSkeleton,
+  LoadMore,
+  PageShell,
+  PosterGrid,
+  PosterTile,
+  SearchField,
+  StateMessage,
+} from "../components/page";
 
 export const Route = createFileRoute("/kids")({ component: KidsPage });
 
@@ -108,107 +116,48 @@ function KidsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-background pb-24 text-foreground">
-      <MobileHeader />
+    <PageShell title="Kids">
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        placeholder="Search kids animation and series…"
+      />
+      <ChipRow options={genreOptions} value={selectedGenre} onChange={setSelectedGenre} />
 
-      <main className="px-4 pt-4 sm:px-6">
-        {/* Search Input Bar */}
-        <div className="relative mb-3 flex items-center gap-2 rounded-xl border border-foreground/10 bg-foreground/[0.05] px-3 py-2 text-foreground">
-          <Search className="size-4 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search kids animation and series…"
-            className="w-full bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <X className="size-3.5" />
-            </button>
-          )}
-        </div>
+      {isLoading && <GridSkeleton count={16} />}
 
-        {/* Scrollable Genre Chips */}
-        <div className="no-scrollbar mb-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
-          {genreOptions.map((genre) => (
-            <button
-              key={genre}
-              onClick={() => {
-                triggerHaptic("selection");
-                setSelectedGenre(genre);
-              }}
-              className={`shrink-0 rounded-full px-3.5 py-1 text-xs font-bold transition active:scale-95 ${
-                selectedGenre === genre
-                  ? "bg-primary text-white shadow-md shadow-primary/20"
-                  : "bg-foreground/[0.06] text-foreground/70 hover:bg-foreground/10 hover:text-foreground"
-              }`}
-            >
-              {genre}
-            </button>
-          ))}
-        </div>
+      {isError && (
+        <StateMessage
+          title="Kids catalog is temporarily unavailable."
+          text="Please try again in a moment."
+        />
+      )}
 
-        {/* Loading / Error States */}
-        {isLoading && (
-          <div className="flex h-64 flex-col items-center justify-center gap-2">
-            <div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            <p className="text-xs text-muted-foreground">Loading kids series…</p>
-          </div>
-        )}
+      {!isLoading && !isError && filtered.length === 0 && (
+        <StateMessage icon={Search} title="No kids series match that search." />
+      )}
 
-        {isError && (
-          <div className="py-20 text-center text-xs text-muted-foreground">
-            Kids catalog is temporarily unavailable.
-          </div>
-        )}
-
-        {!isLoading && !isError && filtered.length === 0 && (
-          <div className="py-20 text-center text-xs text-muted-foreground">
-            No kids series match that search.
-          </div>
-        )}
-
-        {/* Grid */}
-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
-          {filtered.map((t) => (
-            <Link
-              key={t.id}
+      {filtered.length > 0 && (
+        <PosterGrid>
+          {filtered.map((item) => (
+            <PosterTile
+              key={item.id}
               to="/title/$id/$type"
-              params={{ id: String(t.id), type: "tv" }}
-              onClick={() => triggerHaptic("light")}
-              className="group min-w-0 text-left active:scale-95 transition-transform"
-            >
-              <div className="poster-card aspect-[2/3] overflow-hidden bg-surface">
-                <img
-                  src={t.poster}
-                  alt={t.name}
-                  loading="lazy"
-                  className="size-full object-cover transition duration-300 group-hover:scale-105"
-                />
-              </div>
-              <p className="mt-1 truncate text-xs font-bold text-foreground/90">{t.name}</p>
-              <p className="text-[10px] text-muted-foreground">
-                {t.year} {t.genres[0] ? `• ${t.genres[0]}` : ""}
-              </p>
-            </Link>
+              params={{ id: String(item.id), type: "tv" }}
+              image={item.poster}
+              name={item.name}
+              detail={[item.year, item.genres[0]].filter(Boolean).join(" • ")}
+            />
           ))}
-        </div>
+        </PosterGrid>
+      )}
 
-        {/* Infinite Scroll Sentinel */}
-        <div ref={loadMoreRef} className="flex min-h-16 items-center justify-center py-6">
-          {isFetchingNextPage && (
-            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              Loading more kids content…
-            </div>
-          )}
-        </div>
-      </main>
-    </div>
+      <LoadMore
+        sentinelRef={loadMoreRef}
+        loading={isFetchingNextPage}
+        label="Loading more kids content…"
+      />
+    </PageShell>
   );
 }
 

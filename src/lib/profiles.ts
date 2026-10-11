@@ -20,7 +20,7 @@ const PROFILE_EVENT = "streamplus:profiles-changed";
 export const STANDARD_PROFILE: StreamProfile = {
   id: "standard-session",
   name: "Standard",
-  image: "avatar-blue",
+  image: "avatar-default",
   isKids: false,
   createdAt: 1,
   lastActiveAt: 1,
@@ -36,7 +36,13 @@ export const KIDS_PROFILE: StreamProfile = {
 };
 
 export const FIXED_PROFILES: StreamProfile[] = [STANDARD_PROFILE, KIDS_PROFILE];
-export const avatarOptions = ["avatar-blue", "avatar-kids", "avatar-purple", "avatar-coral"];
+export const avatarOptions = [
+  "avatar-default",
+  "avatar-anonymous",
+  "avatar-kids",
+  "avatar-purple",
+  "avatar-coral",
+];
 
 function getStoredMode(): "standard" | "kids" {
   if (typeof window === "undefined") return "standard";
