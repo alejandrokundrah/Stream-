@@ -193,11 +193,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
           )}
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-lg font-bold leading-tight text-foreground">
-              {isKids
-                ? "Hi, superstar"
-                : activeProfile?.name
-                  ? `Hi, ${activeProfile.name}`
-                  : "Hi there"}
+              {isKids ? "Hi, superstar" : "Hi there"}
             </p>
             <p className="truncate text-sm text-muted-foreground">
               {isKids ? "Let's watch something fun" : "Let's watch a movie"}

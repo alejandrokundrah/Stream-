@@ -11,6 +11,8 @@ export type StreamProfile = {
   lastActiveAt: number;
 };
 
+type ProfileInput = Pick<StreamProfile, "name" | "image" | "isKids">;
+
 export const MAX_PROFILES = 2;
 const SESSION_MODE_KEY = "streamplus:session-mode";
 const PROFILE_EVENT = "streamplus:profiles-changed";
@@ -98,7 +100,10 @@ export function useProfiles() {
     return true;
   };
 
-  const setActiveProfile = async (id: string): Promise<boolean> => {
+  const setActiveProfile = async (
+    id: string,
+    _options?: { skipPin?: boolean },
+  ): Promise<boolean> => {
     if (id === "kids-session") {
       return setKidsMode(true);
     }
@@ -118,10 +123,10 @@ export function useProfiles() {
     setKidsMode,
     setActiveProfile,
     // Stubs for backwards compatibility:
-    createProfile: async () => null,
+    createProfile: async (_input: ProfileInput): Promise<StreamProfile | null> => null,
     addProfile: () => null,
-    updateProfile: async () => true,
-    deleteProfile: async () => false,
+    updateProfile: async (_id: string, _patch: Partial<ProfileInput>): Promise<boolean> => true,
+    deleteProfile: async (_id: string): Promise<boolean> => false,
   };
 }
 

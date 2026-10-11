@@ -55,7 +55,7 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
   // where a second tap could start a competing save before the first resolved.
   const submittingRef = useRef(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
-  const focusTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const focusTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (open) {

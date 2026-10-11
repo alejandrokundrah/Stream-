@@ -445,6 +445,7 @@ export type AppSettings = {
   hdQuality: boolean;
   wifiOnlyDownloads: boolean;
   subtitlesOn: boolean;
+  matureContent: boolean;
 };
 
 export type AllSettings = {
@@ -472,6 +473,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   hdQuality: true,
   wifiOnlyDownloads: false,
   subtitlesOn: false,
+  matureContent: false,
 };
 
 export function toMediaKind(value: string): MediaKind {

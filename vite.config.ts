@@ -7,8 +7,10 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
-  define: {
-    "import.meta.env.view_key": JSON.stringify(process.env.view_key ?? ""),
+  vite: {
+    define: {
+      "import.meta.env.view_key": JSON.stringify(process.env.view_key ?? ""),
+    },
   },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
