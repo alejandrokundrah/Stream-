@@ -662,7 +662,15 @@ function SectionContent({
 }) {
   switch (section) {
     case "profile":
-      return <ProfilePanel profile={profile} onBack={onBack} onToggleKids={onToggleKids} />;
+      return (
+        <ProfilePanel
+          profile={profile}
+          settings={settings}
+          update={update}
+          onBack={onBack}
+          onToggleKids={onToggleKids}
+        />
+      );
     case "language":
       return <LanguagePanel settings={settings} update={update} onBack={onBack} />;
     case "legal":
@@ -867,24 +875,60 @@ function SectionContent({
 
 function ProfilePanel({
   profile,
+  settings,
+  update,
   onBack,
   onToggleKids,
 }: {
   profile: StreamProfile;
+  settings: ProfileSettingsRecord;
+  update: (patch: Partial<Omit<ProfileSettingsRecord, "profileId" | "updatedAt">>) => Promise<void>;
   onBack: () => void;
   onToggleKids: () => void;
 }) {
+  const [name, setName] = useState(settings.displayName);
+  const trimmedName = name.trim();
+  const shownName = settings.displayName || profile.name;
+
   return (
     <Panel title="Edit Profile" description="Your profile on this device." onBack={onBack}>
       <div className="card-soft mb-5 flex items-center gap-4 rounded-3xl p-5">
         <ProfileAvatar profile={profile} className="size-16 rounded-full text-2xl" />
         <div className="min-w-0">
-          <p className="truncate font-display text-xl font-bold text-foreground">{profile.name}</p>
+          <p className="truncate font-display text-xl font-bold text-foreground">{shownName}</p>
           <p className="text-sm text-muted-foreground">
             {profile.isKids ? "Kids session" : "Standard session"}
           </p>
         </div>
       </div>
+      <Group title="Display name">
+        <form
+          className="flex gap-2 p-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (trimmedName !== settings.displayName) void update({ displayName: trimmedName });
+          }}
+        >
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={24}
+            placeholder="Your name"
+            aria-label="Display name"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+          />
+          <button
+            type="submit"
+            disabled={trimmedName === settings.displayName}
+            className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition active:scale-95 disabled:opacity-50"
+          >
+            Save
+          </button>
+        </form>
+        <p className="px-4 pb-4 text-xs text-muted-foreground">
+          Shown in the Home greeting. Leave it empty for a generic hello.
+        </p>
+      </Group>
       <Group title="Session">
         <Toggle
           label="Kids Mode"

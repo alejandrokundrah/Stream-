@@ -195,8 +195,8 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
             <p className="truncate font-display text-lg font-bold leading-tight text-foreground">
               {isKids
                 ? "Hi, superstar"
-                : activeProfile?.name
-                  ? `Hi, ${activeProfile.name}`
+                : profileSettings.settings?.displayName
+                  ? `Hi, ${profileSettings.settings.displayName}`
                   : "Hi there"}
             </p>
             <p className="truncate text-sm text-muted-foreground">

@@ -122,7 +122,7 @@ async function sportsFetch(path: string): Promise<unknown> {
 function normalizeMatches(payload: unknown): SportsMatch[] {
   const rows = Array.isArray(payload) ? payload : [];
   return rows
-    .map((row, index) => {
+    .map((row, index): SportsMatch | null => {
       if (typeof row !== "object" || row === null) return null;
       const match = row as Record<string, unknown>;
       const rawSources = match["sources"];
@@ -370,7 +370,9 @@ function SportsPage() {
 
         {/* Official Hubs */}
         <section className="mt-8">
-          <h2 className="font-display text-base font-bold text-foreground mb-3">Official League Hubs</h2>
+          <h2 className="font-display text-base font-bold text-foreground mb-3">
+            Official League Hubs
+          </h2>
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {officialHubs.map((r) => (
               <ResourceCard key={r.name} resource={r} />

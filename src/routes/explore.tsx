@@ -5,7 +5,8 @@ import { Flame, Orbit, Play, Search, Skull, Sparkles, Star, X, Zap } from "lucid
 import { tmdbFetch } from "../lib/tmdb-client";
 import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "../components/MobileHeader";
-import { filterMatureContent, useSettings } from "../lib/library";
+import { filterMatureContent } from "../lib/library";
+import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles";
 
 export const Route = createFileRoute("/explore")({
@@ -120,7 +121,7 @@ async function discover(params: string, key: string, kidsOnly = false): Promise<
 
 function ExplorePage() {
   const [query, setQuery] = useState("");
-  const settings = useSettings();
+  const allowMature = useAllowMature();
   const { activeProfile } = useProfiles();
   const kidsOnly = activeProfile?.isKids === true;
   const search = useQuery({
@@ -138,11 +139,11 @@ function ExplorePage() {
           name: t.name,
           rating: t.rating,
         }),
-        settings.app.matureContent,
+        allowMature,
       ).filter(
         (title) => !kidsOnly || title.genreIds.some((id) => [16, 10751, 10762].includes(id)),
       ),
-    [kidsOnly, search.data, settings.app.matureContent],
+    [kidsOnly, search.data, allowMature],
   );
 
   return (
@@ -189,7 +190,10 @@ function ExplorePage() {
             ) : search.isLoading ? (
               <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
                 {Array.from({ length: 9 }).map((_, index) => (
-                  <div key={index} className="aspect-[2/3] animate-pulse rounded-xl bg-foreground/5" />
+                  <div
+                    key={index}
+                    className="aspect-[2/3] animate-pulse rounded-xl bg-foreground/5"
+                  />
                 ))}
               </div>
             ) : filteredSearch.length ? (
@@ -215,7 +219,9 @@ function ExplorePage() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 truncate text-xs font-bold text-foreground/90">{title.name}</p>
+                    <p className="mt-1 truncate text-xs font-bold text-foreground/90">
+                      {title.name}
+                    </p>
                     <p className="text-[10px] text-muted-foreground">
                       {title.year} • {title.type === "tv" ? "TV" : "Movie"}
                     </p>
@@ -235,7 +241,7 @@ function ExplorePage() {
               <ExploreRail
                 key={section.key}
                 section={section}
-                allowMature={settings.app.matureContent}
+                allowMature={allowMature}
                 kidsOnly={kidsOnly}
               />
             ))}

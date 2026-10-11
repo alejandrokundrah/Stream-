@@ -63,6 +63,8 @@ export type ProfileSettingsRecord = {
   downloadWifiOnly: boolean;
   hiddenContinueWatching: string[];
   matureContent: boolean;
+  /** Name shown in the Home greeting. Empty means use the generic greeting. */
+  displayName: string;
   updatedAt: number;
 };
 

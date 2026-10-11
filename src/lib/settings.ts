@@ -44,6 +44,7 @@ export const DEFAULT_PROFILE_SETTINGS: Omit<ProfileSettingsRecord, "profileId" |
   downloadWifiOnly: true,
   hiddenContinueWatching: [],
   matureContent: false,
+  displayName: "",
 };
 
 export const DEFAULT_APP_SETTINGS: Omit<AppSettingsRecord, "updatedAt"> = {
@@ -95,6 +96,7 @@ const normalizeProfileSettings = (
   profileId,
   ...DEFAULT_PROFILE_SETTINGS,
   ...(value ?? {}),
+  displayName: typeof value?.displayName === "string" ? value.displayName.trim().slice(0, 24) : "",
   blockedTitles: Array.isArray(value?.blockedTitles) ? value!.blockedTitles : [],
   hiddenContinueWatching: Array.isArray(value?.hiddenContinueWatching)
     ? value!.hiddenContinueWatching
@@ -239,7 +241,10 @@ export function isTitleAllowedForProfile(
     return false;
 
   // Check if content is mature (adult or rating >= 18)
-  const isMature = title.adult === true || (typeof title.rating === "number" && title.rating >= 18) || (typeof title.rating === "string" && parseFloat(title.rating) >= 18);
+  const isMature =
+    title.adult === true ||
+    (typeof title.rating === "number" && title.rating >= 18) ||
+    (typeof title.rating === "string" && parseFloat(title.rating) >= 18);
 
   // If content is mature, check maturity level and PIN bypass
   if (isMature) {
@@ -248,7 +253,8 @@ export function isTitleAllowedForProfile(
       return false;
     }
     // If no PIN or PIN bypassed, check maturity level
-    if (settings.maturityLevel === "kids") return title.kidFriendly === true && title.adult !== true;
+    if (settings.maturityLevel === "kids")
+      return title.kidFriendly === true && title.adult !== true;
     if (settings.maturityLevel === "teens") {
       const rating =
         typeof title.rating === "string" ? Number.parseFloat(title.rating) : (title.rating ?? 0);
@@ -256,7 +262,8 @@ export function isTitleAllowedForProfile(
     }
   } else {
     // Non-mature content: check maturity level for kids/teens
-    if (settings.maturityLevel === "kids") return title.kidFriendly === true && title.adult !== true;
+    if (settings.maturityLevel === "kids")
+      return title.kidFriendly === true && title.adult !== true;
     if (settings.maturityLevel === "teens") {
       const rating =
         typeof title.rating === "string" ? Number.parseFloat(title.rating) : (title.rating ?? 0);
