@@ -18,8 +18,10 @@ import { Route as MoviesRouteImport } from './routes/movies'
 import { Route as PlatformsRouteImport } from './routes/platforms'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProfilesRouteImport } from './routes/profiles'
+import { Route as SearchRouteImport } from './routes/search'
 import { Route as SeriesRouteImport } from './routes/series'
 import { Route as SportsRouteImport } from './routes/sports'
+import { Route as TopSearchesRouteImport } from './routes/top-searches'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as ApiHistoryRouteImport } from './routes/api.history'
 import { Route as ApiMatureRouteImport } from './routes/api.mature'
@@ -74,6 +76,11 @@ const ProfilesRoute = ProfilesRouteImport.update({
   path: '/profiles',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SeriesRoute = SeriesRouteImport.update({
   id: '/series',
   path: '/series',
@@ -82,6 +89,11 @@ const SeriesRoute = SeriesRouteImport.update({
 const SportsRoute = SportsRouteImport.update({
   id: '/sports',
   path: '/sports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TopSearchesRoute = TopSearchesRouteImport.update({
+  id: '/top-searches',
+  path: '/top-searches',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WatchlistRoute = WatchlistRouteImport.update({
@@ -135,8 +147,10 @@ export interface FileRoutesByFullPath {
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
   '/profiles': typeof ProfilesRoute
+  '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/sports': typeof SportsRoute
+  '/top-searches': typeof TopSearchesRoute
   '/watchlist': typeof WatchlistRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/mature': typeof ApiMatureRoute
@@ -156,8 +170,10 @@ export interface FileRoutesByTo {
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
   '/profiles': typeof ProfilesRoute
+  '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/sports': typeof SportsRoute
+  '/top-searches': typeof TopSearchesRoute
   '/watchlist': typeof WatchlistRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/mature': typeof ApiMatureRoute
@@ -178,8 +194,10 @@ export interface FileRoutesById {
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
   '/profiles': typeof ProfilesRoute
+  '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/sports': typeof SportsRoute
+  '/top-searches': typeof TopSearchesRoute
   '/watchlist': typeof WatchlistRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/mature': typeof ApiMatureRoute
@@ -201,8 +219,10 @@ export interface FileRouteTypes {
     | '/platforms'
     | '/profile'
     | '/profiles'
+    | '/search'
     | '/series'
     | '/sports'
+    | '/top-searches'
     | '/watchlist'
     | '/api/history'
     | '/api/mature'
@@ -222,8 +242,10 @@ export interface FileRouteTypes {
     | '/platforms'
     | '/profile'
     | '/profiles'
+    | '/search'
     | '/series'
     | '/sports'
+    | '/top-searches'
     | '/watchlist'
     | '/api/history'
     | '/api/mature'
@@ -243,8 +265,10 @@ export interface FileRouteTypes {
     | '/platforms'
     | '/profile'
     | '/profiles'
+    | '/search'
     | '/series'
     | '/sports'
+    | '/top-searches'
     | '/watchlist'
     | '/api/history'
     | '/api/mature'
@@ -265,8 +289,10 @@ export interface RootRouteChildren {
   PlatformsRoute: typeof PlatformsRoute
   ProfileRoute: typeof ProfileRoute
   ProfilesRoute: typeof ProfilesRoute
+  SearchRoute: typeof SearchRoute
   SeriesRoute: typeof SeriesRoute
   SportsRoute: typeof SportsRoute
+  TopSearchesRoute: typeof TopSearchesRoute
   WatchlistRoute: typeof WatchlistRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiMatureRoute: typeof ApiMatureRoute
@@ -342,6 +368,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfilesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/series': {
       id: '/series'
       path: '/series'
@@ -354,6 +387,13 @@ declare module '@tanstack/react-router' {
       path: '/sports'
       fullPath: '/sports'
       preLoaderRoute: typeof SportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/top-searches': {
+      id: '/top-searches'
+      path: '/top-searches'
+      fullPath: '/top-searches'
+      preLoaderRoute: typeof TopSearchesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/watchlist': {
@@ -425,8 +465,10 @@ const rootRouteChildren: RootRouteChildren = {
   PlatformsRoute: PlatformsRoute,
   ProfileRoute: ProfileRoute,
   ProfilesRoute: ProfilesRoute,
+  SearchRoute: SearchRoute,
   SeriesRoute: SeriesRoute,
   SportsRoute: SportsRoute,
+  TopSearchesRoute: TopSearchesRoute,
   WatchlistRoute: WatchlistRoute,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiMatureRoute: ApiMatureRoute,

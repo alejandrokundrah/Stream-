@@ -118,7 +118,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
     if (onOpenSearch) {
       onOpenSearch();
     } else {
-      void navigate({ to: "/explore" });
+      void navigate({ to: "/search" });
     }
   };
 
