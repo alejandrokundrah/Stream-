@@ -5,7 +5,8 @@ import { Play, Search, Star, X } from "lucide-react";
 import { tmdbFetch } from "../lib/tmdb-client";
 import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "../components/MobileHeader";
-import { filterMatureContent, useSettings } from "../lib/library";
+import { filterMatureContent } from "../lib/library";
+import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles";
 
 export const Route = createFileRoute("/series")({ ssr: false, component: SeriesPage });
@@ -75,7 +76,7 @@ function SeriesPage() {
   const [selectedGenre, setSelectedGenre] = useState("All");
   const [query, setQuery] = useState("");
   const loadMoreRef = useRef<HTMLDivElement>(null);
-  const settings = useSettings();
+  const allowMature = useAllowMature();
   const { activeProfile } = useProfiles();
   const kidsOnly = activeProfile?.isKids === true;
 
@@ -135,9 +136,9 @@ function SeriesPage() {
         genres: s.genres,
         rating: s.rating,
       }),
-      settings.app.matureContent,
+      allowMature,
     );
-  }, [visibleSeries, query, selectedGenre, settings.app.matureContent]);
+  }, [visibleSeries, query, selectedGenre, allowMature]);
 
   return (
     <div className="min-h-screen bg-background pb-24 text-foreground">
@@ -232,7 +233,9 @@ function SeriesPage() {
             <div className="rounded-full border border-foreground/10 bg-foreground/5 p-6">
               <Search className="size-8 text-muted-foreground" />
             </div>
-            <p className="text-sm font-semibold text-foreground/60">No TV series match that search.</p>
+            <p className="text-sm font-semibold text-foreground/60">
+              No TV series match that search.
+            </p>
           </div>
         )}
 
