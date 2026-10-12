@@ -168,7 +168,6 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
     { label: "Movies", href: "/movies" },
     { label: "Series", href: "/series" },
     { label: "Live TV", href: "/live" },
-    ...(!isKids ? [{ label: "Music", href: "/music" }] : []),
     ...(!isKids ? [{ label: "Sports", href: "/sports" }] : []),
     { label: "Kids", href: "/kids" },
     ...(matureEnabled ? [{ label: "18+", href: "/mature" }] : []),
