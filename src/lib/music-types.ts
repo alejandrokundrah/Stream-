@@ -37,6 +37,9 @@ export type MusicSearchResult = {
 
 export type MusicDiscover = { sections: MusicSection[] };
 
+/** Chart artists and trending albums, each already in rank order. */
+export type MusicTop = { artists: MusicCard[]; albums: MusicCard[] };
+
 export type MusicCollection = {
   kind: "album" | "playlist";
   id: string;
@@ -59,4 +62,4 @@ export type MusicNext = { tracks: MusicTrack[] };
 export type MusicLyrics = { text: string | null; source?: string | undefined };
 
 export type MusicAction =
-  "discover" | "search" | "album" | "playlist" | "artist" | "next" | "lyrics";
+  "discover" | "top" | "search" | "album" | "playlist" | "artist" | "next" | "lyrics";

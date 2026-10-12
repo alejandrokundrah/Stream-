@@ -7,6 +7,7 @@ import type {
   MusicLyrics,
   MusicNext,
   MusicSearchResult,
+  MusicTop,
 } from "./music-types";
 
 /**
@@ -38,6 +39,7 @@ async function musicFetch<T>(
 
 export const musicApi = {
   discover: (signal?: AbortSignal) => musicFetch<MusicDiscover>("discover", {}, signal),
+  top: (signal?: AbortSignal) => musicFetch<MusicTop>("top", {}, signal),
   search: (q: string, signal?: AbortSignal) =>
     musicFetch<MusicSearchResult>("search", { q }, signal),
   album: (id: string, signal?: AbortSignal) => musicFetch<MusicCollection>("album", { id }, signal),

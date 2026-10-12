@@ -105,7 +105,16 @@ function TrackTile({
   );
 }
 
-function CardTile({ card, q }: { card: MusicCard; q: string | undefined }) {
+function CardTile({
+  card,
+  q,
+  rank,
+}: {
+  card: MusicCard;
+  q: string | undefined;
+  /** 1-based chart position, shown as a badge on the cover. */
+  rank?: number;
+}) {
   const round = card.kind === "artist";
   return (
     <Link
@@ -114,7 +123,19 @@ function CardTile({ card, q }: { card: MusicCard; q: string | undefined }) {
       onClick={() => triggerHaptic("light")}
       className="w-36 shrink-0 transition-transform active:scale-95"
     >
-      <CoverArt src={card.image} round={round} className="aspect-square w-full" />
+      <div className="relative">
+        <CoverArt src={card.image} round={round} className="aspect-square w-full" />
+        {rank !== undefined && (
+          <span
+            className={`absolute flex size-7 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground shadow-md ring-2 ring-background ${
+              round ? "left-1 top-1" : "left-2 top-2"
+            }`}
+            aria-label={`Number ${rank}`}
+          >
+            {rank}
+          </span>
+        )}
+      </div>
       <p className={`mt-2 truncate text-sm font-bold ${round ? "text-center" : ""}`}>
         {card.title}
       </p>
@@ -256,6 +277,50 @@ function SectionBlock({ section, q }: { section: MusicSection; q: string | undef
         </div>
       )}
     </section>
+  );
+}
+
+/** Ranked Top Artists and Top Albums rails. Quietly absent if the charts can't be loaded. */
+function TopView({ q }: { q: string | undefined }) {
+  const query = useQuery({
+    queryKey: ["music", "top"],
+    queryFn: ({ signal }) => musicApi.top(signal),
+    staleTime: STALE * 6,
+    retry: 1,
+  });
+
+  if (query.isPending)
+    return (
+      <div className="mt-8">
+        <RailSkeleton />
+      </div>
+    );
+  if (query.isError) return null;
+
+  const { artists, albums } = query.data;
+  return (
+    <>
+      {artists.length > 0 && (
+        <section className="mt-8" aria-label="Top artists">
+          <SectionBar title="Top Artists" />
+          <Rail>
+            {artists.map((card, index) => (
+              <CardTile key={card.id} card={card} q={q} rank={index + 1} />
+            ))}
+          </Rail>
+        </section>
+      )}
+      {albums.length > 0 && (
+        <section className="mt-8" aria-label="Top albums">
+          <SectionBar title="Top Albums" />
+          <Rail>
+            {albums.map((card, index) => (
+              <CardTile key={card.id} card={card} q={q} rank={index + 1} />
+            ))}
+          </Rail>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -559,7 +624,10 @@ function MusicPage() {
       ) : q ? (
         <SearchView key={q} q={q} />
       ) : (
-        <DiscoverView q={q} />
+        <>
+          <TopView q={q} />
+          <DiscoverView q={q} />
+        </>
       )}
     </PageShell>
   );

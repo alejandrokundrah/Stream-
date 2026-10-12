@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Bookmark, CircleUserRound, LayoutGrid, Search } from "lucide-react";
+import { AudioLines, Bookmark, CircleUserRound, LayoutGrid, Search } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
+import { useProfiles } from "../lib/profiles";
 
 const tabs = [
   { label: "Home", href: "/", icon: LayoutGrid, match: (path: string) => path === "/" },
@@ -10,6 +11,13 @@ const tabs = [
     icon: Search,
     match: (path: string) =>
       path.startsWith("/explore") || path.startsWith("/search") || path.startsWith("/top-searches"),
+  },
+  {
+    label: "Music",
+    href: "/music",
+    icon: AudioLines,
+    match: (path: string) => path.startsWith("/music"),
+    hideForKids: true,
   },
   {
     label: "My List",
@@ -28,6 +36,8 @@ const tabs = [
 /** Icon-only bottom tab bar: the active tab is violet with a short underline. */
 export function MobileNavBar() {
   const pathname = useLocation().pathname;
+  const { isKids } = useProfiles();
+  const visibleTabs = tabs.filter((tab) => !(isKids && "hideForKids" in tab && tab.hideForKids));
 
   return (
     <nav
@@ -35,7 +45,7 @@ export function MobileNavBar() {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl md:hidden"
     >
       <ul className="mx-auto flex max-w-md items-center justify-around px-4 pt-2">
-        {tabs.map((tab) => {
+        {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const active = tab.match(pathname);
           return (

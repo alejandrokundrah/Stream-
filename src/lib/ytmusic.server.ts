@@ -6,7 +6,7 @@
  * parsers are maintained upstream. Only public, signed-out features are used.
  * Results are normalised into the small shapes in `music-types.ts`.
  */
-import Innertube from "youtubei.js/cf-worker";
+import Innertube, { YTNodes } from "youtubei.js/cf-worker";
 import type {
   MusicArtist,
   MusicCard,
@@ -17,6 +17,7 @@ import type {
   MusicNext,
   MusicSearchResult,
   MusicSection,
+  MusicTop,
   MusicTrack,
 } from "./music-types";
 
@@ -217,6 +218,56 @@ export async function discover(): Promise<MusicDiscover> {
     return [section];
   });
   return { sections };
+}
+
+/** Browses a YouTube Music page and returns every album / artist / playlist card on it, in page order. */
+async function browseCards(
+  yt: Innertube,
+  browseId: string,
+  formData?: Record<string, unknown>,
+): Promise<MusicCard[]> {
+  const page = await yt.actions.execute("/browse", {
+    browseId,
+    client: "YTMUSIC",
+    parse: true,
+    ...(formData ? { formData } : {}),
+  });
+  const items: unknown[] = page.contents_memo
+    ? [...page.contents_memo.getType(YTNodes.MusicResponsiveListItem, YTNodes.MusicTwoRowItem)]
+    : [];
+  return cardsFrom(items);
+}
+
+/**
+ * Top artists come from the Charts page (global, like ytmusicapi's default "ZZ"),
+ * top albums from YouTube Music's new / trending albums page. YouTube Music has no
+ * "top albums" chart of its own, so trending releases stand in for it.
+ */
+export async function top(): Promise<MusicTop> {
+  const yt = await getClient();
+
+  const chartArtists = async (): Promise<MusicCard[]> => {
+    const global = await browseCards(yt, "FEmusic_charts", { selectedValues: ["ZZ"] }).catch(
+      () => [],
+    );
+    const found = global.filter((card) => card.kind === "artist");
+    if (found.length > 0) return found;
+    return (await browseCards(yt, "FEmusic_charts")).filter((card) => card.kind === "artist");
+  };
+
+  const trendingAlbums = async (): Promise<MusicCard[]> => {
+    const releases = await browseCards(yt, "FEmusic_new_releases_albums").catch(() => []);
+    const found = releases.filter((card) => card.kind === "album");
+    if (found.length > 0) return found;
+    return (await browseCards(yt, "FEmusic_explore")).filter((card) => card.kind === "album");
+  };
+
+  const [artists, albums] = await Promise.allSettled([chartArtists(), trendingAlbums()]);
+  if (artists.status === "rejected" && albums.status === "rejected") throw artists.reason;
+  return {
+    artists: artists.status === "fulfilled" ? artists.value.slice(0, 20) : [],
+    albums: albums.status === "fulfilled" ? albums.value.slice(0, 20) : [],
+  };
 }
 
 export async function search(query: string): Promise<MusicSearchResult> {

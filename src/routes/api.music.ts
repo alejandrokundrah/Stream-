@@ -3,6 +3,7 @@ import type { MusicAction } from "../lib/music-types";
 
 const ACTIONS: ReadonlySet<string> = new Set<MusicAction>([
   "discover",
+  "top",
   "search",
   "album",
   "playlist",
@@ -19,6 +20,7 @@ const ARTIST_ID = /^(?:UC|MPLA)[\w-]{5,40}$/;
 /** Seconds a CDN / browser may reuse each answer. */
 const CACHE_SECONDS: Record<MusicAction, number> = {
   discover: 600,
+  top: 3600,
   search: 120,
   album: 900,
   playlist: 600,
@@ -56,15 +58,17 @@ export const Route = createFileRoute("/api/music")({
           const music = await import("../lib/ytmusic.server");
           const data = await (kind === "discover"
             ? music.discover()
-            : kind === "search"
-              ? music.search(query)
-              : kind === "album" || kind === "playlist"
-                ? music.collection(kind, id)
-                : kind === "artist"
-                  ? music.artist(id)
-                  : kind === "next"
-                    ? music.upNext(id)
-                    : music.lyrics(id));
+            : kind === "top"
+              ? music.top()
+              : kind === "search"
+                ? music.search(query)
+                : kind === "album" || kind === "playlist"
+                  ? music.collection(kind, id)
+                  : kind === "artist"
+                    ? music.artist(id)
+                    : kind === "next"
+                      ? music.upNext(id)
+                      : music.lyrics(id));
           return Response.json(data, {
             headers: {
               "Cache-Control": `public, max-age=${CACHE_SECONDS[kind]}, stale-while-revalidate=${CACHE_SECONDS[kind] * 2}`,
