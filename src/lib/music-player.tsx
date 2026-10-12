@@ -400,7 +400,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           current ? "" : "hidden",
           expanded
             ? "inset-x-0 top-[calc(env(safe-area-inset-top)+3.5rem)] z-[71] mx-auto aspect-video w-full max-w-2xl"
-            : "bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.4rem)] left-3 h-[4.25rem] w-[7.5rem] rounded-xl shadow-lg md:bottom-3",
+            : "bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.4rem)] left-3 h-[4.25rem] w-[7.5rem] rounded-xl shadow-lg desk:bottom-3",
         ].join(" ")}
       />
     </MusicPlayerContext.Provider>

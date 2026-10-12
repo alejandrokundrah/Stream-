@@ -522,7 +522,7 @@ function TitleDetailsPage() {
   ];
 
   return (
-    <main className="app-canvas min-h-screen pb-28 text-foreground md:pb-12">
+    <main className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
       {/* Floating controls over the artwork */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <FloatingButton label="Back" onClick={goBack}>

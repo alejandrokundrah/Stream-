@@ -16,13 +16,13 @@ export function PageShell({
   children: ReactNode;
 }) {
   return (
-    <div className="app-canvas min-h-screen pb-28 text-foreground md:pb-12">
-      <div className="hidden md:block">
+    <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
+      <div className="hidden desk:block">
         <MobileHeader />
       </div>
       <ScreenHeader title={title} />
       <main className={`mx-auto ${width}`}>
-        <h1 className="hidden px-5 pb-1 pt-6 font-display text-3xl font-extrabold tracking-tight md:block">
+        <h1 className="hidden px-5 pb-1 pt-6 font-display text-3xl font-extrabold tracking-tight desk:block">
           {title}
         </h1>
         {children}
@@ -45,7 +45,7 @@ export function SearchField({
   className?: string;
 }) {
   return (
-    <div className={className ?? "px-5 pt-1 md:pt-4"}>
+    <div className={className ?? "px-5 pt-1 desk:pt-4"}>
       <label className="flex h-14 items-center gap-3 rounded-full border border-foreground/15 bg-surface px-5 focus-within:border-primary">
         <Search className="size-6 shrink-0 text-foreground/70" strokeWidth={1.7} />
         <input

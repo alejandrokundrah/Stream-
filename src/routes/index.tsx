@@ -431,7 +431,7 @@ function StreamApp() {
   const topSearches = topSearchCandidates.length >= 3 ? topSearchCandidates : catalog.slice(0, 5);
 
   return (
-    <div className="app-canvas min-h-screen pb-28 text-foreground md:pb-12">
+    <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
       <MobileHeader />
 
       <main id="top" className="mx-auto max-w-7xl">
