@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: "STREAM+",
   webDir: ".output/public",
   android: {
-    allowMixedContent: false,
+    allowMixedContent: true,
   },
   plugins: {
     SplashScreen: {

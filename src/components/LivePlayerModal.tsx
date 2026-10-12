@@ -251,7 +251,7 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
       if (Hls.isSupported()) {
         let networkRetries = 0;
         let mediaRecovered = false;
-        hls = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 30 });
+        hls = new Hls({ enableWorker: false, lowLatencyMode: false, maxBufferLength: 30 });
         hls.on(Hls.Events.MANIFEST_PARSED, tryPlay);
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (!data.fatal || !hls) return;
@@ -310,12 +310,13 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
       <div className="absolute inset-0 bg-black" onPointerDown={toggleControls}>
         {!isExternal && (
           <video
-            ref={videoRef}
-            className="size-full bg-black object-contain"
-            autoPlay
-            playsInline
-            aria-label={`${channel.name} live stream`}
-          />
+          ref={videoRef}
+          className="size-full bg-black object-contain"
+          autoPlay
+          muted
+          playsInline
+          aria-label={`${channel.name} live stream`}
+        />
         )}
       </div>
 
