@@ -12,7 +12,6 @@ import {
   Skull,
   Sparkles,
   Trophy,
-  WatchlistIcon,
   X,
   Zap,
 } from "lucide-react";
