@@ -82,7 +82,7 @@ function WatchlistPage() {
 
       {state === "ready" && items.length === 0 && (
         <StateMessage
-          icon={Bookmark}
+          icon={WatchlistIcon}
           title="Your list is empty"
           text="Explore trending movies and series, and tap the bookmark icon to save them for later."
         >

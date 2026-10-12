@@ -1,6 +1,6 @@
 import { forwardRef, type SVGProps } from "react";
 
-export const WatchlistIcon = forwardRef<HTMLSVGElement, SVGProps<SVGSVGElement>>(
+export const WatchlistIcon = forwardRef<SVGSVGElement, SVGProps<SVGSVGElement>>(
   ({ className = "size-5", strokeWidth = 2.5, ...props }, ref) => (
     <svg
       ref={ref}

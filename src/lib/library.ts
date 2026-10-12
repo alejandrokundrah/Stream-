@@ -29,10 +29,10 @@ export type LibraryEntry = {
 export type LiveFavoriteEntry = {
   channelId: string;
   channelName: string;
-  channelLogo?: string;
+  channelLogo?: string | undefined;
   channelUrl: string;
   channelCategories: string[];
-  channelCountry?: string;
+  channelCountry?: string | undefined;
 };
 
 export type WatchlistState = { status: "ready"; items: LibraryEntry[] } | { status: "error" };

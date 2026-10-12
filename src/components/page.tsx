@@ -36,13 +36,16 @@ export function SearchField({
   value,
   onChange,
   placeholder,
+  className,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  /** Replaces the default page-gutter wrapper, e.g. to sit inside a toolbar row. */
+  className?: string;
 }) {
   return (
-    <div className="px-5 pt-1 md:pt-4">
+    <div className={className ?? "px-5 pt-1 md:pt-4"}>
       <label className="flex h-14 items-center gap-3 rounded-full border border-foreground/15 bg-surface px-5 focus-within:border-primary">
         <Search className="size-6 shrink-0 text-foreground/70" strokeWidth={1.7} />
         <input
