@@ -13,8 +13,6 @@ const DEFAULT_ALLOW = [
   "accelerometer *",
   "gyroscope *",
   "web-share *",
-  "clipboard-read *",
-  "clipboard-write *",
 ].join("; ");
 
 /**
@@ -44,7 +42,6 @@ export const EmbeddedPlayerFrame = forwardRef<HTMLIFrameElement, EmbeddedPlayerF
       frameBorder="0"
       scrolling="no"
       allowFullScreen
-      playsInline
     />
   ),
 );

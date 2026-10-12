@@ -254,9 +254,6 @@ export async function fetchPlaylist(source: LiveSource, signal?: AbortSignal): P
 
 /** Browsers block plain-http media on https pages (and in the Android app). */
 export function canPlayInsecure(): boolean {
-  try {
-    if (typeof window !== "undefined" && (window as any).__CAPACITOR__) return true;
-  } catch {}
   return typeof window === "undefined" ? true : window.location.protocol !== "https:";
 }
 
