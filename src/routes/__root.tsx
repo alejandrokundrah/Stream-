@@ -133,6 +133,8 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 import { MobileNavBar } from "../components/MobileNavBar";
+import { MusicPlayerBar } from "../components/MusicPlayerBar";
+import { MusicPlayerProvider } from "../lib/music-player";
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
@@ -172,11 +174,14 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeSync />
-      <div className="relative min-h-screen">
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-        <MobileNavBar />
-      </div>
+      <MusicPlayerProvider>
+        <div className="relative min-h-screen">
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+          <MusicPlayerBar />
+          <MobileNavBar />
+        </div>
+      </MusicPlayerProvider>
     </QueryClientProvider>
   );
 }

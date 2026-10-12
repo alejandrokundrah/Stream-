@@ -605,3 +605,14 @@ input, textarea, select, [role=combobox] {
   background: var(--muted) !important;
   color: var(--foreground);
 }
+
+/* ── Music mini player ────────────────────────────────────────────────────── */
+/* Keep page content clear of the fixed mini player (set by MusicPlayerProvider). */
+body[data-music-active] .app-canvas {
+  padding-bottom: calc(10.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  body[data-music-active] .app-canvas {
+    padding-bottom: 8rem;
+  }
+}
