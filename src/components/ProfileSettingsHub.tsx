@@ -254,16 +254,16 @@ function Panel({
       <button
         type="button"
         onClick={onBack}
-        className="mb-5 hidden min-h-11 items-center gap-2 text-xs font-bold text-muted-foreground hover:text-foreground md:flex"
+        className="mb-5 hidden min-h-11 items-center gap-2 text-xs font-bold text-muted-foreground hover:text-foreground desk:flex"
       >
         <ChevronRight className="size-4 rotate-180" />
         All settings
       </button>
       <div className="mb-5">
-        <h2 className="font-display hidden text-2xl font-extrabold text-foreground md:block">
+        <h2 className="font-display hidden text-2xl font-extrabold text-foreground desk:block">
           {title}
         </h2>
-        <p className="text-sm text-muted-foreground md:mt-1">{description}</p>
+        <p className="text-sm text-muted-foreground desk:mt-1">{description}</p>
       </div>
       {children}
     </section>
@@ -442,7 +442,7 @@ export function ProfileSettingsHub() {
   if (profiles.loading || !profile || profileSettings.loading || !settings)
     return (
       <div className="app-canvas min-h-screen text-foreground">
-        <div className="hidden md:block">
+        <div className="hidden desk:block">
           <MobileHeader />
         </div>
         <div className="mx-auto max-w-5xl space-y-4 px-5 py-8">
@@ -495,13 +495,13 @@ export function ProfileSettingsHub() {
   const navRows = [...generalRows, ...appRows, ...preferenceRows].filter((row) => row.section);
 
   return (
-    <div className="app-canvas min-h-screen pb-28 text-foreground md:pb-12">
-      <div className="hidden md:block">
+    <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
+      <div className="hidden desk:block">
         <MobileHeader />
       </div>
 
       {/* Phone app bar: back, centred title */}
-      <header className="sticky top-0 z-20 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
+      <header className="sticky top-0 z-20 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl desk:hidden">
         <div className="grid h-16 grid-cols-[2.75rem_1fr_2.75rem] items-center px-4">
           <button
             type="button"
@@ -516,11 +516,11 @@ export function ProfileSettingsHub() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-5 md:px-6 md:py-8 lg:px-8">
-        <div className="grid gap-6 md:grid-cols-[260px_minmax(0,1fr)]">
-          <aside className="md:sticky md:top-24 md:self-start">
+      <main className="mx-auto max-w-6xl px-5 py-5 desk:px-6 desk:py-8 desk:lg:px-8">
+        <div className="grid gap-6 desk:grid-cols-[260px_minmax(0,1fr)]">
+          <aside className="desk:sticky desk:top-24 desk:self-start">
             <div
-              className={`card-soft items-center gap-4 p-4 ${section === "hub" ? "flex" : "hidden md:flex"}`}
+              className={`card-soft items-center gap-4 p-4 ${section === "hub" ? "flex" : "hidden desk:flex"}`}
             >
               <ProfileAvatar profile={profile} className="size-14 rounded-full text-xl" />
               <div className="min-w-0">
@@ -530,7 +530,7 @@ export function ProfileSettingsHub() {
                 </p>
               </div>
             </div>
-            <nav className="mt-4 hidden space-y-1 md:block" aria-label="Settings sections">
+            <nav className="mt-4 hidden space-y-1 desk:block" aria-label="Settings sections">
               {navRows.map((row) => {
                 const Icon = row.icon;
                 const target = row.section!;
@@ -554,7 +554,7 @@ export function ProfileSettingsHub() {
           </aside>
 
           <div className="min-w-0">
-            <h1 className="mb-5 hidden font-display text-3xl font-extrabold tracking-tight md:block">
+            <h1 className="mb-5 hidden font-display text-3xl font-extrabold tracking-tight desk:block">
               {title}
             </h1>
             {section === "hub" ? (

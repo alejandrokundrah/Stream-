@@ -43,7 +43,7 @@ export function MobileNavBar() {
   return (
     <nav
       aria-label="Bottom Navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:hidden"
     >
       <ul className="mx-auto flex max-w-md items-center justify-around px-4 pt-2">
         {visibleTabs.map((tab) => {

@@ -5,6 +5,12 @@
 /* Tailwind's dark: variant follows the .dark class set by ThemeSync, not the OS setting. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* `desk:` is the desktop layout (top nav, no bottom tab bar). Width alone cannot pick it:
+   an iPad in portrait is 768px+ and an iPhone Pro Max in landscape is 900px+, and both
+   must keep the phone design. A mouse-style primary pointer (`hover: hover` +
+   `pointer: fine`) is only true on laptops/desktops; touch devices report coarse. */
+@custom-variant desk (@media (min-width: 768px) and (hover: hover) and (pointer: fine));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -656,7 +662,7 @@ select,
 body[data-music-active] .app-canvas {
   padding-bottom: calc(10.5rem + env(safe-area-inset-bottom));
 }
-@media (min-width: 768px) {
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   body[data-music-active] .app-canvas {
     padding-bottom: 8rem;
   }

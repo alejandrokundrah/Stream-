@@ -206,12 +206,12 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   return (
     <>
       <header
-        className={`stream-header z-30 w-full pt-[max(0.5rem,env(safe-area-inset-top))] transition-all duration-300 md:sticky md:top-0 ${
+        className={`stream-header z-30 w-full pt-[max(0.5rem,env(safe-area-inset-top))] transition-all duration-300 desk:sticky desk:top-0 ${
           scrolled ? "scrolled" : ""
         }`}
       >
         {/* Mobile: greeting */}
-        <div className="flex items-center gap-3 px-5 pb-3 pt-2 md:hidden">
+        <div className="flex items-center gap-3 px-5 pb-3 pt-2 desk:hidden">
           <ProfileAvatar profile={activeProfile} className="size-12 rounded-full text-lg" />
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-lg font-bold leading-tight text-foreground">
@@ -232,7 +232,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
         </div>
 
         {/* Desktop: logo, primary navigation, search */}
-        <div className="hidden items-center justify-between gap-6 px-6 pb-2 md:flex lg:px-8">
+        <div className="hidden items-center justify-between gap-6 px-6 pb-2 desk:flex lg:px-8">
           <Link
             to="/"
             onClick={() => triggerHaptic("light")}
@@ -321,7 +321,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
         </div>
 
         {/* Mobile horizontal category rail */}
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto px-5 pb-2 md:hidden [scrollbar-width:none]">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto px-5 pb-2 desk:hidden [scrollbar-width:none]">
           {categories.map((cat) => {
             const isSelected = cat.href === "/" ? pathname === "/" : pathname.startsWith(cat.href);
             return (
@@ -342,14 +342,14 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
         </div>
       </header>
 
-      {/* Notifications: full-screen sheet on phones, side panel on larger screens */}
+      {/* Notifications: full-screen sheet on touch devices, side panel on desktop */}
       {notifOpen && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
           onClick={closeNotifications}
         >
           <div
-            className="app-canvas flex h-full w-full flex-col shadow-2xl animate-in slide-in-from-right duration-200 md:max-w-md md:rounded-l-3xl"
+            className="app-canvas flex h-full w-full flex-col shadow-2xl animate-in slide-in-from-right duration-200 desk:max-w-md desk:rounded-l-3xl"
             role="dialog"
             aria-modal="true"
             aria-label="Notifications"

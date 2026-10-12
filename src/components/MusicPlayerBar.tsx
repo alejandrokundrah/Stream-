@@ -307,7 +307,7 @@ export function MusicPlayerBar() {
   return (
     <>
       <div
-        className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 h-[5.05rem] border-t border-border bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl md:bottom-0 md:h-[5.75rem]"
+        className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 h-[5.05rem] border-t border-border bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:bottom-0 desk:h-[5.75rem]"
         role="region"
         aria-label="Music player"
       >
@@ -317,7 +317,7 @@ export function MusicPlayerBar() {
           style={{ width: `${progress}%` }}
         />
         {/* The 7.5rem video box from MusicPlayerProvider floats over the left edge. */}
-        <div className="flex h-full items-center gap-2 pl-[8.5rem] pr-3 md:gap-4 md:pr-6">
+        <div className="flex h-full items-center gap-2 pl-[8.5rem] pr-3 desk:gap-4 desk:pr-6">
           <button
             type="button"
             onClick={() => setExpanded(true)}

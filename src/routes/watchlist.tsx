@@ -107,7 +107,7 @@ function WatchlistPage() {
                   type="button"
                   onClick={(e) => handleRemove(e, item)}
                   aria-label={`Remove ${item.title} from your list`}
-                  className="absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-md transition active:scale-90 md:opacity-0 md:group-hover:opacity-100"
+                  className="absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-md transition active:scale-90 desk:opacity-0 desk:group-hover:opacity-100"
                 >
                   <Trash2 className="size-4" />
                 </button>

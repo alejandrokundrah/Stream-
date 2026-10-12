@@ -97,14 +97,14 @@ function SearchPage() {
   }, []);
 
   return (
-    <div className="app-canvas min-h-screen pb-28 text-foreground md:pb-12">
-      <div className="hidden md:block">
+    <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
+      <div className="hidden desk:block">
         <MobileHeader />
       </div>
       <ScreenHeader title="Search" />
 
       <main className="mx-auto max-w-7xl">
-        <div className="px-5 pt-1 md:pt-6">
+        <div className="px-5 pt-1 desk:pt-6">
           <SearchPillInput
             value={query}
             onChange={setQuery}
