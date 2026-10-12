@@ -211,7 +211,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
         }`}
       >
         {/* Mobile: greeting */}
-        <div className="flex items-center gap-3 px-5 pb-3 pt-2 md:hidden">
+        <div className="flex items-center gap-3 px-5 pb-3 pt-2 max-md:flex md:hidden">
           <ProfileAvatar profile={activeProfile} className="size-12 rounded-full text-lg" />
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-lg font-bold leading-tight text-foreground">
@@ -321,7 +321,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
         </div>
 
         {/* Mobile horizontal category rail */}
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto px-5 pb-2 md:hidden [scrollbar-width:none]">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto px-5 pb-2 max-md:flex md:hidden [scrollbar-width:none]">
           {categories.map((cat) => {
             const isSelected = cat.href === "/" ? pathname === "/" : pathname.startsWith(cat.href);
             return (

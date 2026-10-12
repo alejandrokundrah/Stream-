@@ -13,7 +13,7 @@ export function ScreenHeader({ title }: { title: string }) {
   };
 
   return (
-    <header className="sticky top-0 z-20 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
+    <header className="sticky top-0 z-20 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl max-md:block md:hidden">
       <div className="grid h-16 grid-cols-[2.75rem_1fr_2.75rem] items-center px-4">
         <button
           type="button"
