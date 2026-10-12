@@ -47,6 +47,7 @@ export type StreamServer = {
 
 const PRIMARY_SERVER_KEY = "vidstuck";
 const PRIMARY_SERVER_FALLBACK_KEY = "vidsrc";
+const VIMEUS_VIEW_KEY = "BzzdmUmp9OkMVrU_iBAJ_2exB6_I5OO5LZWhddEzrFg";
 
 // Generous idle window: users need a beat to notice a dead server and reach the
 // picker before the chrome fades out from under them.
@@ -263,6 +264,13 @@ export function StreamPlayerModal({
     return `https://multiembed.mov/?video_id=${id}&tmdb=1`;
   };
 
+  const buildVimeusUrl = (ep = currentEpisode) => {
+    const base = mediaType === "tv"
+      ? `https://vimeus.com/e/serie?tmdb=${id}&se=${season}&ep=${ep}`
+      : `https://vimeus.com/e/movie?tmdb=${id}`;
+    return `${base}&view_key=${VIMEUS_VIEW_KEY}`;
+  };
+
   const buildVidboltUrl = (ep = currentEpisode) => {
     const path = mediaType === "tv" ? `/tv/${id}/S${season}/E${ep}` : `/movie/${id}`;
     return `https://vidbolt.xyz${path}`;
@@ -331,6 +339,7 @@ export function StreamPlayerModal({
     { key: "filmu", name: "Filmu", tag: "HD", url: buildFilmuUrl() },
     { key: "zxcstream", name: "ZXCStream", tag: "MULTI-LANG", url: buildZxcstreamUrl() },
     { key: "multiembed", name: "Multi Embed", tag: "HD", url: buildMultiEmbedUrl() },
+    { key: "vimeus", name: "Vimeus", tag: "SPANISH", url: buildVimeusUrl() },
   ];
 
   const activeServer = servers.find((s) => s.key === activeServerKey) ?? servers[0];
