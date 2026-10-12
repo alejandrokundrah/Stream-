@@ -86,6 +86,15 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  to="/music"
+                  onClick={() => triggerHaptic("light")}
+                  className="transition hover:text-foreground"
+                >
+                  Music Streaming
+                </Link>
+              </li>
+              <li>
+                <Link
                   to="/sports"
                   onClick={() => triggerHaptic("light")}
                   className="transition hover:text-foreground"

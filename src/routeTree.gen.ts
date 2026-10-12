@@ -16,6 +16,7 @@ import { Route as KidsRouteImport } from './routes/kids'
 import { Route as LiveRouteImport } from './routes/live'
 import { Route as MatureRouteImport } from './routes/mature'
 import { Route as MoviesRouteImport } from './routes/movies'
+import { Route as MusicRouteImport } from './routes/music'
 import { Route as PlatformsRouteImport } from './routes/platforms'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProfilesRouteImport } from './routes/profiles'
@@ -26,6 +27,7 @@ import { Route as TopSearchesRouteImport } from './routes/top-searches'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as ApiHistoryRouteImport } from './routes/api.history'
 import { Route as ApiMatureRouteImport } from './routes/api.mature'
+import { Route as ApiMusicRouteImport } from './routes/api.music'
 import { Route as ApiSportsRouteImport } from './routes/api.sports'
 import { Route as ApiTmdbRouteImport } from './routes/api.tmdb'
 import { Route as ApiWatchlistRouteImport } from './routes/api.watchlist'
@@ -65,6 +67,11 @@ const MatureRoute = MatureRouteImport.update({
 const MoviesRoute = MoviesRouteImport.update({
   id: '/movies',
   path: '/movies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MusicRoute = MusicRouteImport.update({
+  id: '/music',
+  path: '/music',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlatformsRoute = PlatformsRouteImport.update({
@@ -117,6 +124,11 @@ const ApiMatureRoute = ApiMatureRouteImport.update({
   path: '/api/mature',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMusicRoute = ApiMusicRouteImport.update({
+  id: '/api/music',
+  path: '/api/music',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSportsRoute = ApiSportsRouteImport.update({
   id: '/api/sports',
   path: '/api/sports',
@@ -151,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/live': typeof LiveRoute
   '/mature': typeof MatureRoute
   '/movies': typeof MoviesRoute
+  '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
   '/profiles': typeof ProfilesRoute
@@ -161,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/watchlist': typeof WatchlistRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/mature': typeof ApiMatureRoute
+  '/api/music': typeof ApiMusicRoute
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
@@ -175,6 +189,7 @@ export interface FileRoutesByTo {
   '/live': typeof LiveRoute
   '/mature': typeof MatureRoute
   '/movies': typeof MoviesRoute
+  '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
   '/profiles': typeof ProfilesRoute
@@ -185,6 +200,7 @@ export interface FileRoutesByTo {
   '/watchlist': typeof WatchlistRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/mature': typeof ApiMatureRoute
+  '/api/music': typeof ApiMusicRoute
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
@@ -200,6 +216,7 @@ export interface FileRoutesById {
   '/live': typeof LiveRoute
   '/mature': typeof MatureRoute
   '/movies': typeof MoviesRoute
+  '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
   '/profiles': typeof ProfilesRoute
@@ -210,6 +227,7 @@ export interface FileRoutesById {
   '/watchlist': typeof WatchlistRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/mature': typeof ApiMatureRoute
+  '/api/music': typeof ApiMusicRoute
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
@@ -226,6 +244,7 @@ export interface FileRouteTypes {
     | '/live'
     | '/mature'
     | '/movies'
+    | '/music'
     | '/platforms'
     | '/profile'
     | '/profiles'
@@ -236,6 +255,7 @@ export interface FileRouteTypes {
     | '/watchlist'
     | '/api/history'
     | '/api/mature'
+    | '/api/music'
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
@@ -250,6 +270,7 @@ export interface FileRouteTypes {
     | '/live'
     | '/mature'
     | '/movies'
+    | '/music'
     | '/platforms'
     | '/profile'
     | '/profiles'
@@ -260,6 +281,7 @@ export interface FileRouteTypes {
     | '/watchlist'
     | '/api/history'
     | '/api/mature'
+    | '/api/music'
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
@@ -274,6 +296,7 @@ export interface FileRouteTypes {
     | '/live'
     | '/mature'
     | '/movies'
+    | '/music'
     | '/platforms'
     | '/profile'
     | '/profiles'
@@ -284,6 +307,7 @@ export interface FileRouteTypes {
     | '/watchlist'
     | '/api/history'
     | '/api/mature'
+    | '/api/music'
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
@@ -299,6 +323,7 @@ export interface RootRouteChildren {
   LiveRoute: typeof LiveRoute
   MatureRoute: typeof MatureRoute
   MoviesRoute: typeof MoviesRoute
+  MusicRoute: typeof MusicRoute
   PlatformsRoute: typeof PlatformsRoute
   ProfileRoute: typeof ProfileRoute
   ProfilesRoute: typeof ProfilesRoute
@@ -309,6 +334,7 @@ export interface RootRouteChildren {
   WatchlistRoute: typeof WatchlistRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiMatureRoute: typeof ApiMatureRoute
+  ApiMusicRoute: typeof ApiMusicRoute
   ApiSportsRoute: typeof ApiSportsRoute
   ApiTmdbRoute: typeof ApiTmdbRoute
   ApiWatchlistRoute: typeof ApiWatchlistRoute
@@ -365,6 +391,13 @@ declare module '@tanstack/react-router' {
       path: '/movies'
       fullPath: '/movies'
       preLoaderRoute: typeof MoviesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/music': {
+      id: '/music'
+      path: '/music'
+      fullPath: '/music'
+      preLoaderRoute: typeof MusicRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/platforms': {
@@ -437,6 +470,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMatureRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/music': {
+      id: '/api/music'
+      path: '/api/music'
+      fullPath: '/api/music'
+      preLoaderRoute: typeof ApiMusicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/sports': {
       id: '/api/sports'
       path: '/api/sports'
@@ -483,6 +523,7 @@ const rootRouteChildren: RootRouteChildren = {
   LiveRoute: LiveRoute,
   MatureRoute: MatureRoute,
   MoviesRoute: MoviesRoute,
+  MusicRoute: MusicRoute,
   PlatformsRoute: PlatformsRoute,
   ProfileRoute: ProfileRoute,
   ProfilesRoute: ProfilesRoute,
@@ -493,6 +534,7 @@ const rootRouteChildren: RootRouteChildren = {
   WatchlistRoute: WatchlistRoute,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiMatureRoute: ApiMatureRoute,
+  ApiMusicRoute: ApiMusicRoute,
   ApiSportsRoute: ApiSportsRoute,
   ApiTmdbRoute: ApiTmdbRoute,
   ApiWatchlistRoute: ApiWatchlistRoute,
