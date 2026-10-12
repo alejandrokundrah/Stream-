@@ -77,13 +77,26 @@ export type AppSettingsRecord = {
   updatedAt: number;
 };
 
+export type LiveFavoritesRecord = {
+  id: string;
+  profileId: string;
+  channelId: string;
+  channelName: string;
+  channelLogo?: string;
+  channelUrl: string;
+  channelCategories: string[];
+  channelCountry?: string;
+  addedAt: number;
+};
+
 type MetaRecord = { key: string; value: unknown };
 
 const DB_NAME = "streamplus-local";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const PROFILE_STORE = "profiles";
 const HISTORY_STORE = "watch_history";
 const MY_LIST_STORE = "my_list";
+const LIVE_FAVORITES_STORE = "live_favorites";
 const META_STORE = "meta";
 const PROFILE_SETTINGS_STORE = "profile_settings";
 const APP_SETTINGS_STORE = "app_settings";
@@ -142,6 +155,16 @@ const openDatabase = () => {
         if (!myList.indexNames.contains("profileId")) myList.createIndex("profileId", "profileId");
         if (!myList.indexNames.contains("profileContent"))
           myList.createIndex("profileContent", ["profileId", "contentId"], { unique: true });
+
+        if (!db.objectStoreNames.contains(LIVE_FAVORITES_STORE)) {
+          const liveFavorites = db.createObjectStore(LIVE_FAVORITES_STORE, { keyPath: "id" });
+          if (!liveFavorites.indexNames.contains("profileId"))
+            liveFavorites.createIndex("profileId", "profileId");
+          if (!liveFavorites.indexNames.contains("profileChannel"))
+            liveFavorites.createIndex("profileChannel", ["profileId", "channelId"], {
+              unique: true,
+            });
+        }
 
         if (!db.objectStoreNames.contains(META_STORE))
           db.createObjectStore(META_STORE, { keyPath: "key" });
@@ -443,6 +466,40 @@ export const removeLocalMyList = async (profileId: string, contentId: string) =>
   const store = transaction.objectStore(MY_LIST_STORE);
   const existing = await requestResult<LocalMyListRecord | undefined>(
     store.index("profileContent").get([profileId, contentId]),
+  );
+  if (existing) store.delete(existing.id);
+  await transactionDone(transaction);
+};
+
+export const listLocalLiveFavorites = async (profileId: string) => {
+  const db = await openDatabase();
+  const rows = await requestResult<LiveFavoritesRecord[]>(
+    db
+      .transaction(LIVE_FAVORITES_STORE, "readonly")
+      .objectStore(LIVE_FAVORITES_STORE)
+      .index("profileId")
+      .getAll(profileId),
+  );
+  return rows.sort((a, b) => b.addedAt - a.addedAt);
+};
+
+export const saveLocalLiveFavorite = async (entry: Omit<LiveFavoritesRecord, "id">) => {
+  const db = await openDatabase();
+  const transaction = db.transaction(LIVE_FAVORITES_STORE, "readwrite");
+  const store = transaction.objectStore(LIVE_FAVORITES_STORE);
+  const existing = await requestResult<LiveFavoritesRecord | undefined>(
+    store.index("profileChannel").get([entry.profileId, entry.channelId]),
+  );
+  store.put({ ...entry, id: existing?.id ?? makeId() });
+  await transactionDone(transaction);
+};
+
+export const removeLocalLiveFavorite = async (profileId: string, channelId: string) => {
+  const db = await openDatabase();
+  const transaction = db.transaction(LIVE_FAVORITES_STORE, "readwrite");
+  const store = transaction.objectStore(LIVE_FAVORITES_STORE);
+  const existing = await requestResult<LiveFavoritesRecord | undefined>(
+    store.index("profileChannel").get([profileId, channelId]),
   );
   if (existing) store.delete(existing.id);
   await transactionDone(transaction);

@@ -1,12 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ExternalLink, Play, Radio, SatelliteDish, Tv, Globe } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Play,
+  Radio,
+  SatelliteDish,
+  Tv,
+  Globe,
+  Plus,
+  Upload,
+  FileText,
+} from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
 import { SectionBar } from "../components/browse";
 import { ChipRow, LoadMore, PageShell, SearchField, StateMessage } from "../components/page";
 import { LivePlayerModal } from "../components/LivePlayerModal";
 import { useProfiles } from "../lib/profiles";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "../components/ui/dropdown-menu";
 import {
   LIVE_SOURCES,
   countryName,
@@ -14,6 +33,7 @@ import {
   foldText,
   isKidsChannel,
   mergeChannels,
+  parsePlaylist,
   type Channel,
 } from "../lib/live-tv";
 
@@ -36,7 +56,17 @@ const ALL = "All";
 const ALL_COUNTRIES = "";
 const MIN_CATEGORY_CHANNELS = 3;
 
-function ChannelTile({ channel, onSelect }: { channel: Channel; onSelect: () => void }) {
+function ChannelTile({
+  channel,
+  onSelect,
+  isFavorite,
+  onToggleFavorite,
+}: {
+  channel: Channel;
+  onSelect: () => void;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
+}) {
   const detail = [channel.categories[0], channel.country ? countryName(channel.country) : null]
     .filter(Boolean)
     .join(" · ");
@@ -67,6 +97,24 @@ function ChannelTile({ channel, onSelect }: { channel: Channel; onSelect: () => 
             {channel.quality}
           </span>
         )}
+        <div className="absolute top-1.5 left-1.5 flex gap-1">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleFavorite();
+            }}
+            aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+            aria-pressed={isFavorite}
+            className="flex size-7 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm text-white transition hover:bg-black/70 active:scale-95"
+          >
+            {isFavorite ? (
+              <Radio className="size-4 fill-current text-primary" />
+            ) : (
+              <Plus className="size-4 stroke-current" strokeWidth={2.5} />
+            )}
+          </button>
+        </div>
         <span className="absolute bottom-1.5 right-1.5 flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100">
           {channel.kind === "external" ? (
             <ExternalLink className="size-3.5" />
@@ -94,6 +142,43 @@ function TileSkeleton({ count = 12 }: { count?: number }) {
         </div>
       ))}
     </div>
+  );
+}
+
+function ImportPlaylistButton({
+  onImport,
+  isImporting,
+}: {
+  onImport: (file: File) => void;
+  isImporting: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleClick = () => {
+    triggerHaptic("selection");
+    inputRef.current?.click();
+  };
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      onImport(file);
+      event.target.value = "";
+    }
+  };
+
+  return (
+    <label className="flex size-10 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-surface transition hover:border-primary/50 hover:bg-surface/80 cursor-pointer active:scale-95">
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".m3u,.m3u8"
+        onChange={handleChange}
+        className="sr-only"
+        disabled={isImporting}
+      />
+      <Upload className="size-5 stroke-foreground/70" strokeWidth={2} aria-hidden="true" />
+    </label>
   );
 }
 
@@ -131,11 +216,56 @@ function LiveTvPage() {
   const [country, setCountry] = useState(ALL_COUNTRIES);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [importedChannels, setImportedChannels] = useState<Channel[]>([]);
+  const [isImporting, setIsImporting] = useState(false);
+  const [favoriteChannelIds, setFavoriteChannelIds] = useState<Set<string>>(new Set());
   const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  const allChannels = useMemo(
+    () => [...channels, ...importedChannels],
+    [channels, importedChannels],
+  );
+
+  // Load favorites from localStorage on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("streamplus:live-favorites");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          setFavoriteChannelIds(new Set(parsed));
+        }
+      }
+    } catch {
+      // Ignore parse errors
+    }
+  }, []);
+
+  // Save favorites to localStorage when they change
+  useEffect(() => {
+    try {
+      localStorage.setItem("streamplus:live-favorites", JSON.stringify([...favoriteChannelIds]));
+    } catch {
+      // Ignore write errors
+    }
+  }, [favoriteChannelIds]);
+
+  const toggleFavorite = useCallback((channelId: string) => {
+    triggerHaptic("selection");
+    setFavoriteChannelIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(channelId)) {
+        next.delete(channelId);
+      } else {
+        next.add(channelId);
+      }
+      return next;
+    });
+  }, []);
 
   const categoryOptions = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const channel of channels) {
+    for (const channel of allChannels) {
       for (const name of channel.categories) counts.set(name, (counts.get(name) ?? 0) + 1);
     }
     const ranked = [...counts.entries()]
@@ -143,24 +273,24 @@ function LiveTvPage() {
       .sort((a, b) => b[1] - a[1])
       .map(([name]) => name);
     return [ALL, ...ranked];
-  }, [channels]);
+  }, [allChannels]);
 
   const countryOptions = useMemo(() => {
     const codes = new Set<string>();
-    for (const channel of channels) if (channel.country) codes.add(channel.country);
+    for (const channel of allChannels) if (channel.country) codes.add(channel.country);
     return [...codes]
       .map((code) => ({ code, name: countryName(code) }))
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [channels]);
+  }, [allChannels]);
 
   const filtered = useMemo(() => {
     const needle = foldText(query.trim());
-    return channels.filter((channel) => {
+    return allChannels.filter((channel) => {
       if (category !== ALL && !channel.categories.includes(category)) return false;
       if (country !== ALL_COUNTRIES && channel.country !== country) return false;
       return !needle || foldText(channel.name).includes(needle);
     });
-  }, [channels, query, category, country]);
+  }, [allChannels, query, category, country]);
 
   useEffect(() => {
     setVisible(PAGE_SIZE);
@@ -185,7 +315,7 @@ function LiveTvPage() {
   const selected =
     selectedIndex >= 0
       ? filtered[selectedIndex]
-      : (channels.find((item) => item.id === selectedId) ?? null);
+      : (allChannels.find((item) => item.id === selectedId) ?? null);
 
   const zap = useCallback(
     (step: number) => {
@@ -201,8 +331,28 @@ function LiveTvPage() {
     setSelectedId(channel.id);
   };
 
+  const handleImport = useCallback(async (file: File) => {
+    setIsImporting(true);
+    try {
+      const text = await file.text();
+      const parsed = parsePlaylist(text, "imported");
+      if (parsed.length > 0) {
+        // Generate unique IDs for imported channels
+        const withIds = parsed.map((channel, index) => ({
+          ...channel,
+          id: `imported-${Date.now()}-${index}`,
+          source: "imported" as const,
+        }));
+        setImportedChannels((prev) => [...prev, ...withIds]);
+      }
+    } catch {
+      // Error handled silently
+    } finally {
+      setIsImporting(false);
+    }
+  }, []);
+
   const note = "card-soft mx-5 mb-3 p-4 text-sm text-muted-foreground";
-  const countrySelectActive = country !== ALL_COUNTRIES;
 
   return (
     <>
@@ -227,7 +377,7 @@ function LiveTvPage() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
-                <Radio className="size-3.5" /> {channels.length.toLocaleString()} Channels
+                <Radio className="size-3.5" /> {allChannels.length.toLocaleString()} Channels
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
                 <Globe className="size-3.5" /> {countryOptions.length || "Global"} Countries
@@ -236,35 +386,64 @@ function LiveTvPage() {
           </div>
         </section>
 
-        <SearchField value={query} onChange={setQuery} placeholder="Search live channels…" />
+        <div className="px-5 pt-3 flex items-center gap-2">
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="Search live channels…"
+            className="flex-1"
+          />
+          <ImportPlaylistButton onImport={handleImport} isImporting={isImporting} />
+        </div>
         <ChipRow options={categoryOptions} value={category} onChange={setCategory} />
 
         {countryOptions.length > 1 && (
           <div className="px-5 pt-3">
-            <label
-              className={`relative inline-flex h-11 items-center gap-2 rounded-full border bg-surface pl-4 pr-10 text-sm font-semibold ${
-                countrySelectActive ? "border-primary text-primary" : "border-foreground/15"
-              }`}
-            >
-              <Globe className="size-4 shrink-0" />
-              <select
-                value={country}
-                onChange={(event) => {
-                  triggerHaptic("selection");
-                  setCountry(event.target.value);
-                }}
-                aria-label="Filter by country"
-                className="max-w-[60vw] appearance-none bg-transparent pr-2 outline-none"
-              >
-                <option value={ALL_COUNTRIES}>All countries</option>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className={`relative inline-flex h-11 items-center gap-2 rounded-full border bg-surface pl-4 pr-10 text-sm font-semibold ${
+                    country !== ALL_COUNTRIES
+                      ? "border-primary text-primary"
+                      : "border-foreground/15"
+                  }`}
+                  aria-label="Filter by country"
+                >
+                  <Globe className="size-4 shrink-0" />
+                  <span className="truncate max-w-[60vw]">
+                    {country === ALL_COUNTRIES
+                      ? "All countries"
+                      : (countryOptions.find((c) => c.code === country)?.name ?? "All countries")}
+                  </span>
+                  <ChevronRight className="pointer-events-none absolute right-3.5 size-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-[220px] max-h-80">
+                <DropdownMenuItem
+                  onSelect={() => {
+                    triggerHaptic("selection");
+                    setCountry(ALL_COUNTRIES);
+                  }}
+                  className={country === ALL_COUNTRIES ? "bg-accent" : ""}
+                >
+                  All countries
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 {countryOptions.map(({ code, name }) => (
-                  <option key={code} value={code}>
+                  <DropdownMenuItem
+                    key={code}
+                    onSelect={() => {
+                      triggerHaptic("selection");
+                      setCountry(code);
+                    }}
+                    className={country === code ? "bg-accent" : ""}
+                  >
                     {name}
-                  </option>
+                  </DropdownMenuItem>
                 ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3.5 size-4" />
-            </label>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         )}
 
@@ -276,16 +455,16 @@ function LiveTvPage() {
           )}
           {remoteFailed && !remoteLoading && (
             <p className={note}>
-              Some online channel lists couldn’t be loaded. Showing the channels that are available.
+              Some online channel lists couldn't be loaded. Showing the channels that are available.
             </p>
           )}
 
           {localLoading && <TileSkeleton />}
-          {localFailed && channels.length === 0 && (
+          {localFailed && channels.length === 0 && importedChannels.length === 0 && (
             <StateMessage
               icon={Tv}
               title="Live TV is unavailable"
-              text="The channel lists couldn’t be loaded. Check your connection and try again."
+              text="The channel lists couldn't be loaded. Check your connection and try again."
             />
           )}
           {!localLoading && !localFailed && filtered.length === 0 && !remoteLoading && (
@@ -304,6 +483,8 @@ function LiveTvPage() {
                     key={channel.id}
                     channel={channel}
                     onSelect={() => select(channel)}
+                    isFavorite={favoriteChannelIds.has(channel.id)}
+                    onToggleFavorite={() => toggleFavorite(channel.id)}
                   />
                 ))}
               </div>

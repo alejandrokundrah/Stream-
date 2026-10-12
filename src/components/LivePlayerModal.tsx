@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Bookmark,
+  BookmarkCheck,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -13,6 +15,7 @@ import { countryName, type Channel } from "../lib/live-tv";
 import { openExternal } from "../lib/external-link";
 import { registerOverlayClose } from "../lib/overlay";
 import { triggerHaptic } from "../lib/haptics";
+import { addToLiveFavorites, loadLiveFavorites, removeFromLiveFavorites } from "../lib/library";
 
 type LivePlayerModalProps = {
   channel: Channel;
@@ -30,6 +33,8 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
   const videoRef = useRef<HTMLVideoElement>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [attempt, setAttempt] = useState(0);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
   const isExternal = channel.kind === "external";
 
   useEffect(() => {
@@ -46,6 +51,46 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [close, onNext, onPrevious]);
+
+  // Load favorite status on mount
+  useEffect(() => {
+    let active = true;
+    void loadLiveFavorites().then((result) => {
+      if (!active) return;
+      if (result.status === "ready") {
+        setIsFavorite(result.items.some((item) => item.channelId === channel.id));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [channel.id]);
+
+  const toggleFavorite = async () => {
+    if (isFavoriteLoading) return;
+    setIsFavoriteLoading(true);
+    triggerHaptic("selection");
+    try {
+      if (isFavorite) {
+        await removeFromLiveFavorites(channel.id);
+        setIsFavorite(false);
+      } else {
+        await addToLiveFavorites({
+          channelId: channel.id,
+          channelName: channel.name,
+          channelLogo: channel.logo,
+          channelUrl: channel.url,
+          channelCategories: channel.categories,
+          channelCountry: channel.country,
+        });
+        setIsFavorite(true);
+      }
+    } catch {
+      // Error handled silently
+    } finally {
+      setIsFavoriteLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (isExternal) return;
@@ -122,18 +167,18 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
   ].filter(Boolean);
 
   const iconButton =
-    "flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground";
+    "flex size-9 shrink-0 items-center justify-center rounded-full bg-background/80 backdrop-blur-sm border border-border text-foreground transition hover:bg-background active:scale-95";
   const zapButton =
-    "flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground transition active:scale-90 disabled:opacity-30";
+    "flex size-11 shrink-0 items-center justify-center rounded-full bg-background/80 backdrop-blur-sm border border-border text-foreground transition active:scale-90 disabled:opacity-30";
 
   return (
     <div
-      className="force-dark fixed inset-0 z-[70] flex flex-col bg-black"
+      className="force-dark fixed inset-0 z-[70] flex flex-col bg-background"
       role="dialog"
       aria-modal="true"
       aria-label={`${channel.name} live player`}
     >
-      <header className="flex shrink-0 items-center gap-2 border-b border-foreground/10 bg-background px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))]">
+      <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background/95 backdrop-blur-sm px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))]">
         <button type="button" onClick={close} className={iconButton} aria-label="Close player">
           <ChevronDown className="size-5" />
         </button>
@@ -149,36 +194,44 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
             LIVE
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void openExternal(channel.url)}
-          className={iconButton}
-          aria-label="Open stream in browser"
-        >
-          <ExternalLink className="size-4" />
-        </button>
-        <button type="button" onClick={close} className={iconButton} aria-label="Close player">
-          <X className="size-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={toggleFavorite}
+            disabled={isFavoriteLoading}
+            className={iconButton}
+            aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+            aria-pressed={isFavorite}
+          >
+            {isFavorite ? (
+              <BookmarkCheck className="size-4.5 text-primary" strokeWidth={2.5} />
+            ) : (
+              <Bookmark className="size-4.5" strokeWidth={2} />
+            )}
+          </button>
+          <button type="button" onClick={close} className={iconButton} aria-label="Close player">
+            <X className="size-4" />
+          </button>
+        </div>
       </header>
 
-      <div className="relative flex min-h-0 flex-1 items-center justify-center bg-black">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center bg-muted/50">
         {isExternal ? (
           <div className="flex w-full items-center justify-center p-5">
-            <div className="w-full max-w-sm rounded-3xl border border-foreground/10 bg-surface p-6 text-center shadow-2xl">
+            <div className="w-full max-w-sm rounded-3xl border border-border bg-surface p-6 text-center shadow-2xl">
               <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
                 <ExternalLink className="size-7" />
               </div>
               <h3 className="mt-4 font-display text-lg font-bold text-foreground">
                 Continue in browser
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-foreground/60">
-                This channel streams from another site and can’t play inside STREAM+.
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                This channel streams from another site and can't play inside STREAM+.
               </p>
               <button
                 type="button"
                 onClick={() => void openExternal(channel.url)}
-                className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-white shadow-lg shadow-primary/20 active:scale-[0.98]"
+                className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground shadow-lg shadow-primary/20 active:scale-[0.98]"
               >
                 <ExternalLink className="size-4" />
                 Open live channel
@@ -189,7 +242,7 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
           <>
             <video
               ref={videoRef}
-              className="size-full bg-black object-contain"
+              className="size-full bg-muted object-contain"
               controls
               autoPlay
               playsInline
@@ -203,14 +256,14 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
             )}
             {status === "error" && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/85 p-5">
-                <div className="w-full max-w-sm rounded-3xl border border-foreground/10 bg-surface p-6 text-center shadow-2xl">
+                <div className="w-full max-w-sm rounded-3xl border border-border bg-surface p-6 text-center shadow-2xl">
                   <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
                     <TriangleAlert className="size-7" />
                   </div>
                   <h3 className="mt-4 font-display text-lg font-bold text-foreground">
-                    This channel isn’t responding
+                    This channel isn't responding
                   </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-foreground/60">
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                     Free live channels go offline or block in-app playback from time to time. Try
                     again, or switch to another channel.
                   </p>
@@ -221,7 +274,7 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
                         triggerHaptic("light");
                         setAttempt((value) => value + 1);
                       }}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-white active:scale-[0.98]"
+                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground active:scale-[0.98]"
                     >
                       <RotateCw className="size-4" />
                       Try again
@@ -229,7 +282,7 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
                     <button
                       type="button"
                       onClick={() => void openExternal(channel.url)}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-foreground/10 px-4 text-xs font-bold text-foreground active:scale-[0.98]"
+                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-background/80 border border-border px-4 text-xs font-bold text-foreground active:scale-[0.98]"
                     >
                       <ExternalLink className="size-4" />
                       Open link
@@ -242,7 +295,7 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
         )}
       </div>
 
-      <footer className="flex shrink-0 items-center gap-3 border-t border-foreground/10 bg-background px-3.5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <footer className="flex shrink-0 items-center gap-3 border-t border-border bg-background/95 backdrop-blur-sm px-3.5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
           onClick={() => {
@@ -256,14 +309,14 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
           <ChevronLeft className="size-5" />
         </button>
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5">
+          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/10 p-1.5">
             {channel.logo ? (
               <img src={channel.logo} alt="" className="size-full object-contain" />
             ) : (
-              <Tv className="size-5 text-black/40" />
+              <Tv className="size-5 text-white/40" />
             )}
           </div>
-          <p className="min-w-0 truncate text-xs text-foreground/70">
+          <p className="min-w-0 truncate text-xs text-muted-foreground">
             {details.join(" · ") || "Live channel"}
           </p>
         </div>

@@ -22,9 +22,11 @@ import { tmdbFetch } from "../lib/tmdb-client";
 import {
   addToWatchlist,
   loadHistory,
+  loadResumeWatching,
   loadWatchlist,
   removeFromHistory,
   removeFromWatchlist,
+  recordWatch,
   usesDeviceLibrary,
   type LibraryEntry,
 } from "../lib/library";
@@ -280,6 +282,23 @@ function StreamApp() {
     return () => window.removeEventListener("streamplus:library-changed", refreshHistory);
   }, [activeProfileSettings]);
 
+  // Resume Watching (items with actual watch progress >= 10%)
+  const [resumeWatching, setResumeWatching] = useState<LibraryEntry[]>([]);
+  useEffect(() => {
+    const refreshResume = () =>
+      void loadResumeWatching().then((items) => {
+        const hidden = activeProfileSettings?.hiddenContinueWatching ?? [];
+        setResumeWatching(
+          items
+            .filter((item) => !hidden.includes(`${item.mediaType}:${item.mediaId}`))
+            .slice(0, 12),
+        );
+      });
+    refreshResume();
+    window.addEventListener("streamplus:library-changed", refreshResume);
+    return () => window.removeEventListener("streamplus:library-changed", refreshResume);
+  }, [activeProfileSettings]);
+
   const handleRemoveHistory = (e: React.MouseEvent, item: LibraryEntry) => {
     e.stopPropagation();
     triggerHaptic("light");
@@ -426,9 +445,27 @@ function StreamApp() {
           }}
         />
 
+        {/* Resume Watching Rail */}
+        {!kidsOnly && resumeWatching.length > 0 && (
+          <ContinueWatchingRail
+            title="Resume Watching"
+            useRealProgress={true}
+            items={resumeWatching}
+            onPlay={(item) => {
+              triggerHaptic("medium");
+              navigate({
+                to: "/title/$id/$type",
+                params: { id: item.mediaId, type: item.mediaType === "tv" ? "tv" : "movie" },
+              });
+            }}
+            onRemove={handleRemoveHistory}
+          />
+        )}
+
         {/* Continue Watching Rail */}
         {!kidsOnly && recentlyWatched.length > 0 && (
           <ContinueWatchingRail
+            title="Continue Watching"
             items={recentlyWatched}
             onPlay={(item) => {
               triggerHaptic("medium");
@@ -992,14 +1029,18 @@ function ContinueWatchingRail({
   items,
   onPlay,
   onRemove,
+  title = "Continue Watching",
+  useRealProgress = false,
 }: {
   items: LibraryEntry[];
   onPlay: (item: LibraryEntry) => void;
   onRemove: (e: React.MouseEvent, item: LibraryEntry) => void;
+  title?: string;
+  useRealProgress?: boolean;
 }) {
   return (
     <section className="fade-up mt-7">
-      <SectionHeading title="Continue Watching" />
+      <SectionHeading title={title} />
       <div className="touch-rail no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 pt-1 [scrollbar-width:none]">
         {items.map((item) => {
           const posterUrl = item.posterPath
@@ -1008,12 +1049,14 @@ function ContinueWatchingRail({
               : `https://image.tmdb.org/t/p/w500${item.posterPath}`
             : null;
 
-          const stableProgress =
-            25 +
-            (String(item.mediaId)
-              .split("")
-              .reduce((acc, c) => acc + c.charCodeAt(0), 0) %
-              65);
+          const progress =
+            useRealProgress && typeof item.progress === "number"
+              ? item.progress
+              : 25 +
+                (String(item.mediaId)
+                  .split("")
+                  .reduce((acc, c) => acc + c.charCodeAt(0), 0) %
+                  65);
 
           return (
             <div
@@ -1061,7 +1104,7 @@ function ContinueWatchingRail({
                   </span>
                 </div>
                 <div className="progress-bar mt-2">
-                  <div className="progress-bar-fill" style={{ width: `${stableProgress}%` }} />
+                  <div className="progress-bar-fill" style={{ width: `${progress}%` }} />
                 </div>
               </div>
             </div>
