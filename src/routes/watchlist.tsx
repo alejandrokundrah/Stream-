@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Bookmark, Compass, Sparkles, Trash2 } from "lucide-react";
+import { Compass, Sparkles, Trash2 } from "lucide-react";
+import { WatchlistIcon } from "@/components/WatchlistIcon";
 import {
   loadWatchlist,
   removeFromWatchlist,
@@ -65,7 +66,7 @@ function WatchlistPage() {
 
       {state === "signed-out" && (
         <StateMessage
-          icon={Bookmark}
+          icon={WatchlistIcon}
           title="Sign in to sync your watchlist"
           text="Save your favorite movies and series across all your devices."
         >

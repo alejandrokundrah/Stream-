@@ -176,9 +176,13 @@ export function Footer() {
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-foreground/[0.06] pt-6 sm:flex-row text-[11px] text-foreground/40">
           <p>© {new Date().getFullYear()} STREAM+ Entertainment. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-6">
-            <span className="hover:text-foreground transition cursor-pointer">Terms of Service</span>
+            <span className="hover:text-foreground transition cursor-pointer">
+              Terms of Service
+            </span>
             <span className="hover:text-foreground transition cursor-pointer">Privacy Policy</span>
-            <span className="hover:text-foreground transition cursor-pointer">Cookie Preferences</span>
+            <span className="hover:text-foreground transition cursor-pointer">
+              Cookie Preferences
+            </span>
             <span className="hover:text-foreground transition cursor-pointer">Help Center</span>
           </div>
         </div>

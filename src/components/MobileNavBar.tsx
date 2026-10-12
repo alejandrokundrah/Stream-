@@ -1,5 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { AudioLines, Bookmark, CircleUserRound, LayoutGrid, Search } from "lucide-react";
+import { AudioLines, CircleUserRound, LayoutGrid, Search } from "lucide-react";
+import { WatchlistIcon } from "./WatchlistIcon";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles } from "../lib/profiles";
 
@@ -22,7 +23,7 @@ const tabs = [
   {
     label: "My List",
     href: "/watchlist",
-    icon: Bookmark,
+    icon: WatchlistIcon,
     match: (path: string) => path.startsWith("/watchlist"),
   },
   {

@@ -6,7 +6,8 @@ import {
 } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, Bookmark, Check, Film, Play, Share2, ShieldAlert, Star } from "lucide-react";
+import { ArrowLeft, Check, Film, Play, Share2, ShieldAlert, Star } from "lucide-react";
+import { WatchlistIcon } from "@/components/WatchlistIcon";
 import { tmdbFetch } from "../lib/tmdb-client";
 import {
   addToWatchlist,
@@ -614,7 +615,7 @@ function TitleDetailsPage() {
               {saved ? (
                 <Check className="size-5" strokeWidth={2.2} />
               ) : (
-                <Bookmark className="size-5" strokeWidth={1.8} />
+                <WatchlistIcon className="size-5" strokeWidth={1.8} />
               )}
               <span className="hidden min-[380px]:inline">{saved ? "Saved" : "My List"}</span>
             </button>

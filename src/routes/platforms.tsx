@@ -187,7 +187,9 @@ function PlatformsPage() {
           </section>
 
           <aside className="rounded-3xl border border-foreground/[0.08] bg-foreground/[0.04] p-4 shadow-2xl shadow-black/20 lg:sticky lg:top-24">
-            <h2 className="font-display text-lg font-extrabold text-foreground">Build your order</h2>
+            <h2 className="font-display text-lg font-extrabold text-foreground">
+              Build your order
+            </h2>
             <p className="mt-1 text-xs text-muted-foreground">{selected.name}</p>
 
             <label

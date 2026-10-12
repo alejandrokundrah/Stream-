@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Bookmark,
   Check,
   ChevronDown,
   ExternalLink,
@@ -13,6 +12,7 @@ import {
   SkipForward,
   X,
 } from "lucide-react";
+import { WatchlistIcon } from "./WatchlistIcon";
 import { triggerHaptic } from "../lib/haptics";
 import { openExternal } from "../lib/external-link";
 import { setImmersiveMode } from "../lib/immersive";
@@ -45,8 +45,8 @@ export type StreamServer = {
   url: string;
 };
 
-const PRIMARY_SERVER_KEY = "vidsrc";
-const PRIMARY_SERVER_FALLBACK_KEY = "stream-plus-3";
+const PRIMARY_SERVER_KEY = "vidstuck";
+const PRIMARY_SERVER_FALLBACK_KEY = "vidsrc";
 
 // Generous idle window: users need a beat to notice a dead server and reach the
 // picker before the chrome fades out from under them.
@@ -89,6 +89,7 @@ export function StreamPlayerModal({
   const [showEpisodesDrawer, setShowEpisodesDrawer] = useState(false);
   const [isServerMenuOpen, setIsServerMenuOpen] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [initialProgress, setInitialProgress] = useState(0);
   // Bumped to re-key the iframe so re-picking the same server actually retries.
   const [playerNonce, setPlayerNonce] = useState(0);
   const [isLandscape, setIsLandscape] = useState(isLandscapeViewport);
@@ -182,6 +183,28 @@ export function StreamPlayerModal({
     return () => registerOverlayClose(null);
   }, [close]);
 
+  // Load initial progress from history for resume capability
+  useEffect(() => {
+    const loadProgress = async () => {
+      try {
+        const { loadHistory } = await import("../lib/library");
+        const history = await loadHistory();
+        const entry = history.find(
+          (h) =>
+            h.mediaId === String(id) &&
+            h.mediaType === mediaType &&
+            (mediaType !== "tv" || (h.progress && h.progress > 0)),
+        );
+        if (entry?.progress && entry.progress > 10) {
+          setInitialProgress(entry.progress);
+        }
+      } catch {
+        // Ignore errors
+      }
+    };
+    loadProgress();
+  }, [id, mediaType]);
+
   // iframes frequently don't fire onLoad reliably, so clear the spinner on a
   // watchdog. If the embed never reported a load by then, treat the server as
   // dead: pin the chrome and surface the picker instead of hiding the only
@@ -255,10 +278,16 @@ export function StreamPlayerModal({
     return `https://zxcstream.xyz${path}?dubLang=en`;
   };
 
-  const buildVidstuckUrl = (ep = currentEpisode) =>
-    mediaType === "tv"
-      ? `https://vidstuck.xyz/embed/tv/${id}/${season}/${ep}`
-      : `https://vidstuck.xyz/embed/movie/${id}`;
+  const buildVidstuckUrl = (ep = currentEpisode, startTime?: number) => {
+    const base =
+      mediaType === "tv"
+        ? `https://vidstuck.xyz/embed/tv/${id}/${season}/${ep}`
+        : `https://vidstuck.xyz/embed/movie/${id}`;
+    if (startTime && startTime > 0) {
+      return `${base}?t=${Math.floor(startTime)}`;
+    }
+    return base;
+  };
 
   const buildVidukiUrl = (ep = currentEpisode) =>
     mediaType === "tv"
@@ -271,6 +300,12 @@ export function StreamPlayerModal({
       : `https://viduki.net/3/movie/${id}?color=e50914`;
 
   const servers: [StreamServer, ...StreamServer[]] = [
+    {
+      key: "vidstuck",
+      name: "VIDSTUCK",
+      tag: "HD",
+      url: buildVidstuckUrl(currentEpisode, initialProgress),
+    },
     { key: "vidsrc", name: "VidOut", tag: "HD", url: buildVidoutUrl() },
     {
       key: "bingr",
@@ -295,7 +330,6 @@ export function StreamPlayerModal({
     { key: "stream-plus-3", name: "VidBolt", tag: "HD", url: buildVidboltUrl() },
     { key: "filmu", name: "Filmu", tag: "HD", url: buildFilmuUrl() },
     { key: "zxcstream", name: "ZXCStream", tag: "MULTI-LANG", url: buildZxcstreamUrl() },
-    { key: "vidstuck", name: "VIDSTUCK", tag: "HD", url: buildVidstuckUrl() },
     { key: "multiembed", name: "Multi Embed", tag: "HD", url: buildMultiEmbedUrl() },
   ];
 
@@ -354,6 +388,45 @@ export function StreamPlayerModal({
     window.addEventListener("message", handleVidukiProgress);
     return () => window.removeEventListener("message", handleVidukiProgress);
   }, [historyEntry]);
+
+  // VidStuck progress events for continue watching resume.
+  useEffect(() => {
+    const handleVidstuckProgress = (event: MessageEvent) => {
+      if (event.origin !== "https://vidstuck.xyz") return;
+      const payload = event.data;
+      if (!payload || payload.type !== "progress") return;
+      const rawProgress =
+        payload.currentTime ?? payload.progress ?? payload.position ?? payload.time;
+      if (typeof rawProgress === "number" && Number.isFinite(rawProgress)) {
+        progressRef.current = rawProgress;
+        void recordWatch(historyEntry, rawProgress);
+      }
+    };
+
+    window.addEventListener("message", handleVidstuckProgress);
+    return () => window.removeEventListener("message", handleVidstuckProgress);
+  }, [historyEntry]);
+
+  // Seek to saved progress in VidStuck after iframe loads (fallback if URL param doesn't work)
+  useEffect(() => {
+    if (activeServerKey !== "vidstuck" || !initialProgress || initialProgress <= 10) return;
+    if (!iframeRef.current) return;
+
+    const seekToProgress = () => {
+      try {
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: "seek", time: initialProgress },
+          "https://vidstuck.xyz",
+        );
+      } catch {
+        // Ignore cross-origin errors
+      }
+    };
+
+    // Try seeking after a short delay to ensure player is ready
+    const timer = setTimeout(seekToProgress, 2000);
+    return () => clearTimeout(timer);
+  }, [activeServerKey, initialProgress, historyEntry]);
 
   const handlePlayerLoadError = () => {
     iframeLoadedRef.current = false;
@@ -555,7 +628,7 @@ export function StreamPlayerModal({
                 {isSaved ? (
                   <Check className="size-3.5 text-primary" />
                 ) : (
-                  <Bookmark className="size-3.5" />
+                  <WatchlistIcon className="size-3.5" />
                 )}
               </button>
             )}

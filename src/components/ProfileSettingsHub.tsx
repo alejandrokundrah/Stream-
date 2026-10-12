@@ -2,9 +2,8 @@ import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
-  BookOpen,
   Bell,
-  Bookmark,
+  BookOpen,
   Check,
   ChevronRight,
   CircleHelp,
@@ -21,14 +20,21 @@ import {
   LockKeyhole,
   LogOut,
   MessageCircleQuestion,
+  Moon,
   Palette,
   Play,
+  Plus,
   Shield,
   ShieldCheck,
+  Star,
+  Sun,
   Trash2,
+  Tv,
+  UserCog,
   UserRound,
   X,
 } from "lucide-react";
+import { WatchlistIcon } from "./WatchlistIcon";
 import { MobileHeader } from "./MobileHeader";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { triggerHaptic } from "../lib/haptics";
@@ -91,7 +97,7 @@ const appRows: SettingsRowData[] = [
   { label: "Appearance", icon: Palette, section: "appearance" },
   { label: "Downloads & Storage", icon: Download, section: "downloads" },
   { label: "Viewing Activity", icon: Clock3, section: "activity" },
-  { label: "My List", icon: Bookmark, section: "my-list" },
+  { label: "My List", icon: WatchlistIcon, section: "my-list" },
 ];
 
 const preferenceRows: SettingsRowData[] = [

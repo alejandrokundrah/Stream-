@@ -81,6 +81,8 @@ function trackFromListItem(item: unknown, fallback: TrackFallback = {}): MusicTr
   const id = item["id"];
   const title = readText(item["title"]);
   if (typeof id !== "string" || !title) return null;
+  // Only allow standard YouTube video IDs (11 chars, no MPREb_ prefix)
+  if (!/^[\w-]{11}$/.test(id)) return null;
   const album = isObject(item["album"]) ? readText(item["album"]["name"]) : fallback.album;
   const duration = isObject(item["duration"]) ? Number(item["duration"]["seconds"]) : NaN;
   return {
@@ -101,6 +103,8 @@ function trackFromPanelVideo(item: unknown): MusicTrack | null {
   const id = video["video_id"];
   const title = readText(video["title"]);
   if (typeof id !== "string" || !title) return null;
+  // Only allow standard YouTube video IDs
+  if (!/^[\w-]{11}$/.test(id)) return null;
   const duration = isObject(video["duration"]) ? Number(video["duration"]["seconds"]) : NaN;
   return {
     id,

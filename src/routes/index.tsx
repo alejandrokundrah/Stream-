@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bookmark,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -13,9 +12,11 @@ import {
   Skull,
   Sparkles,
   Trophy,
+  WatchlistIcon,
   X,
   Zap,
 } from "lucide-react";
+import { WatchlistIcon as WatchlistIconComp } from "@/components/WatchlistIcon";
 
 import { Button } from "@/components/ui/button";
 import { tmdbFetch } from "../lib/tmdb-client";
@@ -886,7 +887,11 @@ function TitleCard({
                   : "bg-black/70 text-white hover:bg-black/90"
               }`}
             >
-              {isSaved ? <Check className="size-3.5" /> : <Bookmark className="size-3.5" />}
+              {isSaved ? (
+                <Check className="size-3.5" />
+              ) : (
+                <WatchlistIconComp className="size-3.5" />
+              )}
             </button>
           </div>
         )}
@@ -1012,7 +1017,11 @@ function TopTen({
                         : "bg-black/70 text-white hover:bg-black"
                     }`}
                   >
-                    {isSaved ? <Check className="size-3" /> : <Bookmark className="size-3" />}
+                    {isSaved ? (
+                      <Check className="size-3" />
+                    ) : (
+                      <WatchlistIconComp className="size-3" />
+                    )}
                   </button>
                 )}
               </div>

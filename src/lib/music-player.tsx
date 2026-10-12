@@ -8,14 +8,22 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Capacitor } from "@capacitor/core";
 import { musicApi } from "./music-client";
 import type { MusicTrack } from "./music-types";
+import { BackgroundAudio } from "./background-audio";
 
 /**
  * Playback runs through YouTube's official embedded player (IFrame Player API).
  * The video stays visible — it is shown small in the mini bar and large in the
  * now-playing sheet — as the embed terms require.
+ *
+ * On Android (Capacitor), uses native Media3 ExoPlayer in a foreground service
+ * for true background audio playback.
  */
+
+const isAndroid = Capacitor.getPlatform() === "android";
+const isNative = isAndroid && "BackgroundAudio" in window;
 
 type YouTubePlayer = {
   loadVideoById(videoId: string): void;
@@ -123,6 +131,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const queueRef = useRef<MusicTrack[]>([]);
   const indexRef = useRef(0);
   const playerRef = useRef<YouTubePlayer | null>(null);
+  const nativePlayerRef = useRef<typeof BackgroundAudio | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const loadingRadioRef = useRef(false);
   const skipTimerRef = useRef<number | undefined>(undefined);
@@ -130,6 +139,14 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const advanceRef = useRef<() => void>(() => undefined);
 
   const current = queue[index] ?? null;
+
+  // Initialize native audio on Android
+  useEffect(() => {
+    if (isNative) {
+      nativePlayerRef.current = BackgroundAudio;
+      BackgroundAudio.initialize().catch(() => undefined);
+    }
+  }, []);
 
   const setPosition = useCallback((nextQueue: MusicTrack[], nextIndex: number) => {
     queueRef.current = nextQueue;
@@ -143,6 +160,23 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if (!track) return;
     window.clearTimeout(skipTimerRef.current);
     setError(null);
+
+    if (isNative && nativePlayerRef.current) {
+      // Use native Android background audio
+      try {
+        await nativePlayerRef.current.play({
+          url: `https://www.youtube.com/watch?v=${track.id}`,
+          title: track.title,
+          artist: track.artists,
+          artworkUrl: track.image,
+          position: 0,
+        });
+        setPlaying(true);
+        return;
+      } catch (e) {
+        console.warn("Native audio failed, falling back to YouTube embed:", e);
+      }
+    }
 
     if (playerRef.current) {
       playerRef.current.loadVideoById(track.id);
@@ -176,6 +210,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         playsinline: 1,
         rel: 0,
         modestbranding: 1,
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
         origin: window.location.origin,
       },
       events: {
@@ -240,13 +277,31 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const toggle = useCallback(() => {
+    if (isNative && nativePlayerRef.current) {
+      if (playing) {
+        nativePlayerRef.current.pause();
+      } else {
+        nativePlayerRef.current.play({
+          url: `https://www.youtube.com/watch?v=${current?.id}`,
+          title: current?.title,
+          artist: current?.artists,
+          artworkUrl: current?.image,
+        });
+      }
+      setPlaying(!playing);
+      return;
+    }
     const player = playerRef.current;
     if (!player) return;
     if (playing) player.pauseVideo();
     else player.playVideo();
-  }, [playing]);
+  }, [playing, current]);
 
   const previous = useCallback(() => {
+    if (isNative && nativePlayerRef.current) {
+      nativePlayerRef.current.previous();
+      return;
+    }
     const player = playerRef.current;
     if (player && player.getCurrentTime() > 3) {
       player.seekTo(0, true);
@@ -268,10 +323,18 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const seek = useCallback((seconds: number) => {
+    if (isNative && nativePlayerRef.current) {
+      nativePlayerRef.current.seek({ position: seconds });
+      return;
+    }
     playerRef.current?.seekTo(seconds, true);
   }, []);
 
   const getTime = useCallback(() => {
+    if (isNative && nativePlayerRef.current) {
+      // Would need to get state from native
+      return { position: 0, duration: 0 };
+    }
     const player = playerRef.current;
     if (!player) return { position: 0, duration: 0 };
     return { position: player.getCurrentTime() || 0, duration: player.getDuration() || 0 };
@@ -279,6 +342,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   const close = useCallback(() => {
     window.clearTimeout(skipTimerRef.current);
+    if (isNative && nativePlayerRef.current) {
+      nativePlayerRef.current.stop();
+    }
     playerRef.current?.pauseVideo();
     setPosition([], 0);
     setPlaying(false);
@@ -358,6 +424,26 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       close,
     ],
   );
+
+  // Handle page visibility for background playback support
+  useEffect(() => {
+    if (!current) return;
+    const player = playerRef.current;
+    if (!player) return;
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        // Page hidden - try to keep audio playing by not pausing
+        // Note: Browser policies may still pause the iframe
+      } else if (playing) {
+        // Page visible again - ensure playback resumes
+        player.playVideo().catch(() => undefined);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [current, playing]);
 
   return (
     <MusicPlayerContext.Provider value={value}>
