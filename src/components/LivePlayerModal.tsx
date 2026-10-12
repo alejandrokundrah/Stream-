@@ -33,8 +33,8 @@ type LivePlayerModalProps = {
 
 type Status = "loading" | "ready" | "error";
 
-const START_TIMEOUT_MS = 20_000;
-const CONTROLS_IDLE_MS = 4500;
+const START_TIMEOUT_MS = 30_000;
+const CONTROLS_IDLE_MS = 6000;
 
 /** Channel logo on a white tile; falls back to a TV icon when the logo URL is dead. */
 function ChannelLogo({
@@ -224,12 +224,18 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
     const onPlay = () => setPaused(false);
     const onPause = () => setPaused(true);
     const onWaiting = () => setBuffering(true);
+    const onStalled = () => {
+      // If stalled for too long, try to recover
+      setBuffering(true);
+      video.play().catch(() => undefined);
+    };
     const onVolume = () => setMuted(video.muted || video.volume === 0);
     const onVideoError = () => fail();
     video.addEventListener("playing", onPlaying);
     video.addEventListener("play", onPlay);
     video.addEventListener("pause", onPause);
     video.addEventListener("waiting", onWaiting);
+    video.addEventListener("stalled", onStalled);
     video.addEventListener("volumechange", onVolume);
     video.addEventListener("error", onVideoError);
     onVolume();
@@ -251,11 +257,24 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
       if (Hls.isSupported()) {
         let networkRetries = 0;
         let mediaRecovered = false;
-        hls = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 30 });
+        hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: false,
+          maxBufferLength: 60,
+          maxMaxBufferLength: 120,
+          maxBufferSize: 60 * 1000 * 1000,
+          maxBufferHole: 0.5,
+          highBufferWatchdogPeriod: 3,
+          nudgeOffset: 0.1,
+          nudgeMaxRetry: 3,
+          maxFragLookUpTolerance: 0.25,
+          liveSyncDurationCount: 3,
+          liveMaxLatencyDurationCount: 10,
+        });
         hls.on(Hls.Events.MANIFEST_PARSED, tryPlay);
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (!data.fatal || !hls) return;
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 2) {
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 3) {
             networkRetries += 1;
             hls.startLoad();
           } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRecovered) {
@@ -282,6 +301,7 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
       video.removeEventListener("play", onPlay);
       video.removeEventListener("pause", onPause);
       video.removeEventListener("waiting", onWaiting);
+      video.removeEventListener("stalled", onStalled);
       video.removeEventListener("volumechange", onVolume);
       video.removeEventListener("error", onVideoError);
       hls?.destroy();

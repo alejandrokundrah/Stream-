@@ -51,9 +51,10 @@ const VIMEUS_VIEW_KEY = "BzzdmUmp9OkMVrU_iBAJ_2exB6_I5OO5LZWhddEzrFg";
 
 // Generous idle window: users need a beat to notice a dead server and reach the
 // picker before the chrome fades out from under them.
-const CONTROLS_IDLE_MS = 6000;
+const CONTROLS_IDLE_MS = 8000;
 // Watchdog for providers that never resolve and never fire onError.
-const LOAD_WATCHDOG_MS = 8000;
+// Increased from 8s to 15s to accommodate slower embed servers.
+const LOAD_WATCHDOG_MS = 15000;
 
 type StreamPlayerModalProps = {
   id: string | number;
@@ -265,9 +266,10 @@ export function StreamPlayerModal({
   };
 
   const buildVimeusUrl = (ep = currentEpisode) => {
-    const base = mediaType === "tv"
-      ? `https://vimeus.com/e/serie?tmdb=${id}&se=${season}&ep=${ep}`
-      : `https://vimeus.com/e/movie?tmdb=${id}`;
+    const base =
+      mediaType === "tv"
+        ? `https://vimeus.com/e/serie?tmdb=${id}&se=${season}&ep=${ep}`
+        : `https://vimeus.com/e/movie?tmdb=${id}`;
     return `${base}&view_key=${VIMEUS_VIEW_KEY}`;
   };
 
