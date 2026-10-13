@@ -16,6 +16,9 @@ import { closeTopOverlay } from "../lib/overlay";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ThemeSync, themeBootScript } from "../components/ThemeSync";
 import { iosSplashLinks } from "../lib/ios-splash";
+import { useProfiles } from "../lib/profiles";
+import { useProfileSettings } from "../lib/settings";
+import { I18nProvider } from "../lib/i18n";
 
 function NotFoundComponent() {
   return (
@@ -142,6 +145,8 @@ import { MusicPlayerProvider } from "../lib/music-player";
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { activeProfile } = useProfiles();
+  const profileSettings = useProfileSettings(activeProfile.id);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -177,16 +182,18 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeSync />
-      <PwaStatus />
-      <MusicPlayerProvider>
-        <div className="relative min-h-screen">
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          <MusicPlayerBar />
-          <MobileNavBar />
-        </div>
-      </MusicPlayerProvider>
+      <I18nProvider language={profileSettings.settings?.interfaceLanguage}>
+        <ThemeSync />
+        <PwaStatus />
+        <MusicPlayerProvider>
+          <div className="relative min-h-screen">
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+            <MusicPlayerBar />
+            <MobileNavBar />
+          </div>
+        </MusicPlayerProvider>
+      </I18nProvider>
     </QueryClientProvider>
   );
 }

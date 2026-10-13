@@ -3,6 +3,7 @@ import { CirclePlay } from "lucide-react";
 import { useRef, useState } from "react";
 import { triggerHaptic } from "../lib/haptics";
 import { genreLine, titleLinkProps, type BrowseTitle } from "../lib/tmdb-browse";
+import { useTranslation } from "../lib/i18n";
 
 /** Bold section title with an optional red action link ("See All", "Clear All"). */
 export function SectionBar({
@@ -16,17 +17,18 @@ export function SectionBar({
   actionLabel?: string;
   onAction?: () => void;
 }) {
+  const { t } = useTranslation();
   const action = "text-sm font-medium text-primary transition hover:opacity-80";
   return (
     <div className="mb-3 flex items-center justify-between gap-3 px-5">
-      <h2 className="min-w-0 truncate font-display text-xl font-bold tracking-tight">{title}</h2>
+      <h2 className="min-w-0 truncate font-display text-xl font-bold tracking-tight">{t(title)}</h2>
       {href ? (
         <Link to={href} className={action}>
-          {actionLabel}
+          {t(actionLabel)}
         </Link>
       ) : onAction ? (
         <button type="button" onClick={onAction} className={action}>
-          {actionLabel}
+          {t(actionLabel)}
         </button>
       ) : null}
     </div>

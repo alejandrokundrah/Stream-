@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "./MobileHeader";
 import { ScreenHeader } from "./ScreenHeader";
+import { useTranslation } from "../lib/i18n";
 
 /** Shared frame for list screens: soft canvas, app bar on phones, main header on desktop. */
 export function PageShell({
@@ -15,15 +16,17 @@ export function PageShell({
   width?: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
+  const translatedTitle = t(title);
   return (
     <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
       <div className="hidden desk:block">
         <MobileHeader />
       </div>
-      <ScreenHeader title={title} />
+      <ScreenHeader title={translatedTitle} />
       <main className={`mx-auto ${width}`}>
         <h1 className="hidden px-5 pb-1 pt-6 font-display text-3xl font-extrabold tracking-tight desk:block">
-          {title}
+          {translatedTitle}
         </h1>
         {children}
       </main>

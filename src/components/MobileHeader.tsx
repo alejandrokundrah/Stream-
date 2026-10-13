@@ -18,6 +18,7 @@ import { useProfileSettings } from "../lib/settings";
 import { useProfiles } from "../lib/profiles";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { Avatar, AvatarFallback } from "./ui/avatar";
+import { useTranslation } from "../lib/i18n";
 
 type MobileHeaderProps = {
   onOpenSearch?: () => void;
@@ -82,6 +83,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   const { isKids, setKidsMode, activeProfile } = useProfiles();
   const profileSettings = useProfileSettings(activeProfile?.id);
   const gate = useAdultPinGate();
+  const { t } = useTranslation();
 
   const [mounted, setMounted] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -164,12 +166,12 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
     mounted && !isKids && profileSettings.settings?.matureContent && gate.hasPin;
 
   const categories = [
-    { label: "Home", href: "/" },
-    { label: "Movies", href: "/movies" },
-    { label: "Series", href: "/series" },
-    { label: "Live TV", href: "/live" },
-    ...(!isKids ? [{ label: "Sports", href: "/sports" }] : []),
-    { label: "Kids", href: "/kids" },
+    { label: t("Home"), href: "/" },
+    { label: t("Movies"), href: "/movies" },
+    { label: t("Series"), href: "/series" },
+    { label: t("Live TV"), href: "/live" },
+    ...(!isKids ? [{ label: t("Sports"), href: "/sports" }] : []),
+    { label: t("Kids"), href: "/kids" },
     ...(matureEnabled ? [{ label: "18+", href: "/mature" }] : []),
   ];
 
@@ -219,10 +221,10 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
                 ? "Hi, superstar"
                 : profileSettings.settings?.displayName
                   ? `Hi, ${profileSettings.settings.displayName}`
-                  : "Hi there"}
+                  : t("Hi there")}
             </p>
             <p className="truncate text-sm text-muted-foreground">
-              {isKids ? "Let's watch something fun" : "Let's watch a movie"}
+              {isKids ? t("Let's watch something fun") : t("Let's watch a movie")}
             </p>
           </div>
           <div className="flex items-center">
@@ -276,7 +278,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
               className="flex items-center gap-2.5 rounded-full bg-foreground/[0.06] py-2 pl-3.5 pr-2.5 text-xs text-foreground/50 transition-all hover:bg-foreground/[0.1] hover:text-foreground/80"
             >
               <Search className="size-3.5" />
-              <span>Search titles, actors, genres…</span>
+              <span>{t("Search titles, actors, genres…")}</span>
               <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[10px] font-semibold text-foreground/50">
                 ⌘K
               </kbd>

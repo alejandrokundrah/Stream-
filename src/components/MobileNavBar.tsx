@@ -3,6 +3,7 @@ import { AudioLines, CircleUserRound, LayoutGrid, Search } from "lucide-react";
 import { WatchlistIcon } from "./WatchlistIcon";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles } from "../lib/profiles";
+import { useTranslation } from "../lib/i18n";
 
 const tabs = [
   { label: "Home", href: "/", icon: LayoutGrid, match: (path: string) => path === "/" },
@@ -38,6 +39,7 @@ const tabs = [
 export function MobileNavBar() {
   const pathname = useLocation().pathname;
   const { isKids } = useProfiles();
+  const { t } = useTranslation();
   const visibleTabs = tabs.filter((tab) => !(isKids && "hideForKids" in tab && tab.hideForKids));
 
   return (
@@ -53,7 +55,7 @@ export function MobileNavBar() {
             <li key={tab.label}>
               <Link
                 to={tab.href}
-                aria-label={tab.label}
+                aria-label={t(tab.label)}
                 aria-current={active ? "page" : undefined}
                 onClick={() => triggerHaptic("selection")}
                 className={`group relative flex h-12 w-16 items-center justify-center rounded-2xl transition-colors active:scale-90 ${
