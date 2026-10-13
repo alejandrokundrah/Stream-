@@ -260,8 +260,6 @@ export function StreamPlayerModal({
       ? `https://bingr.one/watch/tv/${id}/${season}/${ep}`
       : `https://bingr.one/watch/movie/${id}`;
 
-  const buildBingrAnimeUrl = (ep = currentEpisode) => `https://bingr.one/watch/anime/${id}/${ep}`;
-
   const buildMultiEmbedUrl = (ep = currentEpisode) => {
     if (mediaType === "tv")
       return `https://multiembed.mov/?video_id=${id}&tmdb=1&s=${season}&e=${ep}`;
@@ -350,12 +348,6 @@ export function StreamPlayerModal({
       name: "Bingr",
       tag: "HD",
       url: buildBingrUrl(),
-    },
-    {
-      key: "bingr-anime",
-      name: "Bingr Anime",
-      tag: "ANIME",
-      url: buildBingrAnimeUrl(),
     },
     {
       key: communityEmbedServers[0].key,
