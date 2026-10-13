@@ -79,14 +79,17 @@ export const Route = createFileRoute("/api/music")({
           });
         } catch (error) {
           console.error("[music] request failed", kind, error);
-          return Response.json({ error: "Music provider unavailable" }, {
-            status: 502,
-            headers: {
-              "Access-Control-Allow-Origin": "*",
-              "Access-Control-Allow-Methods": "GET, OPTIONS",
-              "Access-Control-Allow-Headers": "Content-Type",
+          return Response.json(
+            { error: "Music provider unavailable" },
+            {
+              status: 502,
+              headers: {
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type",
+              },
             },
-          });
+          );
         }
       },
     },

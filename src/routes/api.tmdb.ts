@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { buildTmdbParams } from "../lib/tmdb-proxy";
 
 const allowedResources = new Set([
   "search/multi",
@@ -29,15 +30,9 @@ export const Route = createFileRoute("/api/tmdb")({
         const apiKey = process.env.VITE_TMDB_API_KEY;
         if (!apiKey) return Response.json({ error: "TMDB is not configured" }, { status: 503 });
 
-        const params = new URLSearchParams({
-          api_key: apiKey,
-          language: "en-US",
-          include_adult: "false",
-        });
-        for (const [key, value] of url.searchParams) {
-          if (key !== "resource" && key !== "api_key") params.set(key, value);
-        }
-        const response = await fetch(`https://api.themoviedb.org/3/${resource}?${params}`);
+        const built = buildTmdbParams(url.searchParams, apiKey);
+        if (!built.ok) return badRequest(built.error);
+        const response = await fetch(`https://api.themoviedb.org/3/${resource}?${built.params}`);
         if (!response.ok)
           return Response.json(
             { error: "TMDB request failed" },
