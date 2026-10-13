@@ -60,7 +60,7 @@ export type StreamServer = {
   speed?: string;
 };
 
-const PRIMARY_SERVER_KEY = "bingr";
+const PRIMARY_SERVER_KEY = "vidfast";
 const VIMEUS_VIEW_KEY = "H1VQYVjeGACaQh3P-NccKYLi0h1QNb2gWjgzWrc-tl0";
 
 // Generous idle window: users need a beat to notice a dead server and reach the
@@ -260,6 +260,27 @@ export function StreamPlayerModal({
     return () => window.removeEventListener("streamplus:profile-switching", saveAndClose);
   }, [close, historyEntry]);
 
+  const buildVidfastUrl = (ep = currentEpisode) => {
+    const base =
+      mediaType === "tv"
+        ? `https://vidfast.vc/tv/${id}/${season}/${ep}`
+        : `https://vidfast.vc/movie/${id}`;
+    const params = new URLSearchParams({
+      autoPlay: "true",
+      theme: "e50914",
+      fullscreenButton: "true",
+      chromecast: "true",
+    });
+    if (mediaType === "tv") {
+      params.set("nextButton", "true");
+      params.set("autoNext", "true");
+    }
+    if (initialProgress > 10) {
+      params.set("startAt", String(Math.floor(initialProgress)));
+    }
+    return `${base}?${params.toString()}`;
+  };
+
   const buildBingrUrl = (ep = currentEpisode) =>
     mediaType === "tv"
       ? `https://bingr.one/watch/tv/${id}/${season}/${ep}`
@@ -319,11 +340,19 @@ export function StreamPlayerModal({
 
   const servers: [StreamServer, ...StreamServer[]] = [
     {
+      key: "vidfast",
+      name: "VidFast",
+      tag: "HD",
+      url: buildVidfastUrl(),
+      description: "Ultra-fast direct streams • Primary",
+      speed: "Fastest",
+    },
+    {
       key: "bingr",
       name: "Bingr",
       tag: "HD",
       url: buildBingrUrl(),
-      description: "Fast multi-source CDN • Primary",
+      description: "Fast multi-source CDN",
       speed: "Fastest",
     },
     {
@@ -342,15 +371,15 @@ export function StreamPlayerModal({
       description: "Direct high-bitrate stream",
       speed: "Fast",
     },
-    {
-      key: communityEmbedServers[0].key,
-      name: communityEmbedServers[0].name,
-      tag: communityEmbedServers[0].tag,
-      url: buildCommunityEmbedUrl(communityEmbedServers[0], mediaType, id, season, currentEpisode),
-      referrerPolicy: "origin",
+    ...communityEmbedServers.map((server) => ({
+      key: server.key,
+      name: server.name,
+      tag: server.tag,
+      url: buildCommunityEmbedUrl(server, mediaType, id, season, currentEpisode),
+      referrerPolicy: "origin" as const,
       description: "Community stream mirror",
       speed: "Direct",
-    },
+    })),
     {
       key: "multiembed",
       name: "Multi Embed",
