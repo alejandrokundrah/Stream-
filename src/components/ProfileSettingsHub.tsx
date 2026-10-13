@@ -33,6 +33,8 @@ import {
   UserCog,
   UserRound,
   X,
+  RotateCcw,
+  AlertCircle,
 } from "lucide-react";
 import { WatchlistIcon } from "./WatchlistIcon";
 import { MobileHeader } from "./MobileHeader";
@@ -54,6 +56,8 @@ import {
   type LibraryEntry,
 } from "../lib/library";
 import type { ProfileSettingsRecord } from "../lib/local-db";
+import { checkForUpdate, downloadAndInstall, requestInstallPermission, type UpdateInfo } from "../lib/updater";
+import { toast } from "sonner";
 
 type Section =
   | "hub"
@@ -415,10 +419,39 @@ export function ProfileSettingsHub() {
   const [pinMode, setPinMode] = useState<"set" | "verify" | "remove" | null>(null);
   const [pendingSection, setPendingSection] = useState<Section | null>(null);
   const [pendingExitKidsMode, setPendingExitKidsMode] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const { toast: showToast } = useToast();
 
   const notify = (message = "Saved on this device") => {
     setToast(message);
     window.setTimeout(() => setToast(""), 1800);
+  };
+  
+  const checkForAppUpdate = async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    const info = await checkForUpdate();
+    setUpdateInfo(info);
+    setCheckingUpdate(false);
+    return info;
+  };
+
+  const installUpdate = async () => {
+    if (!updateInfo) return;
+    const result = await downloadAndInstall(updateInfo.downloadUrl);
+    if (result.needsPermission) {
+      const granted = await requestInstallPermission();
+      if (granted) {
+        await downloadAndInstall(updateInfo.downloadUrl);
+      } else {
+        toast('Permission required', { description: 'Please allow installing apps from this source in Settings.' });
+      }
+    } else if (result.installStarted) {
+      toast('Installing update...', { description: 'The app will restart when complete.' });
+    } else if (result.downloadStarted) {
+      toast('Downloading update...', { description: 'You will be prompted to install when ready.' });
+    }
   };
   const update = async (patch: Partial<Omit<ProfileSettingsRecord, "profileId" | "updatedAt">>) => {
     await profileSettings.update(patch);
@@ -867,6 +900,57 @@ function SectionContent({
               <Trash2 className="size-4" />
               Clear application cache
             </button>
+          </Group>
+          <Group title="App Updates">
+            <div className="p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Check for updates</p>
+                  <p className="text-xs text-muted-foreground">
+                    Download and install the latest version from GitHub
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={checkingUpdate}
+                  onClick={checkForAppUpdate}
+                  className={`min-h-10 rounded-xl px-4 text-xs font-bold transition ${checkingUpdate ? "bg-foreground/10 text-muted-foreground" : "bg-primary text-primary-foreground hover:opacity-90"}`}
+                >
+                  {checkingUpdate ? (
+                    <>
+                      <RotateCcw className="size-4 mr-2 animate-spin" /> Checking...
+                    </>
+                  ) : (
+                    "Check now"
+                  )}
+                </button>
+              </div>
+              {updateInfo && updateInfo.hasUpdate && (
+                <div className="rounded-xl border border-primary/30 bg-primary/10 p-3">
+                  <p className="text-sm font-semibold text-primary">Update available!</p>
+                  <p className="mt-1 text-xs text-foreground/80">
+                    Version {updateInfo.latestVersion} ({updateInfo.tagName})
+                  </p>
+                  {updateInfo.releaseNotes && (
+                    <p className="mt-2 text-[10px] text-foreground/70 line-clamp-2">
+                      {updateInfo.releaseNotes.split('\n').slice(0, 3).join('\n')}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={installUpdate}
+                    className="mt-3 min-h-10 w-full rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground"
+                  >
+                    Download and Install
+                  </button>
+                </div>
+              )}
+              {updateInfo && !updateInfo.hasUpdate && !checkingUpdate && (
+                <p className="text-xs text-muted-foreground text-center">
+                  You are on the latest version ({updateInfo.currentVersion})
+                </p>
+              )}
+            </div>
           </Group>
         </Panel>
       );
