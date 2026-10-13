@@ -1,7 +1,18 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { ListMusic, Music2, Play, Shuffle } from "lucide-react";
+import {
+  Check,
+  ListMusic,
+  Music2,
+  Play,
+  Plus,
+  Shuffle,
+  Trash2,
+  Pencil,
+  GripVertical,
+  X,
+} from "lucide-react";
 import { SectionBar } from "../components/browse";
 import { CoverArt } from "../components/MusicPlayerBar";
 import { ChipRow, PageShell, SearchField, StateMessage } from "../components/page";
@@ -10,12 +21,15 @@ import { useMusicPlayer } from "../lib/music-player";
 import type { MusicCard, MusicSection, MusicTrack } from "../lib/music-types";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles } from "../lib/profiles";
+import { useMusicPlaylists, usePlaylistSuggestions } from "../lib/use-music-playlists";
+import type { MusicPlaylist } from "../lib/music-playlists";
 
 type MusicSearch = {
   q?: string | undefined;
   album?: string | undefined;
   playlist?: string | undefined;
   artist?: string | undefined;
+  myPlaylist?: string | undefined;
 };
 
 /** Router search params arrive JSON-decoded, so "2024" can show up as a number. */
@@ -30,6 +44,7 @@ export const Route = createFileRoute("/music")({
     album: asText(search["album"], 40),
     playlist: asText(search["playlist"], 80),
     artist: asText(search["artist"], 40),
+    myPlaylist: asText(search["myPlaylist"], 80),
   }),
   head: () => ({
     meta: [
@@ -535,6 +550,574 @@ function DetailView({ detail, q }: { detail: Detail; q: string | undefined }) {
   );
 }
 
+function CreatePlaylistDialog({
+  onClose,
+  onCreate,
+}: {
+  onClose: () => void;
+  onCreate: (name: string, description: string) => void;
+}) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+      <div
+        className="w-full max-w-md rounded-2xl border border-foreground/10 bg-surface p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="font-display text-lg font-bold">New Playlist</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex size-8 items-center justify-center rounded-full hover:bg-foreground/10"
+            aria-label="Close"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-muted-foreground">Name</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="My Playlist"
+              maxLength={60}
+              className="w-full rounded-lg border border-foreground/15 bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              autoFocus
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-muted-foreground">
+              Description (optional)
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Add a description"
+              maxLength={300}
+              rows={2}
+              className="w-full resize-none rounded-lg border border-foreground/15 bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+            />
+          </div>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg px-4 py-2 text-sm font-semibold text-foreground/70 hover:bg-foreground/10"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={!name.trim()}
+            onClick={() => onCreate(name.trim(), description.trim())}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
+          >
+            Create
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AddToPlaylistMenu({
+  playlists,
+  onSelect,
+  onCreateNew,
+}: {
+  playlists: MusicPlaylist[];
+  onSelect: (playlistId: string) => void;
+  onCreateNew: () => void;
+}) {
+  return (
+    <div className="absolute right-0 top-full z-50 mt-1 w-56 overflow-hidden rounded-xl border border-foreground/15 bg-surface/98 p-1.5 shadow-2xl backdrop-blur-xl">
+      <button
+        type="button"
+        onClick={onCreateNew}
+        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-bold text-foreground/80 hover:bg-foreground/10"
+      >
+        <Plus className="size-3.5" /> New playlist
+      </button>
+      {playlists.length > 0 && <div className="my-1 h-px bg-foreground/10" />}
+      <div className="max-h-48 overflow-y-auto">
+        {playlists.map((pl) => (
+          <button
+            key={pl.id}
+            type="button"
+            onClick={() => onSelect(pl.id)}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-foreground/70 hover:bg-foreground/10"
+          >
+            <ListMusic className="size-3.5 shrink-0 text-primary" />
+            <span className="truncate">{pl.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TrackRowWithPlaylist({
+  track,
+  active,
+  onPlay,
+  playlists,
+  onAddToPlaylist,
+  onCreatePlaylist,
+}: {
+  track: MusicTrack;
+  active: boolean;
+  onPlay: () => void;
+  playlists: MusicPlaylist[];
+  onAddToPlaylist: (playlistId: string, track: MusicTrack) => void;
+  onCreatePlaylist: (track: MusicTrack) => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  return (
+    <div
+      className={`flex w-full items-center gap-2 rounded-xl px-2 py-2 transition ${
+        active ? "bg-primary/10" : "hover:bg-foreground/5"
+      }`}
+    >
+      <button type="button" onClick={onPlay} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+        <CoverArt src={track.image} className="size-12" />
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate text-sm font-bold ${active ? "text-primary" : ""}`}>
+            {track.title}
+          </span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {[track.artists, track.album].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+          {formatDuration(track.duration)}
+        </span>
+      </button>
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic("light");
+            setMenuOpen((open) => !open);
+          }}
+          className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground/60 hover:bg-foreground/10"
+          aria-label="Add to playlist"
+        >
+          <Plus className="size-4" />
+        </button>
+        {menuOpen && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
+            <AddToPlaylistMenu
+              playlists={playlists}
+              onSelect={(id) => {
+                onAddToPlaylist(id, track);
+                setMenuOpen(false);
+              }}
+              onCreateNew={() => {
+                onCreatePlaylist(track);
+                setMenuOpen(false);
+              }}
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MyPlaylistsSection({
+  playlists,
+  onCreate,
+}: {
+  playlists: MusicPlaylist[];
+  onCreate: () => void;
+}) {
+  const navigate = useNavigate({ from: "/music" });
+  if (playlists.length === 0) {
+    return (
+      <section className="mt-8" aria-label="Your playlists">
+        <SectionBar title="Your Playlists" />
+        <div className="mx-5 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-foreground/15 bg-foreground/[0.02] px-6 py-8 text-center">
+          <ListMusic className="size-10 text-foreground/30" />
+          <div>
+            <p className="text-sm font-bold">No playlists yet</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Create your first playlist and add songs from search.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onCreate}
+            className="mt-1 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground active:scale-95"
+          >
+            <Plus className="size-4" /> Create playlist
+          </button>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section className="mt-8" aria-label="Your playlists">
+      <SectionBar title="Your Playlists" />
+      <Rail>
+        {playlists.map((pl) => (
+          <Link
+            key={pl.id}
+            to="/music"
+            search={{ myPlaylist: pl.id }}
+            onClick={() => triggerHaptic("light")}
+            className="w-36 shrink-0 transition-transform active:scale-95"
+          >
+            <div className="relative">
+              <CoverArt src={pl.coverUrl ?? pl.tracks[0]?.image} className="aspect-square w-full" />
+              <span className="absolute bottom-2 right-2 flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-lg transition group-hover:opacity-100">
+                <Play className="size-4 fill-current" />
+              </span>
+            </div>
+            <p className="mt-2 truncate text-sm font-bold">{pl.name}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {pl.tracks.length} {pl.tracks.length === 1 ? "song" : "songs"}
+            </p>
+          </Link>
+        ))}
+      </Rail>
+    </section>
+  );
+}
+
+function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
+  const player = useMusicPlayer();
+  const suggestions = usePlaylistSuggestions(playlist);
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState(playlist.name);
+  const [editDescription, setEditDescription] = useState(playlist.description);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  const navigate = useNavigate({ from: "/music" });
+  const { activeProfile } = useProfiles();
+  const { update, remove, removeTrack, moveTrack, addTracks } = useMusicPlaylists(activeProfile.id);
+
+  const start = (list: MusicTrack[]) => {
+    triggerHaptic("medium");
+    player.play(list, 0);
+  };
+
+  const handleDrop = (toIndex: number) => {
+    if (draggingIndex === null || draggingIndex === toIndex) {
+      setDraggingIndex(null);
+      return;
+    }
+    void moveTrack(playlist.id, draggingIndex, toIndex);
+    setDraggingIndex(null);
+  };
+
+  return (
+    <>
+      <section className="mt-6 flex items-end gap-4 px-5" aria-label={playlist.name}>
+        <CoverArt src={playlist.coverUrl ?? playlist.tracks[0]?.image} className="size-32 shadow-xl sm:size-44" />
+        <div className="min-w-0 pb-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Playlist</p>
+          {editing ? (
+            <input
+              type="text"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              maxLength={60}
+              className="mt-1 w-full rounded bg-foreground/10 px-2 py-1 font-display text-2xl font-extrabold outline-none focus:ring-1 focus:ring-primary sm:text-4xl"
+              autoFocus
+            />
+          ) : (
+            <h2 className="mt-1 line-clamp-2 font-display text-2xl font-extrabold leading-tight sm:text-4xl">
+              {playlist.name}
+            </h2>
+          )}
+          {editing ? (
+            <textarea
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+              maxLength={300}
+              rows={2}
+              className="mt-1 w-full resize-none rounded bg-foreground/10 px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary"
+            />
+          ) : (
+            playlist.description && (
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{playlist.description}</p>
+            )
+          )}
+          <p className="mt-1 text-xs text-muted-foreground">
+            {playlist.tracks.length} {playlist.tracks.length === 1 ? "song" : "songs"}
+          </p>
+        </div>
+      </section>
+
+      <div className="mt-5 flex flex-wrap gap-3 px-5">
+        {playlist.tracks.length > 0 && (
+          <>
+            <button
+              type="button"
+              onClick={() => start(playlist.tracks)}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition active:scale-95"
+            >
+              <Play className="size-4 fill-current" /> Play
+            </button>
+            <button
+              type="button"
+              onClick={() => start(shuffled(playlist.tracks))}
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-6 py-3 text-sm font-semibold transition active:scale-95"
+            >
+              <Shuffle className="size-4" /> Shuffle
+            </button>
+          </>
+        )}
+        {editing ? (
+          <>
+            <button
+              type="button"
+              onClick={async () => {
+                triggerHaptic("light");
+                await update(playlist.id, { name: editName, description: editDescription });
+                setEditing(false);
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-foreground/10 px-5 py-2.5 text-sm font-semibold active:scale-95"
+            >
+              <Check className="size-4" /> Save
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditName(playlist.name);
+                setEditDescription(playlist.description);
+                setEditing(false);
+              }}
+              className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-foreground/60 active:scale-95"
+            >
+              Cancel
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                setEditing(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-5 py-2.5 text-sm font-semibold transition active:scale-95"
+            >
+              <Pencil className="size-4" /> Edit
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                triggerHaptic("medium");
+                if (window.confirm(`Delete "${playlist.name}"?`)) {
+                  await remove(playlist.id);
+                  void navigate({ search: {} });
+                }
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-destructive/30 px-5 py-2.5 text-sm font-semibold text-destructive transition active:scale-95"
+            >
+              <Trash2 className="size-4" /> Delete
+            </button>
+          </>
+        )}
+      </div>
+
+      {playlist.tracks.length > 0 ? (
+        <section className="mt-6" aria-label="Playlist tracks">
+          <SectionBar title="Tracks" />
+          <ul className="space-y-0.5 px-3">
+            {playlist.tracks.map((track, index) => (
+              <li
+                key={`${track.id}-${index}`}
+                draggable
+                onDragStart={() => setDraggingIndex(index)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => handleDrop(index)}
+                className={`flex items-center gap-2 rounded-xl px-2 py-2 transition ${
+                  draggingIndex === index ? "opacity-50" : ""
+                }`}
+              >
+                <span className="flex size-6 shrink-0 cursor-grab items-center justify-center text-foreground/30 active:cursor-grabbing">
+                  <GripVertical className="size-4" />
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("medium");
+                    player.play(playlist.tracks, index);
+                  }}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                  <CoverArt src={track.image} className="size-11" />
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={`block truncate text-sm font-semibold ${
+                        player.current?.id === track.id ? "text-primary" : ""
+                      }`}
+                    >
+                      {track.title}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">{track.artists}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {formatDuration(track.duration)}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    void removeTrack(playlist.id, track.id);
+                  }}
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground/40 hover:bg-foreground/10 hover:text-destructive"
+                  aria-label={`Remove ${track.title}`}
+                >
+                  <X className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <StateMessage
+          icon={ListMusic}
+          title="Empty playlist"
+          text="Search for songs and add them with the + button."
+        />
+      )}
+
+      {suggestions.data && suggestions.data.length > 0 && (
+        <section className="mt-8" aria-label="Suggested tracks">
+          <SectionBar title="Suggested for this playlist" />
+          <ul className="space-y-0.5 px-3">
+            {suggestions.data.map((track, index) => (
+              <li key={`${track.id}-${index}`}>
+                <TrackRowWithPlaylist
+                  track={track}
+                  active={player.current?.id === track.id}
+                  onPlay={() => {
+                    triggerHaptic("medium");
+                    player.play(suggestions.data!, index);
+                  }}
+                  playlists={[playlist]}
+                  onAddToPlaylist={(id, t) => {
+                    triggerHaptic("light");
+                    void addTracks(id, [t]);
+                  }}
+                  onCreatePlaylist={(t) => {
+                    void addTracks(playlist.id, [t]);
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function SearchViewWithPlaylists({
+  q,
+  playlists,
+  onAddToPlaylist,
+  onCreatePlaylist,
+}: {
+  q: string;
+  playlists: MusicPlaylist[];
+  onAddToPlaylist: (playlistId: string, track: MusicTrack) => void;
+  onCreatePlaylist: (track: MusicTrack) => void;
+}) {
+  const player = useMusicPlayer();
+  const query = useQuery({
+    queryKey: ["music", "search", q],
+    queryFn: ({ signal }) => musicApi.search(q, signal),
+    staleTime: STALE,
+    retry: 1,
+  });
+
+  if (query.isPending)
+    return (
+      <div className="mt-8">
+        <RailSkeleton rows={1} />
+      </div>
+    );
+  if (query.isError) return <QueryProblem error={query.error} retry={() => void query.refetch()} />;
+
+  const { songs, artists, albums, playlists: ytPlaylists } = query.data;
+  if (songs.length + artists.length + albums.length + ytPlaylists.length === 0) {
+    return (
+      <StateMessage
+        icon={Music2}
+        title="No results"
+        text={`Nothing found for “${q}”. Try another spelling.`}
+      />
+    );
+  }
+  return (
+    <>
+      {songs.length > 0 && (
+        <section className="mt-6" aria-label="Songs">
+          <SectionBar title="Songs" />
+          <ul className="space-y-0.5 px-3">
+            {songs.slice(0, 20).map((track, index) => (
+              <li key={`${track.id}-${index}`}>
+                <TrackRowWithPlaylist
+                  track={track}
+                  active={player.current?.id === track.id}
+                  onPlay={() => {
+                    triggerHaptic("medium");
+                    player.play(songs, index);
+                  }}
+                  playlists={playlists}
+                  onAddToPlaylist={onAddToPlaylist}
+                  onCreatePlaylist={onCreatePlaylist}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {artists.length > 0 && (
+        <section className="mt-8" aria-label="Artists">
+          <SectionBar title="Artists" />
+          <Rail>
+            {artists.map((card) => (
+              <CardTile key={card.id} card={card} q={q} />
+            ))}
+          </Rail>
+        </section>
+      )}
+      {albums.length > 0 && (
+        <section className="mt-8" aria-label="Albums">
+          <SectionBar title="Albums" />
+          <Rail>
+            {albums.map((card) => (
+              <CardTile key={card.id} card={card} q={q} />
+            ))}
+          </Rail>
+        </section>
+      )}
+      {ytPlaylists.length > 0 && (
+        <section className="mt-8" aria-label="Playlists">
+          <SectionBar title="Playlists" />
+          <Rail>
+            {ytPlaylists.map((card) => (
+              <CardTile key={card.id} card={card} q={q} />
+            ))}
+          </Rail>
+        </section>
+      )}
+    </>
+  );
+}
+
 function MusicPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/music" });
@@ -544,6 +1127,10 @@ function MusicPage() {
   useEffect(() => {
     if (isKids) void navigate({ to: "/" });
   }, [isKids, navigate]);
+
+  const { playlists, create, addTracks } = useMusicPlaylists(activeProfile.id);
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [pendingTrack, setPendingTrack] = useState<MusicTrack | null>(null);
 
   const q = search.q;
   const [text, setText] = useState(q ?? "");
@@ -571,10 +1158,29 @@ function MusicPage() {
         ? { kind: "artist", id: search.artist }
         : null;
 
+  const myPlaylist = search.myPlaylist
+    ? playlists.find((p) => p.id === search.myPlaylist)
+    : undefined;
+
+  const handleCreatePlaylist = async (name: string, description: string) => {
+    const pl = await create(name, description);
+    setShowCreateDialog(false);
+    if (pendingTrack) {
+      await addTracks(pl.id, [pendingTrack]);
+      setPendingTrack(null);
+    }
+    void navigate({ search: { myPlaylist: pl.id } });
+  };
+
+  const openCreateForTrack = (track: MusicTrack) => {
+    setPendingTrack(track);
+    setShowCreateDialog(true);
+  };
+
   return (
     <PageShell title="Music">
       <SearchField value={text} onChange={setText} placeholder="Search songs, artists, albums…" />
-      {!detail && !q && (
+      {!detail && !q && !myPlaylist && (
         <ChipRow
           options={QUICK_SEARCHES}
           value=""
@@ -585,15 +1191,37 @@ function MusicPage() {
         />
       )}
 
-      {detail ? (
+      {myPlaylist ? (
+        <MyPlaylistDetailView key={myPlaylist.id} playlist={myPlaylist} />
+      ) : detail ? (
         <DetailView key={`${detail.kind}-${detail.id}`} detail={detail} q={q} />
       ) : q ? (
-        <SearchView key={q} q={q} />
+        <SearchViewWithPlaylists
+          key={q}
+          q={q}
+          playlists={playlists}
+          onAddToPlaylist={(id, track) => {
+            triggerHaptic("light");
+            void addTracks(id, [track]);
+          }}
+          onCreatePlaylist={openCreateForTrack}
+        />
       ) : (
         <>
+          <MyPlaylistsSection playlists={playlists} onCreate={() => setShowCreateDialog(true)} />
           <TopView q={q} />
           <DiscoverView q={q} />
         </>
+      )}
+
+      {showCreateDialog && (
+        <CreatePlaylistDialog
+          onClose={() => {
+            setShowCreateDialog(false);
+            setPendingTrack(null);
+          }}
+          onCreate={handleCreatePlaylist}
+        />
       )}
     </PageShell>
   );

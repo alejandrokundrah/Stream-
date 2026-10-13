@@ -1,6 +1,7 @@
 package com.streamplus.app;
 
 import android.app.Activity;
+import android.view.WindowManager;
 
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -15,6 +16,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /**
  * Immersive fullscreen for the player: hides the status and navigation bars and
  * leaves them reachable with an edge swipe, the way a native video player does.
+ * Also keeps the screen awake while a video is playing so the device doesn't
+ * dim or lock mid-movie.
  */
 @CapacitorPlugin(name = "ImmersiveMode")
 public class ImmersiveModePlugin extends Plugin {
@@ -32,8 +35,10 @@ public class ImmersiveModePlugin extends Plugin {
                 controller.hide(WindowInsetsCompat.Type.systemBars());
                 controller.setSystemBarsBehavior(
                         WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             } else {
                 controller.show(WindowInsetsCompat.Type.systemBars());
+                activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             }
         });
 

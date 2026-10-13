@@ -43,18 +43,21 @@ export type StreamServer = {
   name: string;
   tag: string;
   url: string;
+  referrerPolicy?: ReferrerPolicy;
 };
 
 const PRIMARY_SERVER_KEY = "vidstuck";
 const PRIMARY_SERVER_FALLBACK_KEY = "vidsrc";
-const VIMEUS_VIEW_KEY = "BzzdmUmp9OkMVrU_iBAJ_2exB6_I5OO5LZWhddEzrFg";
+const VIMEUS_VIEW_KEY = "H1VQYVjeGACaQh3P-NccKYLi0h1QNb2gWjgzWrc-tl0";
 
 // Generous idle window: users need a beat to notice a dead server and reach the
 // picker before the chrome fades out from under them.
 const CONTROLS_IDLE_MS = 8000;
 // Watchdog for providers that never resolve and never fire onError.
-// Increased from 8s to 15s to accommodate slower embed servers.
-const LOAD_WATCHDOG_MS = 15000;
+// Increased from 15s to 25s to accommodate slower embed servers and iOS,
+// where iframe video can take longer to initialize and may buffer before
+// reporting a successful load.
+const LOAD_WATCHDOG_MS = 25000;
 
 type StreamPlayerModalProps = {
   id: string | number;
@@ -270,7 +273,17 @@ export function StreamPlayerModal({
       mediaType === "tv"
         ? `https://vimeus.com/e/serie?tmdb=${id}&se=${season}&ep=${ep}`
         : `https://vimeus.com/e/movie?tmdb=${id}`;
-    return `${base}&view_key=${VIMEUS_VIEW_KEY}`;
+    const params = new URLSearchParams({
+      view_key: VIMEUS_VIEW_KEY,
+      title: "Stream",
+      loader: "v3",
+      font: "v2",
+      playUI: "v3",
+      epanel: "v3",
+      splash: "v3",
+      autoplay: "1",
+    });
+    return `${base}&${params.toString()}`;
   };
 
   const buildVidboltUrl = (ep = currentEpisode) => {
@@ -334,6 +347,7 @@ export function StreamPlayerModal({
       name: communityEmbedServers[0].name,
       tag: communityEmbedServers[0].tag,
       url: buildCommunityEmbedUrl(communityEmbedServers[0], mediaType, id, season, currentEpisode),
+      referrerPolicy: "origin",
     },
     { key: "viduki-api-1", name: "Viduki API 1", tag: "HD", url: buildVidukiUrl() },
     { key: "viduki-api-3", name: "Viduki API 3", tag: "HD", url: buildVidukiApi3Url() },
@@ -341,7 +355,7 @@ export function StreamPlayerModal({
     { key: "filmu", name: "Filmu", tag: "HD", url: buildFilmuUrl() },
     { key: "zxcstream", name: "ZXCStream", tag: "MULTI-LANG", url: buildZxcstreamUrl() },
     { key: "multiembed", name: "Multi Embed", tag: "HD", url: buildMultiEmbedUrl() },
-    { key: "vimeus", name: "Vimeus", tag: "SPANISH", url: buildVimeusUrl() },
+    { key: "vimeus", name: "Vimeus", tag: "SPANISH", url: buildVimeusUrl(), referrerPolicy: "origin" },
   ];
 
   const activeServer = servers.find((s) => s.key === activeServerKey) ?? servers[0];
@@ -442,19 +456,11 @@ export function StreamPlayerModal({
   const handlePlayerLoadError = () => {
     iframeLoadedRef.current = false;
     setLoadFailed(true);
-
-    if (activeServerKey === PRIMARY_SERVER_KEY) {
-      setActiveServerKey(PRIMARY_SERVER_FALLBACK_KEY);
-      setIsIframeLoading(true);
-      return;
-    }
-    if (activeServerKey === "viduki-api-1") {
-      setActiveServerKey("viduki-api-3");
-      setIsIframeLoading(true);
-      return;
-    }
     setIsIframeLoading(false);
-    // Open the picker straight away so recovery is a single tap.
+    // Open the picker straight away so recovery is a single tap. We no longer
+    // auto-fallback to another server: on iOS Safari the iframe error event can
+    // fire spuriously mid-buffer, and silently swapping the source made videos
+    // restart from the beginning instead of resuming.
     setIsServerMenuOpen(true);
   };
 
@@ -815,6 +821,7 @@ export function StreamPlayerModal({
               }}
               onError={handlePlayerLoadError}
               allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+              referrerPolicy={activeServer.referrerPolicy}
               className="absolute inset-0 size-full border-0"
               style={{ colorScheme: "normal" }}
             />
