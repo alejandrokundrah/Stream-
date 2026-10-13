@@ -13,6 +13,8 @@ import {
   Plus,
   Upload,
   FileText,
+  Link2,
+  LoaderCircle,
 } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
 import { SectionBar } from "../components/browse";
@@ -182,6 +184,50 @@ function ImportPlaylistButton({
   );
 }
 
+function ImportPlaylistUrl({
+  onImport,
+  isImporting,
+}: {
+  onImport: (url: string) => void;
+  isImporting: boolean;
+}) {
+  const [url, setUrl] = useState("");
+  return (
+    <form
+      className="mt-2 flex gap-2 px-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (url.trim()) onImport(url.trim());
+      }}
+    >
+      <div className="relative min-w-0 flex-1">
+        <Link2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/45" />
+        <input
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          placeholder="Paste an M3U playlist URL"
+          type="url"
+          inputMode="url"
+          className="h-10 w-full rounded-full border border-foreground/15 bg-surface pl-9 pr-4 text-sm outline-none focus:border-primary"
+          aria-label="M3U playlist URL"
+        />
+      </div>
+      <button
+        type="submit"
+        disabled={isImporting || !url.trim()}
+        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+      >
+        {isImporting ? (
+          <LoaderCircle className="size-4 animate-spin" />
+        ) : (
+          <Plus className="size-4" />
+        )}
+        Add
+      </button>
+    </form>
+  );
+}
+
 function LiveTvPage() {
   const { activeProfile } = useProfiles();
   const isKids = activeProfile?.isKids ?? false;
@@ -218,6 +264,7 @@ function LiveTvPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [importedChannels, setImportedChannels] = useState<Channel[]>([]);
   const [isImporting, setIsImporting] = useState(false);
+  const [importMessage, setImportMessage] = useState<string | null>(null);
   const [favoriteChannelIds, setFavoriteChannelIds] = useState<Set<string>>(new Set());
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
@@ -333,6 +380,7 @@ function LiveTvPage() {
 
   const handleImport = useCallback(async (file: File) => {
     setIsImporting(true);
+    setImportMessage(null);
     try {
       const text = await file.text();
       const parsed = parsePlaylist(text, "imported");
@@ -344,9 +392,42 @@ function LiveTvPage() {
           source: "imported" as const,
         }));
         setImportedChannels((prev) => [...prev, ...withIds]);
+        setImportMessage(`Added ${parsed.length} channels from ${file.name}.`);
+      } else {
+        setImportMessage("No playable channels were found in that playlist.");
       }
     } catch {
       // Error handled silently
+    } finally {
+      setIsImporting(false);
+    }
+  }, []);
+
+  const handleImportUrl = useCallback(async (url: string) => {
+    setIsImporting(true);
+    setImportMessage(null);
+    try {
+      const parsedUrl = new URL(url);
+      if (!/^https?:$/.test(parsedUrl.protocol))
+        throw new Error("Only HTTP(S) playlist URLs are supported.");
+      const response = await fetch(parsedUrl.href);
+      if (!response.ok) throw new Error("The playlist could not be downloaded.");
+      const parsed = parsePlaylist(await response.text(), "imported");
+      if (parsed.length === 0) throw new Error("No playable channels were found in that playlist.");
+      const stamp = Date.now();
+      setImportedChannels((prev) => [
+        ...prev,
+        ...parsed.map((channel, index) => ({
+          ...channel,
+          id: `imported-${stamp}-${index}`,
+          source: "imported" as const,
+        })),
+      ]);
+      setImportMessage(`Added ${parsed.length} channels from the URL.`);
+    } catch (error) {
+      setImportMessage(
+        error instanceof Error ? error.message : "The playlist could not be imported.",
+      );
     } finally {
       setIsImporting(false);
     }
@@ -395,6 +476,10 @@ function LiveTvPage() {
           />
           <ImportPlaylistButton onImport={handleImport} isImporting={isImporting} />
         </div>
+        <ImportPlaylistUrl onImport={handleImportUrl} isImporting={isImporting} />
+        {importMessage && (
+          <p className="px-6 pt-2 text-xs text-muted-foreground">{importMessage}</p>
+        )}
         <ChipRow options={categoryOptions} value={category} onChange={setCategory} />
 
         {countryOptions.length > 1 && (

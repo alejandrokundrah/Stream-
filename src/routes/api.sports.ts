@@ -12,14 +12,21 @@ export const Route = createFileRoute("/api/sports")({
           return Response.json({ error: "Unsupported sports resource" }, { status: 400 });
 
         try {
-          const response = await fetch(new URL(path, STREAMED_API), {
-            headers: { accept: "application/json" },
-          });
-          if (!response.ok)
-            return Response.json({ error: "Sports provider unavailable" }, { status: 502 });
-          return Response.json(await response.json(), {
-            headers: { "Cache-Control": "public, max-age=30, stale-while-revalidate=60" },
-          });
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 8_000);
+          try {
+            const response = await fetch(new URL(path, STREAMED_API), {
+              headers: { accept: "application/json" },
+              signal: controller.signal,
+            });
+            if (!response.ok)
+              return Response.json({ error: "Sports provider unavailable" }, { status: 502 });
+            return Response.json(await response.json(), {
+              headers: { "Cache-Control": "public, max-age=30, stale-while-revalidate=60" },
+            });
+          } finally {
+            clearTimeout(timeout);
+          }
         } catch {
           return Response.json({ error: "Sports provider unavailable" }, { status: 502 });
         }

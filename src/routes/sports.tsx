@@ -115,7 +115,14 @@ async function sportsFetch(path: string): Promise<unknown> {
   const url = Capacitor.isNativePlatform()
     ? `https://streamed.pk/api/${path}`
     : `/api/sports?path=${encodeURIComponent(path)}`;
-  const response = await fetch(url);
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 8_000);
+  let response: Response;
+  try {
+    response = await fetch(url, { signal: controller.signal });
+  } finally {
+    window.clearTimeout(timeout);
+  }
   if (!response.ok) throw new Error("Live sports are unavailable right now.");
   return response.json();
 }
@@ -130,7 +137,7 @@ function normalizeMatches(payload: unknown): SportsMatch[] {
       const sources = Array.isArray(rawSources) ? (rawSources as MatchSource[]) : [];
       const rawTitle = match["title"];
       const title = typeof rawTitle === "string" ? rawTitle : null;
-      if (!title || !sources.length) return null;
+      if (!title) return null;
       const rawCat = match["category"];
       const rawDate = match["date"];
       const rawTeams = match["teams"];
@@ -233,12 +240,18 @@ function SportsPage() {
     queryKey: ["streamed-matches", activeSport],
     queryFn: () => sportsFetch(`matches/${activeSport}`),
     refetchInterval: 60_000,
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
   });
   const matches = normalizeMatches(matchPayload);
   const { data: streams = [], isLoading: streamsLoading } = useQuery({
     queryKey: ["streamed-streams", selectedMatch?.id],
     queryFn: () => resolveStreams(selectedMatch!),
     enabled: selectedMatch !== null,
+    staleTime: 5 * 60_000,
+    retry: 1,
   });
 
   if (activeProfile?.isKids) return null;
@@ -388,6 +401,23 @@ function SportsPage() {
       {selectedMatch && streamsLoading && (
         <div className="fixed inset-0 z-[70] grid place-items-center bg-black/90 text-sm text-white">
           Finding live streams…
+        </div>
+      )}
+      {selectedMatch && !streamsLoading && streams.length === 0 && (
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/90 p-5 text-center text-sm text-white">
+          <div className="max-w-sm rounded-3xl border border-white/10 bg-surface p-6">
+            <h2 className="font-display text-lg font-bold">No playable stream found</h2>
+            <p className="mt-2 text-xs text-white/60">
+              This event is listed, but the provider has not published a working stream yet.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedMatch(null)}
+              className="mt-5 rounded-full bg-primary px-5 py-2.5 text-xs font-bold text-white"
+            >
+              Close
+            </button>
+          </div>
         </div>
       )}
     </>

@@ -11,6 +11,8 @@ import {
   Trash2,
   Pencil,
   GripVertical,
+  ChevronDown,
+  ChevronUp,
   X,
 } from "lucide-react";
 import { SectionBar } from "../components/browse";
@@ -800,7 +802,10 @@ function MyPlaylistsSection({
 
 function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
   const player = useMusicPlayer();
-  const suggestions = usePlaylistSuggestions(playlist);
+  // Keep the detail view in sync immediately after a reorder/remove. The page
+  // owns the playlist list, while this view owns the currently open snapshot.
+  const [currentPlaylist, setCurrentPlaylist] = useState(playlist);
+  const suggestions = usePlaylistSuggestions(currentPlaylist);
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(playlist.name);
   const [editDescription, setEditDescription] = useState(playlist.description);
@@ -819,15 +824,23 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
       setDraggingIndex(null);
       return;
     }
-    void moveTrack(playlist.id, draggingIndex, toIndex);
+    void moveTrack(currentPlaylist.id, draggingIndex, toIndex).then((updated) => {
+      if (updated) setCurrentPlaylist(updated);
+    });
     setDraggingIndex(null);
+  };
+
+  const move = (fromIndex: number, toIndex: number) => {
+    void moveTrack(currentPlaylist.id, fromIndex, toIndex).then((updated) => {
+      if (updated) setCurrentPlaylist(updated);
+    });
   };
 
   return (
     <>
-      <section className="mt-6 flex items-end gap-4 px-5" aria-label={playlist.name}>
+      <section className="mt-6 flex items-end gap-4 px-5" aria-label={currentPlaylist.name}>
         <CoverArt
-          src={playlist.coverUrl ?? playlist.tracks[0]?.image}
+          src={currentPlaylist.coverUrl ?? currentPlaylist.tracks[0]?.image}
           className="size-32 shadow-xl sm:size-44"
         />
         <div className="min-w-0 pb-1">
@@ -845,7 +858,7 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
             />
           ) : (
             <h2 className="mt-1 line-clamp-2 font-display text-2xl font-extrabold leading-tight sm:text-4xl">
-              {playlist.name}
+              {currentPlaylist.name}
             </h2>
           )}
           {editing ? (
@@ -857,31 +870,31 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
               className="mt-1 w-full resize-none rounded bg-foreground/10 px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary"
             />
           ) : (
-            playlist.description && (
+            currentPlaylist.description && (
               <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                {playlist.description}
+                {currentPlaylist.description}
               </p>
             )
           )}
           <p className="mt-1 text-xs text-muted-foreground">
-            {playlist.tracks.length} {playlist.tracks.length === 1 ? "song" : "songs"}
+            {currentPlaylist.tracks.length} {currentPlaylist.tracks.length === 1 ? "song" : "songs"}
           </p>
         </div>
       </section>
 
       <div className="mt-5 flex flex-wrap gap-3 px-5">
-        {playlist.tracks.length > 0 && (
+        {currentPlaylist.tracks.length > 0 && (
           <>
             <button
               type="button"
-              onClick={() => start(playlist.tracks)}
+              onClick={() => start(currentPlaylist.tracks)}
               className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition active:scale-95"
             >
               <Play className="size-4 fill-current" /> Play
             </button>
             <button
               type="button"
-              onClick={() => start(shuffled(playlist.tracks))}
+              onClick={() => start(shuffled(currentPlaylist.tracks))}
               className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-6 py-3 text-sm font-semibold transition active:scale-95"
             >
               <Shuffle className="size-4" /> Shuffle
@@ -894,7 +907,11 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
               type="button"
               onClick={async () => {
                 triggerHaptic("light");
-                await update(playlist.id, { name: editName, description: editDescription });
+                const updated = await update(currentPlaylist.id, {
+                  name: editName,
+                  description: editDescription,
+                });
+                if (updated) setCurrentPlaylist(updated);
                 setEditing(false);
               }}
               className="inline-flex items-center gap-2 rounded-full bg-foreground/10 px-5 py-2.5 text-sm font-semibold active:scale-95"
@@ -904,8 +921,8 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
             <button
               type="button"
               onClick={() => {
-                setEditName(playlist.name);
-                setEditDescription(playlist.description);
+                setEditName(currentPlaylist.name);
+                setEditDescription(currentPlaylist.description);
                 setEditing(false);
               }}
               className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-foreground/60 active:scale-95"
@@ -929,8 +946,8 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
               type="button"
               onClick={async () => {
                 triggerHaptic("medium");
-                if (window.confirm(`Delete "${playlist.name}"?`)) {
-                  await remove(playlist.id);
+                if (window.confirm(`Delete "${currentPlaylist.name}"?`)) {
+                  await remove(currentPlaylist.id);
                   void navigate({ search: {} });
                 }
               }}
@@ -942,17 +959,18 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
         )}
       </div>
 
-      {playlist.tracks.length > 0 ? (
+      {currentPlaylist.tracks.length > 0 ? (
         <section className="mt-6" aria-label="Playlist tracks">
           <SectionBar title="Tracks" />
           <ul className="space-y-0.5 px-3">
-            {playlist.tracks.map((track, index) => (
+            {currentPlaylist.tracks.map((track, index) => (
               <li
                 key={`${track.id}-${index}`}
                 draggable
                 onDragStart={() => setDraggingIndex(index)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => handleDrop(index)}
+                onDragEnd={() => setDraggingIndex(null)}
                 className={`flex items-center gap-2 rounded-xl px-2 py-2 transition ${
                   draggingIndex === index ? "opacity-50" : ""
                 }`}
@@ -960,11 +978,31 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
                 <span className="flex size-6 shrink-0 cursor-grab items-center justify-center text-foreground/30 active:cursor-grabbing">
                   <GripVertical className="size-4" />
                 </span>
+                <div className="flex shrink-0 flex-col">
+                  <button
+                    type="button"
+                    disabled={index === 0}
+                    onClick={() => move(index, index - 1)}
+                    className="flex size-6 items-center justify-center rounded text-foreground/45 hover:bg-foreground/10 disabled:opacity-20"
+                    aria-label={`Move ${track.title} up`}
+                  >
+                    <ChevronUp className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={index === currentPlaylist.tracks.length - 1}
+                    onClick={() => move(index, index + 1)}
+                    className="flex size-6 items-center justify-center rounded text-foreground/45 hover:bg-foreground/10 disabled:opacity-20"
+                    aria-label={`Move ${track.title} down`}
+                  >
+                    <ChevronDown className="size-4" />
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
                     triggerHaptic("medium");
-                    player.play(playlist.tracks, index);
+                    player.play(currentPlaylist.tracks, index);
                   }}
                   className="flex min-w-0 flex-1 items-center gap-3 text-left"
                 >
@@ -989,7 +1027,9 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
                   type="button"
                   onClick={() => {
                     triggerHaptic("light");
-                    void removeTrack(playlist.id, track.id);
+                    void removeTrack(currentPlaylist.id, track.id).then((updated) => {
+                      if (updated) setCurrentPlaylist(updated);
+                    });
                   }}
                   className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground/40 hover:bg-foreground/10 hover:text-destructive"
                   aria-label={`Remove ${track.title}`}
@@ -1021,13 +1061,15 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
                     triggerHaptic("medium");
                     player.play(suggestions.data!, index);
                   }}
-                  playlists={[playlist]}
+                  playlists={[currentPlaylist]}
                   onAddToPlaylist={(id, t) => {
                     triggerHaptic("light");
                     void addTracks(id, [t]);
                   }}
                   onCreatePlaylist={(t) => {
-                    void addTracks(playlist.id, [t]);
+                    void addTracks(currentPlaylist.id, [t]).then((updated) => {
+                      if (updated) setCurrentPlaylist(updated);
+                    });
                   }}
                 />
               </li>
