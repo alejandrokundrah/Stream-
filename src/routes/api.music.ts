@@ -71,14 +71,33 @@ export const Route = createFileRoute("/api/music")({
                       : music.lyrics(id));
           return Response.json(data, {
             headers: {
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, OPTIONS",
+              "Access-Control-Allow-Headers": "Content-Type",
               "Cache-Control": `public, max-age=${CACHE_SECONDS[kind]}, stale-while-revalidate=${CACHE_SECONDS[kind] * 2}`,
             },
           });
         } catch (error) {
           console.error("[music] request failed", kind, error);
-          return Response.json({ error: "Music provider unavailable" }, { status: 502 });
+          return Response.json({ error: "Music provider unavailable" }, {
+            status: 502,
+            headers: {
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, OPTIONS",
+              "Access-Control-Allow-Headers": "Content-Type",
+            },
+          });
         }
       },
+    },
+    OPTIONS: async () => {
+      return new Response(null, {
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type",
+        },
+      });
     },
   },
 });
