@@ -16,19 +16,27 @@ export interface DownloadResult {
   granted?: boolean;
 }
 
-const Updater = Capacitor.Plugins.Updater as {
+// Access plugin via Capacitor.Plugins (Capacitor 5+ uses a different internal structure)
+// Use type assertion since the plugin is registered natively
+const Updater = (Capacitor as any).Plugins?.Updater || (window as any).Capacitor?.Plugins?.Updater;
+
+const UpdaterPlugin = Updater as {
   checkForUpdate(): Promise<UpdateInfo>;
   downloadAndInstall(options: { downloadUrl: string }): Promise<DownloadResult>;
   requestInstallPermission(): Promise<DownloadResult>;
-};
+} | undefined;
 
 export async function checkForUpdate(): Promise<UpdateInfo | null> {
   if (!Capacitor.isNativePlatform()) {
     return null;
   }
 
+  if (!UpdaterPlugin) {
+    return null;
+  }
+
   try {
-    return await Updater.checkForUpdate();
+    return await UpdaterPlugin.checkForUpdate();
   } catch (error) {
     console.error('[Updater] Check failed:', error);
     return null;
@@ -40,8 +48,12 @@ export async function downloadAndInstall(downloadUrl: string): Promise<DownloadR
     return { downloadStarted: false };
   }
 
+  if (!UpdaterPlugin) {
+    return { downloadStarted: false };
+  }
+
   try {
-    return await Updater.downloadAndInstall({ downloadUrl });
+    return await UpdaterPlugin.downloadAndInstall({ downloadUrl });
   } catch (error) {
     console.error('[Updater] Download/install failed:', error);
     return { downloadStarted: false };
@@ -53,9 +65,13 @@ export async function requestInstallPermission(): Promise<boolean> {
     return true;
   }
 
+  if (!UpdaterPlugin) {
+    return false;
+  }
+
   try {
-    const result = await Updater.requestInstallPermission();
-    return result.granted === true;
+    const result = await UpdaterPlugin.requestInstallPermission();
+    return result?.granted === true;
   } catch (error) {
     console.error('[Updater] Permission request failed:', error);
     return false;
