@@ -7,7 +7,6 @@ import {
   ListVideo,
   Play,
   RotateCcw,
-  Server,
   Share2,
   SkipForward,
   X,
@@ -19,11 +18,7 @@ import { setImmersiveMode } from "../lib/immersive";
 import { registerOverlayClose } from "../lib/overlay";
 import { recordWatch } from "../lib/library";
 import { EmbeddedPlayerFrame } from "./EmbeddedPlayerFrame";
-import {
-  buildCommunityEmbedUrl,
-  communityEmbedServers,
-  COMMUNITY_SERVER_REGISTRY_URL,
-} from "../lib/community-servers";
+import { buildCommunityEmbedUrl, communityEmbedServers } from "../lib/community-servers";
 import {
   enterLandscapeTheatre,
   exitLandscapeTheatre,
@@ -38,12 +33,31 @@ export type StreamEpisode = {
   air_date?: string | null;
 };
 
+function ActivityIcon({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+    </svg>
+  );
+}
+
 export type StreamServer = {
   key: string;
   name: string;
   tag: string;
   url: string;
   referrerPolicy?: ReferrerPolicy;
+  description?: string;
+  speed?: string;
 };
 
 const PRIMARY_SERVER_KEY = "bingr";
@@ -251,6 +265,24 @@ export function StreamPlayerModal({
       ? `https://bingr.one/watch/tv/${id}/${season}/${ep}`
       : `https://bingr.one/watch/movie/${id}`;
 
+  const buildCineSrcUrl = (ep = currentEpisode) => {
+    const base =
+      mediaType === "tv"
+        ? `https://cinesrc.st/embed/tv/${id}?s=${season}&e=${ep}`
+        : `https://cinesrc.st/embed/movie/${id}`;
+    const params = new URLSearchParams({
+      autoplay: "true",
+      autonext: "true",
+      back: "close",
+      color: "#e50914",
+    });
+    if (initialProgress > 10) {
+      params.set("t", String(Math.floor(initialProgress)));
+      params.set("continueprompt", "false");
+    }
+    return `${base}${base.includes("?") ? "&" : "?"}${params.toString()}`;
+  };
+
   const buildMultiEmbedUrl = (ep = currentEpisode) => {
     if (mediaType === "tv")
       return `https://multiembed.mov/?video_id=${id}&tmdb=1&s=${season}&e=${ep}`;
@@ -291,23 +323,58 @@ export function StreamPlayerModal({
       name: "Bingr",
       tag: "HD",
       url: buildBingrUrl(),
+      description: "Fast multi-source CDN • Primary",
+      speed: "Fastest",
     },
-    { key: "viduki-api-3", name: "Viduki API 3", tag: "HD", url: buildVidukiApi3Url() },
+    {
+      key: "cinesrc",
+      name: "CineSrc",
+      tag: "HD",
+      url: buildCineSrcUrl(),
+      description: "Live progress sync & auto-next",
+      speed: "Fastest",
+    },
+    {
+      key: "viduki-api-3",
+      name: "Viduki API 3",
+      tag: "HD",
+      url: buildVidukiApi3Url(),
+      description: "Direct high-bitrate stream",
+      speed: "Fast",
+    },
     {
       key: communityEmbedServers[0].key,
       name: communityEmbedServers[0].name,
       tag: communityEmbedServers[0].tag,
       url: buildCommunityEmbedUrl(communityEmbedServers[0], mediaType, id, season, currentEpisode),
       referrerPolicy: "origin",
+      description: "Community stream mirror",
+      speed: "Direct",
     },
-    { key: "multiembed", name: "Multi Embed", tag: "HD", url: buildMultiEmbedUrl() },
-    { key: "viduki-api-1", name: "Viduki API 1", tag: "HD", url: buildVidukiUrl() },
+    {
+      key: "multiembed",
+      name: "Multi Embed",
+      tag: "HD",
+      url: buildMultiEmbedUrl(),
+      description: "Multi-player fallback engine",
+      speed: "Stable",
+    },
+    {
+      key: "viduki-api-1",
+      name: "Viduki API 1",
+      tag: "HD",
+      url: buildVidukiUrl(),
+      description: "Standard Viduki cluster",
+      speed: "Stable",
+    },
     {
       key: "vimeus",
       name: "Vimeus",
       tag: "SPANISH",
       url: buildVimeusUrl(),
       referrerPolicy: "origin",
+      description: "Spanish audio & subtitles",
+      speed: "Regional",
     },
   ];
 
@@ -366,6 +433,50 @@ export function StreamPlayerModal({
     window.addEventListener("message", handleVidukiProgress);
     return () => window.removeEventListener("message", handleVidukiProgress);
   }, [historyEntry]);
+
+  // Sync CineSrc player events (progress updates, episode advancement, close button)
+  useEffect(() => {
+    const handleCineSrcMessage = (event: MessageEvent) => {
+      if (event.origin !== "https://cinesrc.st") return;
+      const data = event.data;
+      if (!data || typeof data !== "object") return;
+
+      switch (data.type) {
+        case "cinesrc:timeupdate": {
+          const currentTime = data.currentTime;
+          if (typeof currentTime === "number" && Number.isFinite(currentTime)) {
+            progressRef.current = currentTime;
+            void recordWatch(historyEntry, currentTime);
+          }
+          break;
+        }
+        case "cinesrc:nextepisode": {
+          if (data.episode) {
+            const ep = Number(data.episode);
+            if (Number.isFinite(ep) && ep !== currentEpisode) {
+              setCurrentEpisode(ep);
+              onSelectEpisode?.(ep);
+            }
+          }
+          break;
+        }
+        case "cinesrc:close": {
+          void recordWatch(historyEntry, progressRef.current);
+          close();
+          break;
+        }
+        case "cinesrc:error": {
+          if (activeServerKey === "cinesrc") {
+            handlePlayerLoadError();
+          }
+          break;
+        }
+      }
+    };
+
+    window.addEventListener("message", handleCineSrcMessage);
+    return () => window.removeEventListener("message", handleCineSrcMessage);
+  }, [activeServerKey, close, currentEpisode, historyEntry, onSelectEpisode]);
 
   const handlePlayerLoadError = () => {
     iframeLoadedRef.current = false;
@@ -435,65 +546,134 @@ export function StreamPlayerModal({
                 triggerHaptic("light");
                 setIsServerMenuOpen((open) => !open);
               }}
-              className={`flex size-11 items-center justify-center rounded-full border border-white/15 shadow-xl backdrop-blur-xl transition hover:bg-white/20 active:scale-95 ${
-                isServerMenuOpen ? "bg-primary text-white" : "bg-black/65 text-white"
+              className={`group relative flex size-11 items-center justify-center rounded-2xl border transition-all duration-300 active:scale-95 ${
+                isServerMenuOpen
+                  ? "border-primary/60 bg-primary text-white shadow-[0_0_24px_rgba(229,9,20,0.6)]"
+                  : "border-white/15 bg-black/60 text-white shadow-2xl backdrop-blur-xl hover:border-white/30 hover:bg-black/80"
               }`}
-              title="Choose a streaming server"
+              title="Streaming Servers & Sources"
               aria-label="Choose a streaming server"
               aria-expanded={isServerMenuOpen}
               aria-controls="floating-player-server-menu"
             >
-              <Server className="size-4" />
+              <ActivityIcon className="size-5 transition-transform duration-300 group-hover:scale-110" />
+              {/* Subtle pulsing live indicator dot */}
+              <span className="absolute -top-1 -right-1 flex size-3">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex size-3 rounded-full border border-black/80 bg-emerald-500" />
+              </span>
             </button>
 
             {isServerMenuOpen && (
-              <div
-                id="floating-player-server-menu"
-                className="absolute right-14 top-1/2 max-h-[min(70vh,28rem)] w-56 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-xl border border-foreground/15 bg-surface/98 p-1.5 shadow-2xl backdrop-blur-xl [scrollbar-width:thin]"
-              >
-                <div className="flex items-center justify-between px-2 py-1.5">
-                  <p className="text-[9px] font-black uppercase tracking-wider text-muted-foreground">
-                    Choose a server
-                  </p>
-                  <a
-                    href={COMMUNITY_SERVER_REGISTRY_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[9px] font-bold text-primary hover:text-primary/80"
-                  >
-                    Registry
-                  </a>
-                </div>
-                {servers.map((server) => {
-                  const isSelected = server.key === activeServerKey;
-                  return (
+              <>
+                {/* Backdrop to capture taps and dismiss */}
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setIsServerMenuOpen(false)}
+                  aria-hidden="true"
+                />
+
+                <div
+                  id="floating-player-server-menu"
+                  className="animate-in fade-in zoom-in-95 duration-200 absolute right-14 top-1/2 z-50 flex max-h-[min(84vh,32rem)] w-72 sm:w-80 -translate-y-1/2 flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0e0f17]/95 p-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.9)] backdrop-blur-2xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Header */}
+                  <div className="flex items-center justify-between border-b border-white/10 pb-3 px-1">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex size-9 items-center justify-center rounded-xl border border-primary/25 bg-primary/20 text-primary shadow-inner">
+                        <ActivityIcon className="size-4" />
+                      </div>
+                      <div>
+                        <h3 className="font-display text-xs font-extrabold uppercase tracking-wider text-white">
+                          Streaming Servers
+                        </h3>
+                        <p className="text-[10px] font-medium text-muted-foreground">
+                          Switch if video buffers or stops
+                        </p>
+                      </div>
+                    </div>
                     <button
-                      key={server.key}
                       type="button"
-                      onClick={() => {
-                        triggerHaptic("selection");
-                        setLoadFailed(false);
-                        setActiveServerKey(server.key);
-                        setPlayerNonce((nonce) => nonce + 1);
-                        setIsIframeLoading(true);
-                        setIsServerMenuOpen(false);
-                      }}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-bold transition ${
-                        isSelected
-                          ? "bg-primary text-white"
-                          : "text-foreground/80 hover:bg-foreground/10 hover:text-foreground"
-                      }`}
+                      onClick={() => setIsServerMenuOpen(false)}
+                      className="flex size-7 items-center justify-center rounded-full bg-white/5 text-muted-foreground transition hover:bg-white/15 hover:text-white active:scale-95"
+                      aria-label="Close server menu"
                     >
-                      <span>{server.name}</span>
-                      <span
-                        className={`text-[9px] ${isSelected ? "text-foreground/80" : "text-foreground/45"}`}
-                      >
-                        {server.tag}
-                      </span>
+                      <X className="size-3.5" />
                     </button>
-                  );
-                })}
-              </div>
+                  </div>
+
+                  {/* Server Items */}
+                  <div className="flex flex-col gap-1.5 overflow-y-auto overscroll-contain py-2.5 pr-0.5 [scrollbar-width:thin]">
+                    {servers.map((server) => {
+                      const isSelected = server.key === activeServerKey;
+                      return (
+                        <button
+                          key={server.key}
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic("selection");
+                            setLoadFailed(false);
+                            setActiveServerKey(server.key);
+                            setPlayerNonce((nonce) => nonce + 1);
+                            setIsIframeLoading(true);
+                            setIsServerMenuOpen(false);
+                          }}
+                          className={`group relative flex items-center justify-between gap-3 rounded-2xl border p-2.5 text-left transition-all duration-200 active:scale-[0.98] ${
+                            isSelected
+                              ? "border-primary/50 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent shadow-lg text-white"
+                              : "border-white/5 bg-white/[0.03] text-foreground/80 hover:border-white/15 hover:bg-white/[0.08] hover:text-white"
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <div
+                              className={`flex size-8 shrink-0 items-center justify-center rounded-xl transition ${
+                                isSelected
+                                  ? "bg-primary text-white shadow-md shadow-primary/30"
+                                  : "bg-white/5 text-muted-foreground group-hover:bg-white/10 group-hover:text-white"
+                              }`}
+                            >
+                              <ActivityIcon className="size-3.5" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-display truncate text-xs font-bold text-white">
+                                  {server.name}
+                                </span>
+                                {isSelected && (
+                                  <span className="flex size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                                )}
+                              </div>
+                              {server.description && (
+                                <p className="truncate text-[10px] font-medium text-muted-foreground">
+                                  {server.description}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[9px] font-black tracking-wider uppercase border ${
+                                server.tag === "HD"
+                                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                                  : server.tag === "COMMUNITY"
+                                    ? "border-purple-500/30 bg-purple-500/10 text-purple-400"
+                                    : "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                              }`}
+                            >
+                              {server.tag}
+                            </span>
+                            {isSelected && (
+                              <Check className="size-3.5 text-primary" strokeWidth={3} />
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
             )}
           </div>
         ) : (
@@ -531,7 +711,7 @@ export function StreamPlayerModal({
             <div className="min-w-0 flex-1 pr-1">
               <div className="flex items-center gap-2">
                 <span className="flex items-center gap-1 rounded-md bg-primary/20 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-primary">
-                  <Server className="size-2.5" />
+                  <ActivityIcon className="size-2.5" />
                   {activeServer.name} {activeServer.tag}
                 </span>
               </div>
@@ -588,7 +768,7 @@ export function StreamPlayerModal({
               aria-expanded={isServerMenuOpen}
               aria-controls="player-server-menu"
             >
-              <Server className="size-3.5" />
+              <ActivityIcon className="size-3.5" />
             </button>
 
             {/* External opener */}
@@ -617,57 +797,6 @@ export function StreamPlayerModal({
               <X className="size-4" />
             </button>
           </div>
-          {/* Rendered inside the header so it inherits the header's stacking
-              context and can never be occluded by the full-bleed iframe. */}
-          {isServerMenuOpen && (
-            <div
-              id="player-server-menu"
-              className="stream-player-chrome pointer-events-auto absolute right-[max(0.75rem,var(--safe-right))] top-[calc(var(--safe-top)+3.5rem)] z-40 w-56 overflow-hidden rounded-xl border border-foreground/15 bg-surface/98 p-1.5 shadow-2xl backdrop-blur-xl"
-            >
-              <div className="flex items-center justify-between px-2 py-1.5">
-                <p className="text-[9px] font-black uppercase tracking-wider text-muted-foreground">
-                  Choose a server
-                </p>
-                <a
-                  href={COMMUNITY_SERVER_REGISTRY_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[9px] font-bold text-primary hover:text-primary/80"
-                >
-                  Registry
-                </a>
-              </div>
-              {servers.map((server) => {
-                const isSelected = server.key === activeServerKey;
-                return (
-                  <button
-                    key={server.key}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic("selection");
-                      setLoadFailed(false);
-                      setActiveServerKey(server.key);
-                      setPlayerNonce((nonce) => nonce + 1);
-                      setIsIframeLoading(true);
-                      setIsServerMenuOpen(false);
-                    }}
-                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-bold transition ${
-                      isSelected
-                        ? "bg-primary text-white"
-                        : "text-foreground/80 hover:bg-foreground/10 hover:text-foreground"
-                    }`}
-                  >
-                    <span>{server.name}</span>
-                    <span
-                      className={`text-[9px] ${isSelected ? "text-foreground/80" : "text-foreground/45"}`}
-                    >
-                      {server.tag}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </header>
 
         {/* Video Stage — fills the whole theatre. Tap toggles the chrome. */}

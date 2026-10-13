@@ -1,15 +1,6 @@
 /**
- * Compatible subset of the public ScreenScape server registry.
- *
- * The upstream registry also lists API endpoints that require ScreenScape's
- * private scraper/backend contract. Those endpoints are intentionally not
- * turned into iframe sources here: an endpoint is not a player URL, and using
- * it would make playback depend on undocumented response/auth behaviour.
- *
- * Source: https://github.com/Anshu78780/json/blob/main/servers.json
+ * Community embed server definitions.
  */
-export const COMMUNITY_SERVER_REGISTRY_URL =
-  "https://github.com/Anshu78780/json/blob/main/servers.json";
 
 export type CommunityEmbedServer = {
   key: string;
