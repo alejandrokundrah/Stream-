@@ -24,6 +24,11 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.session.MediaSessionService;
+import androidx.media3.session.MediaSession;
+import androidx.media3.session.DefaultMediaNotificationProvider;
+import androidx.media3.session.MediaNotification;
+import androidx.media3.session.MediaNotificationManager;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -69,8 +74,7 @@ public class BackgroundAudioPlugin extends Plugin {
         String title = call.getString("title", "");
         String artist = call.getString("artist", "");
         String artworkUrl = call.getString("artworkUrl", "");
-        int positionInt = call.getInt("position", 0);
-        double position = positionInt;
+        double position = call.getDouble("position", 0);
 
         Intent intent = new Intent(getContext(), BackgroundAudioService.class);
         intent.setAction(ACTION_PLAY);
@@ -110,8 +114,7 @@ public class BackgroundAudioPlugin extends Plugin {
 
     @PluginMethod
     public void seek(PluginCall call) {
-        int positionInt = call.getInt("position", 0);
-        double position = positionInt;
+        double position = call.getDouble("position", 0);
         Intent intent = new Intent(getContext(), BackgroundAudioService.class);
         intent.setAction(ACTION_SEEK);
         intent.putExtra("position", position);
@@ -140,6 +143,7 @@ public class BackgroundAudioPlugin extends Plugin {
 
     @PluginMethod
     public void getState(PluginCall call) {
+        // State would be retrieved from the service
         JSObject result = new JSObject();
         result.put("playing", false);
         result.put("position", 0);
@@ -169,8 +173,9 @@ public class BackgroundAudioPlugin extends Plugin {
     }
 
     @UnstableApi
-    public static class BackgroundAudioService extends Service {
+    public static class BackgroundAudioService extends MediaSessionService {
         private ExoPlayer player;
+        private MediaSession mediaSession;
         private String currentUrl;
         private String currentTitle;
         private String currentArtist;
@@ -182,16 +187,17 @@ public class BackgroundAudioPlugin extends Plugin {
             
             player = new ExoPlayer.Builder(this).build();
             
+            mediaSession = new MediaSession(this, player);
+            
+            MediaNotificationManager notificationManager = new MediaNotificationManager(
+                this,
+                new DefaultMediaNotificationProvider(this, R.drawable.notification_icon)
+            );
+            
             // Start as foreground service
-            int foregroundType = 0;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                try {
-                    foregroundType = Service.class.getField("FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK").getInt(null);
-                } catch (Exception e) {
-                    foregroundType = 0;
-                }
-            }
-            startForeground(NOTIFICATION_ID, createNotification(), foregroundType);
+            startForeground(NOTIFICATION_ID, createNotification(), 
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? 
+                Service.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0);
         }
 
         @Override
@@ -210,12 +216,12 @@ public class BackgroundAudioPlugin extends Plugin {
                             double position = intent.getDoubleExtra("position", 0);
                             playMedia(url, position);
                         } else if (player != null) {
-                            player.setPlayWhenReady(true);
+                            player.playWhenReady = true;
                         }
                         break;
                     case ACTION_PAUSE:
                         if (player != null) {
-                            player.setPlayWhenReady(false);
+                            player.playWhenReady = false;
                         }
                         break;
                     case ACTION_STOP:
@@ -243,21 +249,19 @@ public class BackgroundAudioPlugin extends Plugin {
         }
 
         private void playMedia(String url, double position) {
-            androidx.media3.common.MediaMetadata media3Metadata = new androidx.media3.common.MediaMetadata.Builder()
-                .setTitle(currentTitle != null ? currentTitle : "Unknown Title")
-                .setArtist(currentArtist != null ? currentArtist : "Unknown Artist")
-                .setArtworkUri(currentArtworkUrl != null ? Uri.parse(currentArtworkUrl) : null)
-                .build();
-            
             MediaItem mediaItem = new MediaItem.Builder()
                 .setUri(url)
-                .setMediaMetadata(media3Metadata)
+                .setMediaMetadata(new androidx.media3.common.MediaMetadata.Builder()
+                    .setTitle(currentTitle != null ? currentTitle : "Unknown Title")
+                    .setArtist(currentArtist != null ? currentArtist : "Unknown Artist")
+                    .setArtworkUri(currentArtworkUrl != null ? Uri.parse(currentArtworkUrl) : null)
+                    .build())
                 .build();
             
             player.setMediaItem(mediaItem);
             player.prepare();
             player.seekTo((long) (position * 1000));
-            player.setPlayWhenReady(true);
+            player.playWhenReady = true;
             
             updateNotification();
         }
@@ -265,11 +269,22 @@ public class BackgroundAudioPlugin extends Plugin {
         private void updateNotification() {
             if (player == null) return;
             
-            // Update the foreground notification
-            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (notificationManager != null) {
-                notificationManager.notify(NOTIFICATION_ID, createNotification());
-            }
+            androidx.media3.common.MediaMetadata metadata = new androidx.media3.common.MediaMetadata.Builder()
+                .setTitle(currentTitle != null ? currentTitle : "Unknown Title")
+                .setArtist(currentArtist != null ? currentArtist : "Unknown Artist")
+                .setArtworkUri(currentArtworkUrl != null ? Uri.parse(currentArtworkUrl) : null)
+                .build();
+            
+            mediaSession.setMetadata(metadata);
+            
+            PlaybackState state = new PlaybackState.Builder()
+                .setState(player.playWhenReady ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
+                    player.getCurrentPosition(), player.playWhenReady ? 1.0f : 0.0f)
+                .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE |
+                    PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS |
+                    PlaybackState.ACTION_SEEK_TO)
+                .build();
+            mediaSession.setPlaybackState(state);
         }
 
         private Notification createNotification() {
@@ -294,6 +309,10 @@ public class BackgroundAudioPlugin extends Plugin {
             if (player != null) {
                 player.release();
                 player = null;
+            }
+            if (mediaSession != null) {
+                mediaSession.release();
+                mediaSession = null;
             }
             stopForeground(true);
             super.onDestroy();

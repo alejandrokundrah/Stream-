@@ -15,7 +15,6 @@ import appCss from "../styles.css?url";
 import { closeTopOverlay } from "../lib/overlay";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ThemeSync, themeBootScript } from "../components/ThemeSync";
-import { checkForUpdate } from "../lib/updater";
 
 function NotFoundComponent() {
   return (
@@ -162,22 +161,14 @@ function RootComponent() {
       .then(({ StatusBar, Style }) =>
         Promise.all([
           StatusBar.setStyle({ style: Style.Dark }),
+          // Overlay rather than paint the bar: a coloured status bar draws a
+          // visible strip along the cutout edge while the player is fullscreen.
           StatusBar.setOverlaysWebView({ overlay: true }),
         ]),
       )
       .catch(() => undefined);
 
     return () => removeBackListener?.();
-  }, []);
-
-  // Auto-check for updates on app startup (native only)
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    // Check once per session, after a short delay to not block startup
-    const timer = setTimeout(() => {
-      checkForUpdate().catch(() => undefined);
-    }, 3000);
-    return () => clearTimeout(timer);
   }, []);
 
   return (
