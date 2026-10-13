@@ -46,8 +46,7 @@ export type StreamServer = {
   referrerPolicy?: ReferrerPolicy;
 };
 
-const PRIMARY_SERVER_KEY = "vidstuck";
-const PRIMARY_SERVER_FALLBACK_KEY = "vidsrc";
+const PRIMARY_SERVER_KEY = "bingr";
 const VIMEUS_VIEW_KEY = "H1VQYVjeGACaQh3P-NccKYLi0h1QNb2gWjgzWrc-tl0";
 
 // Generous idle window: users need a beat to notice a dead server and reach the
@@ -247,14 +246,6 @@ export function StreamPlayerModal({
     return () => window.removeEventListener("streamplus:profile-switching", saveAndClose);
   }, [close, historyEntry]);
 
-  const episodeMediaPath = (ep = currentEpisode) =>
-    mediaType === "tv" ? `tv/${id}/${season}/${ep}` : `movie/${id}`;
-
-  const buildVidoutUrl = (ep = currentEpisode) => {
-    if (mediaType === "tv") return `https://vidout.pages.dev/tv/${id}/S${season}/E${ep}`;
-    return `https://vidout.pages.dev/movie/${id}`;
-  };
-
   const buildBingrUrl = (ep = currentEpisode) =>
     mediaType === "tv"
       ? `https://bingr.one/watch/tv/${id}/${season}/${ep}`
@@ -284,47 +275,6 @@ export function StreamPlayerModal({
     return `${base}&${params.toString()}`;
   };
 
-  const buildVidboltUrl = (ep = currentEpisode) => {
-    const path = mediaType === "tv" ? `/tv/${id}/S${season}/E${ep}` : `/movie/${id}`;
-    return `https://vidbolt.xyz${path}`;
-  };
-
-  const buildFilmuUrl = (ep = currentEpisode) =>
-    mediaType === "tv"
-      ? `https://embed.filmu.in/tv/${id}/${season}/${ep}`
-      : `https://embed.filmu.in/movie/${id}`;
-
-  const buildZxcstreamUrl = (ep = currentEpisode) => {
-    const path = mediaType === "tv" ? `/player/tv/${id}/${season}/${ep}` : `/player/movie/${id}`;
-    return `https://zxcstream.xyz${path}?dubLang=en`;
-  };
-
-  const buildVidstuckUrl = (ep = currentEpisode, startTime?: number) => {
-    const base =
-      mediaType === "tv"
-        ? `https://vidstuck.xyz/embed/tv/${id}/${season}/${ep}`
-        : `https://vidstuck.xyz/embed/movie/${id}`;
-
-    const params = new URLSearchParams({
-      color: "e50914",
-      branding: "Stream",
-      subtitle: "english",
-      overlay: "true",
-    });
-
-    if (mediaType === "tv") {
-      params.set("nextEpisode", "true");
-      params.set("episodeSelector", "true");
-      params.set("autoplayNextEpisode", "true");
-    }
-
-    if (startTime && startTime > 0) {
-      params.set("progress", String(Math.floor(startTime)));
-    }
-
-    return `${base}?${params.toString()}`;
-  };
-
   const buildVidukiUrl = (ep = currentEpisode) =>
     mediaType === "tv"
       ? `https://viduki.net/1/tv/${id}/${season}/${ep}?color=e50914`
@@ -337,18 +287,12 @@ export function StreamPlayerModal({
 
   const servers: [StreamServer, ...StreamServer[]] = [
     {
-      key: "vidstuck",
-      name: "VIDSTUCK",
-      tag: "HD",
-      url: buildVidstuckUrl(currentEpisode, initialProgress),
-    },
-    { key: "vidsrc", name: "VidOut", tag: "HD", url: buildVidoutUrl() },
-    {
       key: "bingr",
       name: "Bingr",
       tag: "HD",
       url: buildBingrUrl(),
     },
+    { key: "viduki-api-3", name: "Viduki API 3", tag: "HD", url: buildVidukiApi3Url() },
     {
       key: communityEmbedServers[0].key,
       name: communityEmbedServers[0].name,
@@ -356,13 +300,15 @@ export function StreamPlayerModal({
       url: buildCommunityEmbedUrl(communityEmbedServers[0], mediaType, id, season, currentEpisode),
       referrerPolicy: "origin",
     },
-    { key: "viduki-api-1", name: "Viduki API 1", tag: "HD", url: buildVidukiUrl() },
-    { key: "viduki-api-3", name: "Viduki API 3", tag: "HD", url: buildVidukiApi3Url() },
-    { key: "stream-plus-3", name: "VidBolt", tag: "HD", url: buildVidboltUrl() },
-    { key: "filmu", name: "Filmu", tag: "HD", url: buildFilmuUrl() },
-    { key: "zxcstream", name: "ZXCStream", tag: "MULTI-LANG", url: buildZxcstreamUrl() },
     { key: "multiembed", name: "Multi Embed", tag: "HD", url: buildMultiEmbedUrl() },
-    { key: "vimeus", name: "Vimeus", tag: "SPANISH", url: buildVimeusUrl(), referrerPolicy: "origin" },
+    { key: "viduki-api-1", name: "Viduki API 1", tag: "HD", url: buildVidukiUrl() },
+    {
+      key: "vimeus",
+      name: "Vimeus",
+      tag: "SPANISH",
+      url: buildVimeusUrl(),
+      referrerPolicy: "origin",
+    },
   ];
 
   const activeServer = servers.find((s) => s.key === activeServerKey) ?? servers[0];
@@ -420,63 +366,6 @@ export function StreamPlayerModal({
     window.addEventListener("message", handleVidukiProgress);
     return () => window.removeEventListener("message", handleVidukiProgress);
   }, [historyEntry]);
-
-  // VidStuck progress events for continue watching resume.
-  // Vidstuck sends playback info via postMessage as a JSON string.
-  // Payload fields: id, type (movie/tv/anime), progress (%), timestamp (seconds),
-  // duration (seconds), season, episode.
-  useEffect(() => {
-    const handleVidstuckProgress = (event: MessageEvent) => {
-      if (event.origin !== "https://vidstuck.xyz") return;
-
-      let payload: any = event.data;
-
-      // Documentation: event.data is a JSON string that must be parsed.
-      if (typeof payload === "string") {
-        try {
-          payload = JSON.parse(payload);
-        } catch {
-          return;
-        }
-      }
-
-      if (!payload) return;
-
-      // New documented format uses `timestamp` for current position in seconds.
-      // Fall back to older field names for backward compatibility.
-      const rawProgress =
-        payload.timestamp ?? payload.currentTime ?? payload.position ?? payload.time;
-
-      if (typeof rawProgress === "number" && Number.isFinite(rawProgress)) {
-        progressRef.current = rawProgress;
-        void recordWatch(historyEntry, rawProgress);
-      }
-    };
-
-    window.addEventListener("message", handleVidstuckProgress);
-    return () => window.removeEventListener("message", handleVidstuckProgress);
-  }, [historyEntry]);
-
-  // Seek to saved progress in VidStuck after iframe loads (fallback if URL param doesn't work)
-  useEffect(() => {
-    if (activeServerKey !== "vidstuck" || !initialProgress || initialProgress <= 10) return;
-    if (!iframeRef.current) return;
-
-    const seekToProgress = () => {
-      try {
-        iframeRef.current?.contentWindow?.postMessage(
-          { type: "seek", time: initialProgress },
-          "https://vidstuck.xyz",
-        );
-      } catch {
-        // Ignore cross-origin errors
-      }
-    };
-
-    // Try seeking after a short delay to ensure player is ready
-    const timer = setTimeout(seekToProgress, 2000);
-    return () => clearTimeout(timer);
-  }, [activeServerKey, initialProgress, historyEntry]);
 
   const handlePlayerLoadError = () => {
     iframeLoadedRef.current = false;
@@ -845,7 +734,6 @@ export function StreamPlayerModal({
                 setIsIframeLoading(false);
               }}
               onError={handlePlayerLoadError}
-              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
               referrerPolicy={activeServer.referrerPolicy}
               className="absolute inset-0 size-full border-0"
               style={{ colorScheme: "normal" }}

@@ -42,7 +42,10 @@ export function useMusicPlaylists(profileId: string) {
   );
 
   const update = useCallback(
-    async (id: string, patch: Partial<Pick<MusicPlaylist, "name" | "description" | "coverUrl">>) => {
+    async (
+      id: string,
+      patch: Partial<Pick<MusicPlaylist, "name" | "description" | "coverUrl">>,
+    ) => {
       const updated = await updatePlaylist(id, patch);
       if (updated) {
         setPlaylists((prev) => prev.map((p) => (p.id === id ? updated : p)));

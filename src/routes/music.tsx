@@ -561,7 +561,10 @@ function CreatePlaylistDialog({
   const [description, setDescription] = useState("");
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
+      onClick={onClose}
+    >
       <div
         className="w-full max-w-md rounded-2xl border border-foreground/10 bg-surface p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
@@ -684,7 +687,11 @@ function TrackRowWithPlaylist({
         active ? "bg-primary/10" : "hover:bg-foreground/5"
       }`}
     >
-      <button type="button" onClick={onPlay} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+      <button
+        type="button"
+        onClick={onPlay}
+        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+      >
         <CoverArt src={track.image} className="size-12" />
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-sm font-bold ${active ? "text-primary" : ""}`}>
@@ -819,9 +826,14 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
   return (
     <>
       <section className="mt-6 flex items-end gap-4 px-5" aria-label={playlist.name}>
-        <CoverArt src={playlist.coverUrl ?? playlist.tracks[0]?.image} className="size-32 shadow-xl sm:size-44" />
+        <CoverArt
+          src={playlist.coverUrl ?? playlist.tracks[0]?.image}
+          className="size-32 shadow-xl sm:size-44"
+        />
         <div className="min-w-0 pb-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Playlist</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+            Playlist
+          </p>
           {editing ? (
             <input
               type="text"
@@ -846,7 +858,9 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
             />
           ) : (
             playlist.description && (
-              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{playlist.description}</p>
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                {playlist.description}
+              </p>
             )
           )}
           <p className="mt-1 text-xs text-muted-foreground">
@@ -963,7 +977,9 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
                     >
                       {track.title}
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">{track.artists}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {track.artists}
+                    </span>
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {formatDuration(track.duration)}

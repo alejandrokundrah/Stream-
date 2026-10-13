@@ -120,7 +120,8 @@ export const updatePlaylist = async (
   const updated: MusicPlaylist = {
     ...existing,
     ...patch,
-    name: patch.name !== undefined ? patch.name.trim().slice(0, 60) || existing.name : existing.name,
+    name:
+      patch.name !== undefined ? patch.name.trim().slice(0, 60) || existing.name : existing.name,
     description:
       patch.description !== undefined ? patch.description.slice(0, 300) : existing.description,
     updatedAt: Date.now(),

@@ -34,7 +34,7 @@ export const Route = createFileRoute("/title/$id/$type")({
   errorComponent: TitleErrorComponent,
 });
 
-const PRIMARY_SERVER = "vidsrc";
+const PRIMARY_SERVER = "bingr";
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
 function TitleErrorComponent({ error, reset }: ErrorComponentProps) {
