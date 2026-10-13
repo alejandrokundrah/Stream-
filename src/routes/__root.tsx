@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { closeTopOverlay } from "../lib/overlay";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ThemeSync, themeBootScript } from "../components/ThemeSync";
+import { iosSplashLinks } from "../lib/ios-splash";
 
 function NotFoundComponent() {
   return (
@@ -109,6 +110,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
       { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png", sizes: "180x180" },
+      ...iosSplashLinks,
       { rel: "manifest", href: "/site.webmanifest" },
     ],
   }),
