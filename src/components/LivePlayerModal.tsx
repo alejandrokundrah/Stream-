@@ -2,13 +2,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bookmark,
   BookmarkCheck,
-  ChevronDown,
+  ChevronLeft,
   ExternalLink,
+  Gauge,
+  LockKeyhole,
+  Maximize,
   Pause,
   Play,
+  RadioTower,
+  RotateCcw,
   RotateCw,
+  Settings,
   SkipBack,
   SkipForward,
+  Sun,
   TriangleAlert,
   Tv,
   Volume2,
@@ -35,6 +42,12 @@ type Status = "loading" | "ready" | "error";
 
 const START_TIMEOUT_MS = 30_000;
 const CONTROLS_IDLE_MS = 6000;
+
+function formatPlayerTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const total = Math.floor(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
 
 /** Channel logo on a white tile; falls back to a TV icon when the logo URL is dead. */
 function ChannelLogo({
@@ -81,6 +94,14 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
+  const [qualityMenuOpen, setQualityMenuOpen] = useState(false);
+  const [quality, setQuality] = useState("Auto");
+  const [qualityOptions, setQualityOptions] = useState(["Auto"]);
+  const [brightness, setBrightness] = useState(100);
+  const [speed, setSpeed] = useState(1);
+  const [locked, setLocked] = useState(false);
+  const [timeline, setTimeline] = useState({ position: 0, start: 0, end: 0 });
+  const hlsRef = useRef<import("hls.js").default | null>(null);
   const isExternal = channel.kind === "external";
 
   // Pin the chrome whenever the viewer needs it: while tuning, on errors, when
@@ -142,6 +163,79 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
     video.muted = !video.muted;
     revealControls();
   }, [revealControls]);
+
+  const setPlaybackSpeed = (next: number) => {
+    setSpeed(next);
+    if (videoRef.current) videoRef.current.playbackRate = next;
+    revealControls();
+  };
+
+  const selectQuality = (next: string) => {
+    setQuality(next);
+    setQualityMenuOpen(false);
+    const hls = hlsRef.current;
+    if (hls) {
+      if (next === "Auto") hls.currentLevel = -1;
+      else {
+        const level = hls.levels.findIndex((item) => `${item.height}p` === next);
+        if (level >= 0) hls.currentLevel = level;
+      }
+    }
+    revealControls();
+  };
+
+  const enterFullscreen = () => {
+    triggerHaptic("selection");
+    const request = document.documentElement.requestFullscreen?.();
+    void request?.catch(() => undefined);
+    revealControls();
+  };
+
+  const updateTimeline = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const seekable = video.seekable;
+    const last = seekable.length - 1;
+    setTimeline({
+      position: Number.isFinite(video.currentTime) ? video.currentTime : 0,
+      start: last >= 0 ? seekable.start(0) : 0,
+      end: last >= 0 ? seekable.end(last) : Number.isFinite(video.duration) ? video.duration : 0,
+    });
+  }, []);
+
+  const seekBy = (seconds: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    const min = timeline.start;
+    const max = timeline.end;
+    const next = video.currentTime + seconds;
+    video.currentTime = max > min ? Math.min(max, Math.max(min, next)) : next;
+    updateTimeline();
+    revealControls();
+  };
+
+  const seekToProgress = (value: number) => {
+    const video = videoRef.current;
+    if (!video || timeline.end <= timeline.start) return;
+    video.currentTime = timeline.start + (value / 100) * (timeline.end - timeline.start);
+    updateTimeline();
+  };
+
+  useEffect(() => {
+    if (isExternal) return;
+    const video = videoRef.current;
+    if (!video) return;
+    const timer = window.setInterval(updateTimeline, 1000);
+    video.addEventListener("timeupdate", updateTimeline);
+    video.addEventListener("progress", updateTimeline);
+    video.addEventListener("durationchange", updateTimeline);
+    return () => {
+      window.clearInterval(timer);
+      video.removeEventListener("timeupdate", updateTimeline);
+      video.removeEventListener("progress", updateTimeline);
+      video.removeEventListener("durationchange", updateTimeline);
+    };
+  }, [isExternal, updateTimeline, channel.url, attempt]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -208,6 +302,7 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
     setStatus("loading");
     setPaused(false);
     setBuffering(false);
+    setTimeline({ position: 0, start: 0, end: 0 });
 
     const fail = () => {
       if (!cancelled) setStatus("error");
@@ -259,19 +354,31 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
         let mediaRecovered = false;
         hls = new Hls({
           enableWorker: true,
-          lowLatencyMode: false,
-          maxBufferLength: 60,
-          maxMaxBufferLength: 120,
-          maxBufferSize: 60 * 1000 * 1000,
+          lowLatencyMode: true,
+          capLevelToPlayerSize: true,
+          startFragPrefetch: true,
+          maxBufferLength: 15,
+          maxMaxBufferLength: 45,
+          backBufferLength: 30,
+          maxBufferSize: 30 * 1000 * 1000,
           maxBufferHole: 0.5,
-          highBufferWatchdogPeriod: 3,
+          highBufferWatchdogPeriod: 2,
           nudgeOffset: 0.1,
           nudgeMaxRetry: 3,
           maxFragLookUpTolerance: 0.25,
-          liveSyncDurationCount: 3,
-          liveMaxLatencyDurationCount: 10,
+          liveSyncDurationCount: 2,
+          liveMaxLatencyDurationCount: 6,
+          manifestLoadingTimeOut: 10000,
+          fragLoadingTimeOut: 15000,
         });
-        hls.on(Hls.Events.MANIFEST_PARSED, tryPlay);
+        hlsRef.current = hls;
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          const heights = [...new Set(hls?.levels.map((level) => level.height).filter(Boolean))]
+            .sort((a, b) => b - a)
+            .map((height) => `${height}p`);
+          setQualityOptions(["Auto", ...heights]);
+          tryPlay();
+        });
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (!data.fatal || !hls) return;
           if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 3) {
@@ -305,6 +412,9 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
       video.removeEventListener("volumechange", onVolume);
       video.removeEventListener("error", onVideoError);
       hls?.destroy();
+      hlsRef.current = null;
+      setQualityOptions(["Auto"]);
+      setQuality("Auto");
       video.removeAttribute("src");
       video.load();
     };
@@ -332,6 +442,7 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
           <video
             ref={videoRef}
             className="size-full bg-black object-contain"
+            style={{ filter: `brightness(${brightness}%)` }}
             autoPlay
             playsInline
             aria-label={`${channel.name} live stream`}
@@ -368,6 +479,7 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <button
             type="button"
+            onPointerDown={(event) => event.stopPropagation()}
             onClick={() => {
               triggerHaptic("light");
               close();
@@ -375,7 +487,7 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
             className={`${chromeInteractive} ${glass} flex size-10 shrink-0 items-center justify-center rounded-full`}
             aria-label="Close player"
           >
-            <ChevronDown className="size-5" />
+            <ChevronLeft className="size-6" />
           </button>
           <ChannelLogo
             logo={channel.logo}
@@ -394,7 +506,10 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
           </div>
         </div>
 
-        <div className={`${chromeInteractive} flex shrink-0 items-center gap-2`}>
+        <div
+          className={`${chromeInteractive} flex shrink-0 items-center gap-2`}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
           <button
             type="button"
             onClick={toggleFavorite}
@@ -437,12 +552,13 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
       {/* Centre transport: channel zapping around a big play / pause */}
       {showTransport && (
         <div
-          className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-8 transition-opacity duration-300 ease-out sm:gap-12 ${
+          className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-8 transition-opacity duration-300 ease-out sm:gap-20 ${
             chromeVisible && status === "ready" ? "opacity-100" : "opacity-0"
           }`}
         >
           <button
             type="button"
+            onPointerDown={(event) => event.stopPropagation()}
             onClick={() => {
               triggerHaptic("selection");
               onPrevious?.();
@@ -455,6 +571,21 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
           </button>
           <button
             type="button"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={() => {
+              triggerHaptic("selection");
+              seekBy(-10);
+              revealControls();
+            }}
+            className={`${chromeInteractive} ${glass} flex size-12 items-center justify-center rounded-full`}
+            aria-label="Rewind 10 seconds"
+          >
+            <RotateCcw className="size-5" />
+            <span className="absolute text-[9px] font-bold">10</span>
+          </button>
+          <button
+            type="button"
+            onPointerDown={(event) => event.stopPropagation()}
             onClick={togglePlayback}
             className={`${chromeInteractive} flex size-[72px] items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_12px_32px_-8px_var(--primary)] transition active:scale-90`}
             aria-label={paused ? "Play" : "Pause"}
@@ -464,6 +595,20 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
             ) : (
               <Pause className="size-8 fill-current" />
             )}
+          </button>
+          <button
+            type="button"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={() => {
+              triggerHaptic("selection");
+              seekBy(10);
+              revealControls();
+            }}
+            className={`${chromeInteractive} ${glass} flex size-12 items-center justify-center rounded-full`}
+            aria-label="Forward 10 seconds"
+          >
+            <RotateCw className="size-5" />
+            <span className="absolute text-[9px] font-bold">10</span>
           </button>
           <button
             type="button"
@@ -477,6 +622,24 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
           >
             <SkipForward className="size-5 fill-current" />
           </button>
+        </div>
+      )}
+
+      {!isExternal && chromeVisible && status === "ready" && !locked && (
+        <div
+          className={`${chromeInteractive} absolute left-[max(1rem,var(--safe-left))] top-1/2 z-30 flex -translate-y-1/2 flex-col items-center gap-3 rounded-full bg-black/45 px-2.5 py-3 backdrop-blur-xl`}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <Sun className="size-5" />
+          <input
+            type="range"
+            min="55"
+            max="130"
+            value={brightness}
+            onChange={(event) => setBrightness(Number(event.target.value))}
+            className="h-32 w-1 accent-white [writing-mode:vertical-lr] [direction:rtl]"
+            aria-label="Brightness"
+          />
         </div>
       )}
 
@@ -550,22 +713,113 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
         </div>
       )}
 
+      {qualityMenuOpen && !isExternal && (
+        <div
+          className="absolute bottom-[calc(5rem+var(--safe-bottom))] right-[max(1rem,var(--safe-right))] z-40 w-32 rounded-2xl border border-white/10 bg-black/75 p-1.5 shadow-2xl backdrop-blur-xl"
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          {qualityOptions.map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => selectQuality(option)}
+              className={`block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${quality === option ? "bg-primary text-primary-foreground" : "text-white/85 hover:bg-white/10"}`}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Floating bottom bar */}
       {!isExternal && status !== "error" && (
         <footer
-          className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 flex items-end justify-end bg-gradient-to-t from-black/90 via-black/45 to-transparent pb-[max(0.75rem,var(--safe-bottom))] pl-[max(0.75rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))] pt-10 transition-opacity duration-300 ease-out ${
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/55 to-transparent pb-[max(0.75rem,var(--safe-bottom))] pl-[max(1rem,var(--safe-left))] pr-[max(1rem,var(--safe-right))] pt-16 transition-opacity duration-300 ease-out ${
             chromeVisible ? "opacity-100" : "opacity-0"
           }`}
         >
-          <button
-            type="button"
-            onClick={toggleMute}
-            className={`${chromeInteractive} ${glass} flex size-10 items-center justify-center rounded-full`}
-            aria-label={muted ? "Unmute" : "Mute"}
-            aria-pressed={muted}
+          <div className="flex items-center gap-3 text-sm font-semibold tabular-nums">
+            <span className="text-white/90">
+              {formatPlayerTime(timeline.position - timeline.start)}
+            </span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="0.1"
+              value={
+                timeline.end > timeline.start
+                  ? Math.min(
+                      100,
+                      Math.max(
+                        0,
+                        ((timeline.position - timeline.start) / (timeline.end - timeline.start)) *
+                          100,
+                      ),
+                    )
+                  : 100
+              }
+              onChange={(event) => seekToProgress(Number(event.target.value))}
+              className="live-progress min-w-0 flex-1 accent-primary"
+              aria-label="Seek live stream"
+            />
+            <span className="rounded-md bg-primary px-2 py-1 text-[10px] font-black uppercase tracking-wider text-primary-foreground">
+              {timeline.end > timeline.start
+                ? formatPlayerTime(timeline.end - timeline.start)
+                : "Live"}
+            </span>
+          </div>
+          <div
+            className={`${chromeInteractive} mt-3 flex items-center justify-between gap-3`}
+            onPointerDown={(event) => event.stopPropagation()}
           >
-            {muted ? <VolumeX className="size-[18px]" /> : <Volume2 className="size-[18px]" />}
-          </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleMute}
+                className={`${glass} flex size-10 items-center justify-center rounded-full`}
+                aria-label={muted ? "Unmute" : "Mute"}
+                aria-pressed={muted}
+              >
+                {muted ? <VolumeX className="size-[18px]" /> : <Volume2 className="size-[18px]" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlaybackSpeed(speed === 1 ? 1.5 : 1)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-white"
+                aria-label="Playback speed"
+              >
+                <Gauge className="size-5" /> {speed}x
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setQualityMenuOpen((open) => !open)}
+                className={`${glass} flex h-10 items-center gap-2 rounded-full px-3 sm:px-4`}
+                aria-label="Video quality"
+              >
+                <Settings className="size-4" /> {quality}
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocked((value) => !value)}
+                className={`${glass} flex size-10 items-center justify-center rounded-full`}
+                aria-label={locked ? "Unlock controls" : "Lock controls"}
+                aria-pressed={locked}
+              >
+                <LockKeyhole className="size-[18px]" />
+              </button>
+              <button
+                type="button"
+                onClick={enterFullscreen}
+                className={`${glass} flex size-10 items-center justify-center rounded-full`}
+                aria-label="Fullscreen"
+              >
+                <Maximize className="size-[18px]" />
+              </button>
+            </div>
+          </div>
         </footer>
       )}
     </div>
