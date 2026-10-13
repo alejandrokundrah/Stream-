@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090a0f" />
+    <meta name="robots" content="noindex" />
+    <title>Offline · STREAM+</title>
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" />
+    <script>
+      // Same rule as the app's theme boot script: dark unless the person chose light.
+      try {
+        var t = localStorage.getItem("streamplus:theme");
+        var dark =
+          t === null ||
+          t === "dark" ||
+          (t === "system" && !matchMedia("(prefers-color-scheme: light)").matches);
+        if (!dark) document.documentElement.setAttribute("data-theme", "light");
+      } catch (e) {}
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #090a0f;
+        --fg: #f2f2f5;
+        --muted: #a3a4b3;
+        --card: #12131a;
+        --border: rgba(255, 255, 255, 0.08);
+        --accent: #e5383b;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #f9f9fc;
+        --fg: #14142b;
+        --muted: #6e6e85;
+        --card: #ffffff;
+        --border: rgba(20, 20, 43, 0.08);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem
+          max(1.5rem, env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--fg);
+        font-family:
+          "Outfit",
+          "Plus Jakarta Sans",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        width: 100%;
+        max-width: 22rem;
+        padding: 2rem 1.5rem;
+        text-align: center;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 1.75rem;
+      }
+      img {
+        width: 4.5rem;
+        height: 4.5rem;
+        border-radius: 1.1rem;
+      }
+      h1 {
+        margin: 1.25rem 0 0.5rem;
+        font-size: 1.5rem;
+        line-height: 1.2;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+      p {
+        margin: 0;
+        font-size: 0.95rem;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      button {
+        margin-top: 1.5rem;
+        min-height: 3rem;
+        padding: 0 1.75rem;
+        border: 0;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font: inherit;
+        font-size: 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--fg);
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" width="72" height="72" alt="" />
+      <h1>You're offline</h1>
+      <p role="status">
+        STREAM+ needs a connection to load movies, series and live TV. Check your Wi‑Fi or mobile
+        data and we'll reconnect as soon as you're back.
+      </p>
+      <button type="button" id="retry">Try again</button>
+    </main>
+    <script>
+      document.getElementById("retry").addEventListener("click", function () {
+        location.reload();
+      });
+      window.addEventListener("online", function () {
+        location.reload();
+      });
+    </script>
+  </body>
+</html>

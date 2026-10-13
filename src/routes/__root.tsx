@@ -88,6 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { name: "author", content: "STREAM+" },
       { name: "theme-color", content: "#090a0f" },
+      { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "STREAM+" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -106,8 +107,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap",
       },
-      { rel: "icon", href: "/app-icon.png", type: "image/png", sizes: "192x192" },
-      { rel: "apple-touch-icon", href: "/app-icon.png", sizes: "192x192" },
+      { rel: "icon", href: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png", sizes: "180x180" },
       { rel: "manifest", href: "/site.webmanifest" },
     ],
   }),
@@ -134,6 +135,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 import { MobileNavBar } from "../components/MobileNavBar";
 import { MusicPlayerBar } from "../components/MusicPlayerBar";
+import { PwaStatus } from "../components/PwaStatus";
 import { MusicPlayerProvider } from "../lib/music-player";
 
 function RootComponent() {
@@ -174,6 +176,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeSync />
+      <PwaStatus />
       <MusicPlayerProvider>
         <div className="relative min-h-screen">
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
