@@ -306,10 +306,25 @@ export function StreamPlayerModal({
       mediaType === "tv"
         ? `https://vidstuck.xyz/embed/tv/${id}/${season}/${ep}`
         : `https://vidstuck.xyz/embed/movie/${id}`;
-    if (startTime && startTime > 0) {
-      return `${base}?t=${Math.floor(startTime)}`;
+
+    const params = new URLSearchParams({
+      color: "e50914",
+      branding: "Stream",
+      subtitle: "english",
+      overlay: "true",
+    });
+
+    if (mediaType === "tv") {
+      params.set("nextEpisode", "true");
+      params.set("episodeSelector", "true");
+      params.set("autoplayNextEpisode", "true");
     }
-    return base;
+
+    if (startTime && startTime > 0) {
+      params.set("progress", String(Math.floor(startTime)));
+    }
+
+    return `${base}?${params.toString()}`;
   };
 
   const buildVidukiUrl = (ep = currentEpisode) =>
@@ -415,13 +430,31 @@ export function StreamPlayerModal({
   }, [historyEntry]);
 
   // VidStuck progress events for continue watching resume.
+  // Vidstuck sends playback info via postMessage as a JSON string.
+  // Payload fields: id, type (movie/tv/anime), progress (%), timestamp (seconds),
+  // duration (seconds), season, episode.
   useEffect(() => {
     const handleVidstuckProgress = (event: MessageEvent) => {
       if (event.origin !== "https://vidstuck.xyz") return;
-      const payload = event.data;
-      if (!payload || payload.type !== "progress") return;
+
+      let payload: any = event.data;
+
+      // Documentation: event.data is a JSON string that must be parsed.
+      if (typeof payload === "string") {
+        try {
+          payload = JSON.parse(payload);
+        } catch {
+          return;
+        }
+      }
+
+      if (!payload) return;
+
+      // New documented format uses `timestamp` for current position in seconds.
+      // Fall back to older field names for backward compatibility.
       const rawProgress =
-        payload.currentTime ?? payload.progress ?? payload.position ?? payload.time;
+        payload.timestamp ?? payload.currentTime ?? payload.position ?? payload.time;
+
       if (typeof rawProgress === "number" && Number.isFinite(rawProgress)) {
         progressRef.current = rawProgress;
         void recordWatch(historyEntry, rawProgress);
