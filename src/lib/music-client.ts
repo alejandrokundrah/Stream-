@@ -16,7 +16,7 @@ import type {
  */
 function apiBase(): string | null {
   if (!Capacitor.isNativePlatform()) return "";
-  const origin = (import.meta.env as Record<string, string | undefined>)["VITE_MUSIC_API_ORIGIN"];
+  const origin = import.meta.env.VITE_MUSIC_API_ORIGIN as string | undefined;
   return origin ? origin.replace(/\/$/, "") : null;
 }
 

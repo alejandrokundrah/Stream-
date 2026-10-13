@@ -57,7 +57,7 @@ import {
 } from "../lib/library";
 import type { ProfileSettingsRecord } from "../lib/local-db";
 import { checkForUpdate, downloadAndInstall, requestInstallPermission, type UpdateInfo } from "../lib/updater";
-import { toast as sonnerToast } from "sonner";
+import { toast } from "sonner";
 
 type Section =
   | "hub"
@@ -415,20 +415,21 @@ export function ProfileSettingsHub() {
   const appSettings = useAppSettings();
   const settings = profileSettings.settings;
   const [section, setSection] = useState<Section>("hub");
-  const [toastMsg, setToastMsg] = useState("");
+  const [toast, setToast] = useState("");
   const [pinMode, setPinMode] = useState<"set" | "verify" | "remove" | null>(null);
   const [pendingSection, setPendingSection] = useState<Section | null>(null);
   const [pendingExitKidsMode, setPendingExitKidsMode] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const { toast: showToast } = useToast();
 
   const notify = (message = "Saved on this device") => {
-    setToastMsg(message);
-    window.setTimeout(() => setToastMsg(""), 1800);
+    setToast(message);
+    window.setTimeout(() => setToast(""), 1800);
   };
   
-  const checkForAppUpdate = async (): Promise<UpdateInfo | null> => {
-    if (checkingUpdate) return null;
+  const checkForAppUpdate = async () => {
+    if (checkingUpdate) return;
     setCheckingUpdate(true);
     const info = await checkForUpdate();
     setUpdateInfo(info);
@@ -444,12 +445,12 @@ export function ProfileSettingsHub() {
       if (granted) {
         await downloadAndInstall(updateInfo.downloadUrl);
       } else {
-        sonnerToast('Permission required', { description: 'Please allow installing apps from this source in Settings.' });
+        toast('Permission required', { description: 'Please allow installing apps from this source in Settings.' });
       }
     } else if (result.installStarted) {
-      sonnerToast('Installing update...', { description: 'The app will restart when complete.' });
+      toast('Installing update...', { description: 'The app will restart when complete.' });
     } else if (result.downloadStarted) {
-      sonnerToast('Downloading update...', { description: 'You will be prompted to install when ready.' });
+      toast('Downloading update...', { description: 'You will be prompted to install when ready.' });
     }
   };
   const update = async (patch: Partial<Omit<ProfileSettingsRecord, "profileId" | "updatedAt">>) => {
@@ -612,16 +613,12 @@ export function ProfileSettingsHub() {
                 notify={notify}
                 onPin={() => setPinMode(hasAdultPinSync() ? "verify" : "set")}
                 onToggleKids={() => void toggleKidsMode()}
-                updateInfo={updateInfo}
-                checkingUpdate={checkingUpdate}
-                checkForAppUpdate={checkForAppUpdate}
-                installUpdate={installUpdate}
               />
             )}
           </div>
         </div>
       </main>
-      {toastMsg && <Toast message={toastMsg} onClose={() => setToastMsg("")} />}
+      {toast && <Toast message={toast} onClose={() => setToast("")} />}
       {pinMode && (
         <PinModal
           mode={pinMode}
@@ -692,10 +689,6 @@ function SectionContent({
   notify,
   onPin,
   onToggleKids,
-  updateInfo,
-  checkingUpdate,
-  checkForAppUpdate,
-  installUpdate,
 }: {
   section: Exclude<Section, "hub">;
   profile: StreamProfile;
@@ -705,10 +698,6 @@ function SectionContent({
   notify: (message?: string) => void;
   onPin: () => void;
   onToggleKids: () => void;
-  updateInfo: UpdateInfo | null;
-  checkingUpdate: boolean;
-  checkForAppUpdate: () => Promise<UpdateInfo | null>;
-  installUpdate: () => Promise<void>;
 }) {
   switch (section) {
     case "profile":
