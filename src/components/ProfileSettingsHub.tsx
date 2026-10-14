@@ -737,7 +737,9 @@ export function ProfileSettingsHub() {
             >
               <ProfileAvatar profile={profile} className="size-14 rounded-full text-xl" />
               <div className="min-w-0">
-                <p className="truncate font-display text-lg font-bold">{profile.name}</p>
+                <p className="truncate font-display text-lg font-bold">
+                  {settings?.display_name || profile.name}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   {profile.isKids ? "Kids session" : "Standard session"}
                 </p>
