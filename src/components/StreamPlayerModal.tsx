@@ -60,8 +60,36 @@ export type StreamServer = {
   speed?: string;
 };
 
-const PRIMARY_SERVER_KEY = "vidfast";
+const PRIMARY_SERVER_KEY = "vidfast-vc";
 const VIMEUS_VIEW_KEY = "H1VQYVjeGACaQh3P-NccKYLi0h1QNb2gWjgzWrc-tl0";
+
+function buildVidFastEmbedUrl({
+  id,
+  mediaType,
+  season,
+  episode,
+  startAt,
+}: {
+  id: string | number;
+  mediaType: "movie" | "tv";
+  season: number;
+  episode: number;
+  startAt: number;
+}): string {
+  const mediaId = encodeURIComponent(String(id));
+  const path = mediaType === "tv" ? `/tv/${mediaId}/${season}/${episode}` : `/movie/${mediaId}`;
+  const url = new URL(path, "https://vidfast.vc");
+  url.searchParams.set("autoPlay", "true");
+  url.searchParams.set("theme", "E50914");
+  url.searchParams.set("fullscreenButton", "true");
+  url.searchParams.set("chromecastControls", "true");
+  if (mediaType === "tv") {
+    url.searchParams.set("nextButton", "true");
+    url.searchParams.set("autoNext", "true");
+  }
+  if (startAt > 10) url.searchParams.set("startAt", String(Math.floor(startAt)));
+  return url.toString();
+}
 
 // Generous idle window: users need a beat to notice a dead server and reach the
 // picker before the chrome fades out from under them.
@@ -260,27 +288,6 @@ export function StreamPlayerModal({
     return () => window.removeEventListener("streamplus:profile-switching", saveAndClose);
   }, [close, historyEntry]);
 
-  const buildVidfastUrl = (ep = currentEpisode) => {
-    const base =
-      mediaType === "tv"
-        ? `https://vidfast.vc/tv/${id}/${season}/${ep}`
-        : `https://vidfast.vc/movie/${id}`;
-    const params = new URLSearchParams({
-      autoPlay: "true",
-      theme: "e50914",
-      fullscreenButton: "true",
-      chromecast: "true",
-    });
-    if (mediaType === "tv") {
-      params.set("nextButton", "true");
-      params.set("autoNext", "true");
-    }
-    if (initialProgress > 10) {
-      params.set("startAt", String(Math.floor(initialProgress)));
-    }
-    return `${base}?${params.toString()}`;
-  };
-
   const buildBingrUrl = (ep = currentEpisode) =>
     mediaType === "tv"
       ? `https://bingr.one/watch/tv/${id}/${season}/${ep}`
@@ -340,11 +347,17 @@ export function StreamPlayerModal({
 
   const servers: [StreamServer, ...StreamServer[]] = [
     {
-      key: "vidfast",
+      key: PRIMARY_SERVER_KEY,
       name: "VidFast",
       tag: "HD",
-      url: buildVidfastUrl(),
-      description: "Ultra-fast direct streams • Primary",
+      url: buildVidFastEmbedUrl({
+        id,
+        mediaType,
+        season,
+        episode: currentEpisode,
+        startAt: initialProgress,
+      }),
+      description: "VidFast player • Primary",
       speed: "Fastest",
     },
     {
