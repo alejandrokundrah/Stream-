@@ -1,5 +1,5 @@
 import { tmdbFetch } from "./tmdb-client";
-import { filterMatureContent } from "./library";
+import { filterMatureContent } from "./library-supabase";
 
 export type TmdbRow = {
   id: number;

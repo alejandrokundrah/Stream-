@@ -1,8 +1,10 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { authClient } from "../lib/auth-client";
 import { triggerHaptic } from "../lib/haptics";
+import { sendSecurityAlert } from "../lib/security-alerts";
+import { supabase } from "../lib/supabase";
 
 type AuthMode = "signin" | "signup";
 
@@ -32,14 +34,71 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [forgotPassword, setForgotPassword] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const redirectIfSignedIn = (session: { user: { id: string } } | null) => {
+      if (!active || !session) return;
+      void navigate({ to: "/profiles", replace: true });
+    };
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      redirectIfSignedIn(session);
+    });
+
+    void supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (!active) return;
+        setAuthChecked(true);
+        redirectIfSignedIn(session);
+      })
+      .catch((err: unknown) => {
+        console.error("Could not check authentication status:", err);
+        if (active) {
+          setAuthChecked(true);
+          setError("Could not verify your sign-in status. Please try again.");
+        }
+      });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [navigate]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
     setError("");
+    setMessage("");
     const trimmedEmail = email.trim();
     if (mode === "signup" && !name.trim()) return setError("Enter your name.");
     if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) return setError("Enter a valid email address.");
+    if (forgotPassword) {
+      setBusy(true);
+      try {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (resetError) {
+          setError(resetError.message || "Could not send the password reset email.");
+          return;
+        }
+        setMessage("If an account exists for that email, a password reset link has been sent.");
+      } catch (err) {
+        console.error("Password recovery error:", err);
+        setError("Could not send the password reset email. Please try again.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (password.length < 8) return setError("Password must be at least 8 characters.");
 
     setBusy(true);
@@ -47,12 +106,16 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     try {
       const result =
         mode === "signup"
-          ? await authClient.signUp.email({
-              name: name.trim(),
+          ? await authClient.signUp({
               email: trimmedEmail,
               password,
+              options: {
+                data: {
+                  name: name.trim(),
+                },
+              },
             })
-          : await authClient.signIn.email({ email: trimmedEmail, password });
+          : await authClient.signInWithPassword({ email: trimmedEmail, password });
       if (result.error) {
         triggerHaptic("heavy");
         setError(
@@ -61,21 +124,34 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
         );
         return;
       }
+      if (mode === "signin") void sendSecurityAlert("sign_in");
       triggerHaptic("medium");
       void navigate({ to: "/profiles" });
-    } catch {
-      setError("Something went wrong. Check your connection and try again.");
+    } catch (err) {
+      console.error("Auth error:", err);
+      const message = err instanceof Error ? err.message : "Unknown error";
+      setError(`Something went wrong: ${message}`);
     } finally {
       setBusy(false);
     }
   };
 
+  if (!authChecked) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-[#13171f] text-white">
+        <Loader2 className="size-7 animate-spin" aria-label="Checking sign-in status" />
+      </main>
+    );
+  }
+
   return (
     <main className="flex min-h-dvh justify-center bg-[#13171f] text-white">
       <div className="flex w-full max-w-md flex-col px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(4.5rem,calc(env(safe-area-inset-top)+3rem))]">
         <header className="text-center">
-          <p className="text-xs font-medium text-[#f5e50b]">Welcome To Streamplus</p>
-          <h1 className="mt-2 text-lg font-semibold text-balance">{text.heading}</h1>
+          <p className="text-xs font-medium text-white">Welcome To Streamplus</p>
+          <h1 className="mt-2 text-lg font-semibold text-balance">
+            {forgotPassword ? "Reset your password" : text.heading}
+          </h1>
           <img
             src="/stream-logo.svg"
             alt="STREAM+"
@@ -104,29 +180,36 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             inputMode="email"
             placeholder="you@example.com"
           />
-          <PillField
-            label="Password"
-            type={showPassword ? "text" : "password"}
-            value={password}
-            onChange={setPassword}
-            autoComplete={mode === "signup" ? "new-password" : "current-password"}
-            placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
-            trailing={
-              <button
-                type="button"
-                onClick={() => setShowPassword((value) => !value)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                aria-pressed={showPassword}
-                className="grid size-10 place-items-center rounded-full text-white/50 transition hover:text-white"
-              >
-                {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-              </button>
-            }
-          />
+          {!forgotPassword && (
+            <PillField
+              label="Password"
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={setPassword}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
+              trailing={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="grid size-10 place-items-center rounded-full text-white/50 transition hover:text-white"
+                >
+                  {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                </button>
+              }
+            />
+          )}
 
           <p role="alert" aria-live="polite" className="min-h-5 text-sm text-[#ff4d55]">
             {error}
           </p>
+          {message && (
+            <p role="status" className="text-sm text-emerald-300">
+              {message}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -134,16 +217,32 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             className="flex h-14 items-center justify-center gap-2 rounded-full bg-[#ff0a16] text-base font-semibold text-white transition active:scale-[0.98] disabled:opacity-70"
           >
             {busy && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
-            {text.submit}
+            {busy ? "Please wait…" : forgotPassword ? "Send reset link" : text.submit}
           </button>
         </form>
 
-        <p className="mt-10 text-center text-sm text-white/90">
-          {text.prompt}{" "}
-          <Link to={text.switchTo} className="font-medium text-[#ff0a16] hover:underline">
-            {text.switchLabel}
-          </Link>
-        </p>
+        {mode === "signin" && (
+          <button
+            type="button"
+            onClick={() => {
+              setForgotPassword((value) => !value);
+              setError("");
+              setMessage("");
+            }}
+            className="mt-5 self-center text-sm font-medium text-white/70 hover:text-white"
+          >
+            {forgotPassword ? "Back to sign in" : "Forgot password?"}
+          </button>
+        )}
+
+        {!forgotPassword && (
+          <p className="mt-10 text-center text-sm text-white/90">
+            {text.prompt}{" "}
+            <Link to={text.switchTo} className="font-medium text-[#ff0a16] hover:underline">
+              {text.switchLabel}
+            </Link>
+          </p>
+        )}
       </div>
     </main>
   );

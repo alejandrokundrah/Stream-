@@ -4,6 +4,9 @@
 // dot notation under `noPropertyAccessFromIndexSignature`. Types only: no runtime change.
 interface ImportMetaEnv {
   readonly VITE_TMDB_API_KEY?: string;
+  readonly VITE_SUPABASE_URL?: string;
+  readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+  readonly VITE_SECURITY_API_ORIGIN?: string;
 }
 
 declare namespace NodeJS {
@@ -16,8 +19,16 @@ declare namespace NodeJS {
     readonly VERCEL_PROJECT_PRODUCTION_URL?: string;
     readonly BETTER_AUTH_URL?: string;
     readonly DATABASE_URL?: string;
+    readonly SUPABASE_URL?: string;
+    readonly SUPABASE_SERVICE_ROLE_KEY?: string;
+    readonly RESEND_API_KEY?: string;
+    readonly RESEND_FROM_EMAIL?: string;
+    readonly SECURITY_ALERT_ALLOWED_ORIGINS?: string;
     readonly NODE_ENV?: string;
     readonly VITE_TMDB_API_KEY?: string;
+    readonly VITE_SUPABASE_URL?: string;
+    readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+    readonly VITE_SECURITY_API_ORIGIN?: string;
     readonly view_key?: string;
   }
 }

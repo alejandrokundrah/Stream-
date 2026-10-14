@@ -260,7 +260,7 @@ export async function deleteProfile(id: string): Promise<ProfileActionResult> {
     return { ok: false, error: "Keep at least one standard profile." };
 
   await deleteLocalProfile(id);
-  removeProfilePin(id);
+  await removeProfilePin(id);
   if (snapshot.activeId === id) {
     const fallback = await resolveActiveProfileId();
     await setLocalActiveProfile(fallback);
@@ -277,7 +277,7 @@ export async function deleteProfile(id: string): Promise<ProfileActionResult> {
 export async function profileNeedsPin(targetId: string): Promise<boolean> {
   const target = snapshot.profiles.find((profile) => profile.id === targetId);
   if (!target || target.id === snapshot.activeId) return false;
-  if (hasProfilePin(targetId)) return true;
+  if (await hasProfilePin(targetId)) return true;
   if (!hasAdultPinSync()) return false;
   const current = snapshot.profiles.find((profile) => profile.id === snapshot.activeId);
   if (current?.isKids && !target.isKids) return true;
@@ -295,7 +295,7 @@ export async function switchProfile(id: string, options?: { skipPin?: boolean })
   if (id === snapshot.activeId) return true;
 
   if (!options?.skipPin && (await profileNeedsPin(id))) {
-    const ownPin = hasProfilePin(id);
+    const ownPin = await hasProfilePin(id);
     const pin = window.prompt(
       ownPin
         ? `Enter the 4-digit PIN for ${target.name}:`

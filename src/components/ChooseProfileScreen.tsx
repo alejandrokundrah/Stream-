@@ -6,7 +6,7 @@ import { ProfileAvatar } from "./ProfileAvatar";
 import { ProfilePinSheet } from "./ProfilePinSheet";
 import { hasProfilePin } from "../lib/profile-pin";
 import { triggerHaptic } from "../lib/haptics";
-import { useProfiles, type StreamProfile } from "../lib/profiles";
+import { useProfiles, type StreamProfile } from "../lib/profiles-supabase";
 import { tmdbFetch } from "../lib/tmdb-client";
 
 type HeroRow = { poster_path?: string | null; adult?: boolean };
@@ -119,12 +119,31 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
   const [managing, setManaging] = useState(false);
   const [pinFor, setPinFor] = useState<{
     profile: StreamProfile;
-    purpose: "open" | "edit";
   } | null>(null);
   const [entering, setEntering] = useState(false);
+  const [exiting, setExiting] = useState(false);
   const [error, setError] = useState("");
   const [canGoBack, setCanGoBack] = useState(false);
   const [heroReady, setHeroReady] = useState(false);
+  const [pinForHasPin, setPinForHasPin] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setPinForHasPin(false);
+    if (pinFor) {
+      void hasProfilePin(pinFor.profile.id)
+        .then((hasPin) => {
+          if (active) setPinForHasPin(hasPin);
+        })
+        .catch((error: unknown) => {
+          console.error("Could not load profile PIN state:", error);
+          if (active) setError("Could not check this profile's PIN. Please try again.");
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [pinFor]);
 
   const poster = useHeroPoster(activeProfile.isKids);
   const selected =
@@ -136,34 +155,43 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
 
   const enter = async (profile: StreamProfile) => {
     setEntering(true);
-    // The PIN (if one is needed) has already been checked by this screen.
-    const ok = await setActiveProfile(profile.id, { skipPin: true });
-    setEntering(false);
-    if (!ok) {
+    try {
+      // The PIN (if one is needed) has already been checked by this screen.
+      const ok = await setActiveProfile(profile.id, { skipPin: true });
+      if (!ok) {
+        setError("That profile could not be opened. Please try again.");
+        return;
+      }
+      triggerHaptic("medium");
+      setExiting(true);
+      window.setTimeout(() => {
+        void navigate({ to: "/" });
+      }, 240);
+    } catch (error) {
+      console.error("Could not open the selected profile:", error);
       setError("That profile could not be opened. Please try again.");
-      return;
+    } finally {
+      setEntering(false);
     }
-    triggerHaptic("medium");
-    void navigate({ to: "/" });
   };
 
   const letsGo = async () => {
     if (entering || loading) return;
     setError("");
     if (await profileNeedsPin(selected.id)) {
-      setPinFor({ profile: selected, purpose: "open" });
+      setPinFor({ profile: selected });
       return;
     }
     await enter(selected);
   };
 
-  const press = (profile: StreamProfile) => {
+  const press = async (profile: StreamProfile) => {
     triggerHaptic("selection");
     setError("");
     if (managing) {
-      // A profile with its own PIN can only be edited by someone who knows it.
-      if (profile.id !== activeProfile.id && hasProfilePin(profile.id)) {
-        setPinFor({ profile, purpose: "edit" });
+      // Cannot edit local fallback profiles
+      if (profile.id.startsWith("standard-session") || profile.id.startsWith("kids-session")) {
+        setError("Cannot edit default profiles. Create a new profile instead.");
         return;
       }
       void navigate({ to: "/profiles/new", search: { edit: profile.id } });
@@ -178,7 +206,12 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
   };
 
   return (
-    <main className="force-dark relative flex min-h-[100dvh] flex-col overflow-x-hidden bg-background text-foreground">
+    <main
+      aria-busy={entering}
+      className={`force-dark relative flex min-h-[100dvh] flex-col overflow-x-hidden bg-background text-foreground transition-[opacity,transform] duration-300 ease-out ${
+        exiting ? "pointer-events-none scale-[0.99] opacity-0" : "scale-100 opacity-100"
+      }`}
+    >
       {/* Artwork: a trending poster, or a soft glow when it cannot be loaded. */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-background">
         <div className="absolute -top-32 left-1/2 size-[560px] -translate-x-1/2 rounded-full bg-primary/30 blur-[130px]" />
@@ -240,7 +273,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
                     profile={profile}
                     selected={profile.id === selected.id}
                     managing={managing}
-                    onPress={() => press(profile)}
+                    onPress={() => void press(profile)}
                   />
                 ))}
             {!loading && canAddProfile && (
@@ -281,7 +314,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
           <div className="-mx-5 border-t border-foreground/10 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">
             <button
               type="button"
-              disabled={entering || loading || managing}
+              disabled={entering || exiting || loading || managing}
               onClick={() => void letsGo()}
               className="flex h-16 w-full items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50 [@media(max-height:520px)]:h-14"
             >
@@ -294,20 +327,18 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
       {pinFor && (
         <ProfilePinSheet
           mode="verify"
-          {...(hasProfilePin(pinFor.profile.id) ? { target: pinFor.profile.id } : {})}
+          {...(pinForHasPin ? { target: pinFor.profile.id } : {})}
           title={`Enter ${pinFor.profile.name}'s PIN`}
           description={
-            hasProfilePin(pinFor.profile.id)
-              ? `Enter the secret PIN to ${pinFor.purpose === "edit" ? "edit" : "open"} ${pinFor.profile.name}.`
+            pinForHasPin
+              ? `Enter the secret PIN to open ${pinFor.profile.name}.`
               : `Enter the parental PIN to open ${pinFor.profile.name}.`
           }
           onClose={() => setPinFor(null)}
           onSuccess={() => {
-            const { profile, purpose } = pinFor;
+            const { profile } = pinFor;
             setPinFor(null);
-            if (purpose === "edit")
-              void navigate({ to: "/profiles/new", search: { edit: profile.id } });
-            else void enter(profile);
+            void enter(profile);
           }}
         />
       )}

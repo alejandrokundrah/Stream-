@@ -20,7 +20,13 @@ import { triggerHaptic } from "../lib/haptics";
 import { SectionBar } from "../components/browse";
 import { ChipRow, LoadMore, PageShell, SearchField, StateMessage } from "../components/page";
 import { LivePlayerModal } from "../components/LivePlayerModal";
-import { useProfiles } from "../lib/profiles";
+import { useProfiles } from "../lib/profiles-supabase";
+import {
+  addToLiveFavorites,
+  loadLiveFavorites,
+  removeFromLiveFavorites,
+  type LiveFavoriteEntry,
+} from "../lib/library-supabase";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -55,6 +61,7 @@ export const Route = createFileRoute("/live")({
 
 const PAGE_SIZE = 48;
 const ALL = "All";
+const FAVORITES = "Favorites";
 const ALL_COUNTRIES = "";
 const MIN_CATEGORY_CHANNELS = 3;
 
@@ -74,10 +81,17 @@ function ChannelTile({
     .join(" · ");
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onSelect}
-      className="group relative min-w-0 text-left transition-transform active:scale-95"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
+      className="group relative min-w-0 text-left transition-transform active:scale-95 cursor-pointer"
     >
       <div className="poster-card relative flex aspect-video items-center justify-center bg-white p-4">
         {channel.logo ? (
@@ -127,7 +141,7 @@ function ChannelTile({
       </div>
       <p className="mt-2 truncate text-sm font-bold">{channel.name}</p>
       {detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
-    </button>
+    </div>
   );
 }
 
@@ -265,50 +279,95 @@ function LiveTvPage() {
   const [importedChannels, setImportedChannels] = useState<Channel[]>([]);
   const [isImporting, setIsImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<string | null>(null);
-  const [favoriteChannelIds, setFavoriteChannelIds] = useState<Set<string>>(new Set());
+  const [favoriteEntries, setFavoriteEntries] = useState<LiveFavoriteEntry[]>([]);
+  const [favoriteError, setFavoriteError] = useState<string | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  const allChannels = useMemo(
-    () => [...channels, ...importedChannels],
-    [channels, importedChannels],
+  const refreshFavorites = useCallback(async () => {
+    try {
+      const result = await loadLiveFavorites();
+      if (result.status === "ready") {
+        setFavoriteEntries(result.items);
+        setFavoriteError(null);
+      }
+    } catch (error) {
+      console.error("Could not load live channel favorites:", error);
+      setFavoriteError("Your favorite channels could not be loaded. Please try again.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshFavorites();
+    window.addEventListener("streamplus:library-changed", refreshFavorites);
+    window.addEventListener("streamplus:profiles-changed", refreshFavorites);
+    return () => {
+      window.removeEventListener("streamplus:library-changed", refreshFavorites);
+      window.removeEventListener("streamplus:profiles-changed", refreshFavorites);
+    };
+  }, [refreshFavorites]);
+
+  const favoriteChannelIds = useMemo(
+    () => new Set(favoriteEntries.map((entry) => entry.channelId)),
+    [favoriteEntries],
   );
+  const allChannels = useMemo(() => {
+    const loaded = [...channels, ...importedChannels];
+    const loadedIds = new Set(loaded.map((channel) => channel.id));
+    const savedChannels: Channel[] = favoriteEntries
+      .filter((entry) => !loadedIds.has(entry.channelId))
+      .map((entry) => ({
+        id: entry.channelId,
+        name: entry.channelName,
+        url: entry.channelUrl,
+        ...(entry.channelLogo ? { logo: entry.channelLogo } : {}),
+        categories: entry.channelCategories.length ? entry.channelCategories : ["General"],
+        ...(entry.channelCountry ? { country: entry.channelCountry } : {}),
+        kind: /(?:youtube\.com|youtu\.be|twitch\.tv)/i.test(entry.channelUrl) ? "external" : "hls",
+        source: "imported",
+      }));
+    const merged = [...loaded, ...savedChannels];
+    return isKids ? merged.filter(isKidsChannel) : merged;
+  }, [channels, favoriteEntries, importedChannels, isKids]);
 
-  // Load favorites from localStorage on mount
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("streamplus:live-favorites");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          setFavoriteChannelIds(new Set(parsed));
-        }
+  const toggleFavorite = useCallback(
+    async (channel: Channel) => {
+      triggerHaptic("selection");
+      setFavoriteError(null);
+      const wasFavorite = favoriteChannelIds.has(channel.id);
+      try {
+        const success = wasFavorite
+          ? await removeFromLiveFavorites(channel.id)
+          : await addToLiveFavorites({
+              channelId: channel.id,
+              channelName: channel.name,
+              channelLogo: channel.logo,
+              channelUrl: channel.url,
+              channelCategories: channel.categories,
+              channelCountry: channel.country,
+            });
+        if (!success) throw new Error("No active profile is available.");
+        setFavoriteEntries((current) =>
+          wasFavorite
+            ? current.filter((entry) => entry.channelId !== channel.id)
+            : [
+                ...current,
+                {
+                  channelId: channel.id,
+                  channelName: channel.name,
+                  channelLogo: channel.logo,
+                  channelUrl: channel.url,
+                  channelCategories: channel.categories,
+                  channelCountry: channel.country,
+                },
+              ],
+        );
+      } catch (error) {
+        console.error("Could not update live channel favorite:", error);
+        setFavoriteError("This channel favorite could not be saved. Please try again.");
       }
-    } catch {
-      // Ignore parse errors
-    }
-  }, []);
-
-  // Save favorites to localStorage when they change
-  useEffect(() => {
-    try {
-      localStorage.setItem("streamplus:live-favorites", JSON.stringify([...favoriteChannelIds]));
-    } catch {
-      // Ignore write errors
-    }
-  }, [favoriteChannelIds]);
-
-  const toggleFavorite = useCallback((channelId: string) => {
-    triggerHaptic("selection");
-    setFavoriteChannelIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(channelId)) {
-        next.delete(channelId);
-      } else {
-        next.add(channelId);
-      }
-      return next;
-    });
-  }, []);
+    },
+    [favoriteChannelIds],
+  );
 
   const categoryOptions = useMemo(() => {
     const counts = new Map<string, number>();
@@ -319,7 +378,7 @@ function LiveTvPage() {
       .filter(([, count]) => count >= MIN_CATEGORY_CHANNELS)
       .sort((a, b) => b[1] - a[1])
       .map(([name]) => name);
-    return [ALL, ...ranked];
+    return [ALL, FAVORITES, ...ranked];
   }, [allChannels]);
 
   const countryOptions = useMemo(() => {
@@ -333,11 +392,13 @@ function LiveTvPage() {
   const filtered = useMemo(() => {
     const needle = foldText(query.trim());
     return allChannels.filter((channel) => {
-      if (category !== ALL && !channel.categories.includes(category)) return false;
+      if (category === FAVORITES && !favoriteChannelIds.has(channel.id)) return false;
+      if (category !== ALL && category !== FAVORITES && !channel.categories.includes(category))
+        return false;
       if (country !== ALL_COUNTRIES && channel.country !== country) return false;
       return !needle || foldText(channel.name).includes(needle);
     });
-  }, [allChannels, query, category, country]);
+  }, [allChannels, query, category, country, favoriteChannelIds]);
 
   useEffect(() => {
     setVisible(PAGE_SIZE);
@@ -481,6 +542,11 @@ function LiveTvPage() {
           <p className="px-6 pt-2 text-xs text-muted-foreground">{importMessage}</p>
         )}
         <ChipRow options={categoryOptions} value={category} onChange={setCategory} />
+        {favoriteError && (
+          <p role="alert" className="px-6 pt-2 text-sm text-destructive">
+            {favoriteError}
+          </p>
+        )}
 
         {countryOptions.length > 1 && (
           <div className="px-5 pt-3">
@@ -569,7 +635,7 @@ function LiveTvPage() {
                     channel={channel}
                     onSelect={() => select(channel)}
                     isFavorite={favoriteChannelIds.has(channel.id)}
-                    onToggleFavorite={() => toggleFavorite(channel.id)}
+                    onToggleFavorite={() => void toggleFavorite(channel)}
                   />
                 ))}
               </div>

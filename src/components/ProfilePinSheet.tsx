@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
-import { getAdultPinLockRemaining, setAdultPin, verifyAdultPin } from "../lib/library";
+import { getAdultPinLockRemaining, setAdultPin, verifyAdultPin } from "../lib/library-supabase";
 import { getProfilePinLockRemaining, setProfilePin, verifyProfilePin } from "../lib/profile-pin";
 
 type ProfilePinSheetProps = {
@@ -61,13 +61,16 @@ export function ProfilePinSheet({
     if (pin.length !== PIN_LENGTH) return setError(`Enter exactly ${PIN_LENGTH} digits.`);
     if (mode === "create" && pin !== confirm) return setError("The two PINs do not match.");
     const profileId = target && target !== "pending" ? target : null;
-    const wait = profileId ? getProfilePinLockRemaining(profileId) : getAdultPinLockRemaining();
-    if (mode === "verify" && wait > 0)
-      return setError("Too many attempts. Try again in 30 seconds.");
-
     busyRef.current = true;
     setBusy(true);
     try {
+      const wait = profileId
+        ? await getProfilePinLockRemaining(profileId)
+        : getAdultPinLockRemaining();
+      if (mode === "verify" && wait > 0) {
+        setError("Too many attempts. Try again in 30 seconds.");
+        return;
+      }
       if (mode === "create") {
         if (profileId) {
           const result = await setProfilePin(profileId, pin);
@@ -81,11 +84,21 @@ export function ProfilePinSheet({
         if (!ok) {
           triggerHaptic("heavy");
           setPin("");
-          return setError("That PIN is not correct.");
+          const remaining = profileId
+            ? await getProfilePinLockRemaining(profileId)
+            : getAdultPinLockRemaining();
+          return setError(
+            remaining > 0
+              ? `Too many attempts. Try again in ${Math.ceil(remaining / 1000)} seconds.`
+              : "That PIN is not correct.",
+          );
         }
       }
       triggerHaptic("medium");
       onSuccess(pin);
+    } catch (error) {
+      console.error("Could not save or verify PIN:", error);
+      setError("Could not save or verify the PIN. Please try again.");
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -97,10 +110,10 @@ export function ProfilePinSheet({
     description ??
     (target
       ? mode === "create"
-        ? "Only this profile uses this PIN. It is stored on this device as a hash."
+        ? "Only this profile uses this PIN. A secure hash is saved to your account."
         : "Enter this profile's PIN to open it."
       : mode === "create"
-        ? "This PIN also protects Kids Mode and 18+ content on this device. It is stored only as a hash."
+        ? "This PIN also protects Kids Mode and 18+ content. A secure hash is saved to your account."
         : "Enter the parental PIN to open this profile.");
 
   return (

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
-import { useProfiles } from "../lib/profiles";
-import { useProfileSettings } from "../lib/settings";
+import { useProfiles } from "../lib/profiles-supabase";
+import { useProfileSettings } from "../lib/settings-supabase";
 
 export const THEME_STORAGE_KEY = "streamplus:theme";
 export const ACCENT_STORAGE_KEY = "streamplus:accent";

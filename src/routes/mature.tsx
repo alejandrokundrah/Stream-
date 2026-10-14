@@ -36,8 +36,8 @@ import {
   type MatureVideo,
 } from "../lib/eporner";
 import { triggerHaptic } from "../lib/haptics";
-import { useAdultPinGate } from "../lib/library";
-import { useProfiles } from "../lib/profiles";
+import { useAdultPinGate } from "../lib/library-supabase";
+import { useProfiles } from "../lib/profiles-supabase";
 
 export const Route = createFileRoute("/mature")({
   // No loader: nothing from the 18+ catalog is fetched or rendered server-side,

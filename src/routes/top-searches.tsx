@@ -6,7 +6,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { SearchPillLink } from "../components/SearchPill";
 import { TitleRow } from "../components/browse";
 import { useAllowMature } from "../lib/mature";
-import { useProfiles } from "../lib/profiles";
+import { useProfiles } from "../lib/profiles-supabase";
 import { applyBrowseFilters, discoverTitles, genreLine, trendingTitles } from "../lib/tmdb-browse";
 
 export const Route = createFileRoute("/top-searches")({

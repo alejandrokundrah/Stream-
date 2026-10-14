@@ -6,8 +6,13 @@ import { ProfilePinSheet } from "./ProfilePinSheet";
 import { fileToAvatarDataUrl } from "../lib/avatar-image";
 import { triggerHaptic } from "../lib/haptics";
 import { hasProfilePin, removeProfilePin, setProfilePin } from "../lib/profile-pin";
-import { avatarOptions, MAX_NAME_LENGTH, MAX_PROFILES, useProfiles } from "../lib/profiles";
-import { updateProfileSettings, useProfileSettings } from "../lib/settings";
+import {
+  avatarOptions,
+  MAX_NAME_LENGTH,
+  MAX_PROFILES,
+  useProfiles,
+} from "../lib/profiles-supabase";
+import { updateProfileSettings, useProfileSettings } from "../lib/settings-supabase";
 
 function Toggle({
   checked,
@@ -192,14 +197,43 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [editAccess, setEditAccess] = useState<"loading" | "required" | "allowed" | "error">(
+    editId ? "loading" : "allowed",
+  );
   const [pinSheet, setPinSheet] = useState<null | "save" | "toggle" | "verify-change" | "change">(
     null,
   );
   /** A new PIN chosen while editing; it is only saved with "Save changes". */
   const [pendingPin, setPendingPin] = useState<string | null>(null);
-  const hasOwnPin = Boolean(editId && hasProfilePin(editId));
+  const [hasOwnPin, setHasOwnPin] = useState(false);
   const nameField = useRef<HTMLInputElement>(null);
   const filled = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    setHasOwnPin(false);
+    if (!editId) {
+      setEditAccess("allowed");
+      return;
+    }
+    setEditAccess("loading");
+    void hasProfilePin(editId)
+      .then((value) => {
+        if (!active) return;
+        setHasOwnPin(value);
+        setEditAccess(value ? "required" : "allowed");
+      })
+      .catch((error: unknown) => {
+        console.error("Could not load profile PIN state:", error);
+        if (active) {
+          setEditAccess("error");
+          setError("Could not verify this profile's PIN. Please try again.");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [editId]);
 
   // Editing: fill the form once the profile and its lock setting have loaded.
   useEffect(() => {
@@ -209,7 +243,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
     setImage(editing.image);
     setIsKids(editing.isKids);
     setGroupWatch(editing.groupWatch);
-    setLocked(editSettings.settings.profileLocked);
+    setLocked(editSettings.settings.profile_locked);
   }, [editId, editing, editSettings.settings, loading]);
 
   // The profile being edited was deleted (or the link is old): go back to the list.
@@ -232,11 +266,21 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
       nameField.current?.focus();
       return;
     }
-    if (lock && !newPin && !(editing && hasProfilePin(editing.id))) {
+    if (lock && !newPin && editing) {
+      try {
+        if (!(await hasProfilePin(editing.id))) {
+          setPinSheet("save");
+          return;
+        }
+      } catch (error) {
+        console.error("Could not check profile PIN state:", error);
+        setError("Could not check this profile's PIN. Please try again.");
+        return;
+      }
+    } else if (lock && !newPin && !editing) {
       setPinSheet("save");
       return;
     }
-
     setBusy(true);
     try {
       if (editing) {
@@ -251,9 +295,9 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
           const pinResult = await setProfilePin(editing.id, newPin);
           if (!pinResult.ok) return setError(pinResult.error);
         } else if (!lock) {
-          removeProfilePin(editing.id);
+          await removeProfilePin(editing.id);
         }
-        await updateProfileSettings(editing.id, { profileLocked: lock });
+        await updateProfileSettings(editing.id, { profile_locked: lock });
         void navigate({ to: "/profiles", search: { selected: editing.id } });
         return;
       }
@@ -267,10 +311,13 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
       if (lock && newPin) {
         const pinResult = await setProfilePin(result.profile.id, newPin);
         if (!pinResult.ok) return setError(pinResult.error);
-        await updateProfileSettings(result.profile.id, { profileLocked: true });
+        await updateProfileSettings(result.profile.id, { profile_locked: true });
       }
       triggerHaptic("medium");
       void navigate({ to: "/profiles", search: { selected: result.profile.id } });
+    } catch (error) {
+      console.error("Could not save profile:", error);
+      setError("Could not save the profile. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -278,7 +325,11 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
 
   const remove = async () => {
     if (!editing || busy) return;
-    if (!window.confirm(`Delete ${editing.name}? Its watch history and My List will be erased.`))
+    if (
+      !window.confirm(
+        `Delete ${editing.name}? This removes only this profile and its watch history and My List. Other profiles are unaffected.`,
+      )
+    )
       return;
     setBusy(true);
     const result = await deleteProfile(editing.id);
@@ -302,6 +353,48 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
   };
 
   const atLimit = !editId && !loading && !canAddProfile;
+
+  if (editId && editAccess !== "allowed") {
+    return (
+      <main className="app-canvas grid min-h-[100dvh] place-items-center px-6 text-center text-foreground">
+        <div className="w-full max-w-sm">
+          <h1 className="font-display text-2xl font-bold">
+            {editAccess === "loading"
+              ? "Checking profile"
+              : editAccess === "error"
+                ? "Profile unavailable"
+                : "Profile locked"}
+          </h1>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {editAccess === "loading"
+              ? "Checking this profile's PIN…"
+              : editAccess === "error"
+                ? error
+                : `Enter ${editing?.name ?? "this profile"}'s PIN to view or edit it.`}
+          </p>
+          {editAccess === "error" && (
+            <button
+              type="button"
+              onClick={() => void navigate({ to: "/profiles" })}
+              className="mt-6 rounded-full bg-primary px-7 py-3 text-sm font-bold text-primary-foreground"
+            >
+              Back to profiles
+            </button>
+          )}
+        </div>
+        {editAccess === "required" && (
+          <ProfilePinSheet
+            mode="verify"
+            target={editId}
+            title={`Enter ${editing?.name ?? "this profile"}'s PIN`}
+            description="Verify the profile PIN before viewing or editing its settings."
+            onClose={() => void navigate({ to: "/profiles" })}
+            onSuccess={() => setEditAccess("allowed")}
+          />
+        )}
+      </main>
+    );
+  }
 
   return (
     <div className="app-canvas flex min-h-[100dvh] flex-col text-foreground">

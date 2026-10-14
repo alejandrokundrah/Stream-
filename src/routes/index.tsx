@@ -19,22 +19,19 @@ import { WatchlistIcon as WatchlistIconComp } from "@/components/WatchlistIcon";
 
 import { Button } from "@/components/ui/button";
 import { tmdbFetch } from "../lib/tmdb-client";
+import { loadHistory, loadResumeWatching, removeFromHistory, recordWatch } from "../lib/library";
+import { toMediaKind } from "../lib/library";
 import {
   addToWatchlist,
-  loadHistory,
-  loadResumeWatching,
   loadWatchlist,
-  removeFromHistory,
   removeFromWatchlist,
-  recordWatch,
-  usesDeviceLibrary,
   type LibraryEntry,
-} from "../lib/library";
+} from "../lib/library-supabase";
 import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "../components/MobileHeader";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
-import { useProfiles } from "../lib/profiles";
-import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings";
+import { useProfiles } from "../lib/profiles-supabase";
+import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings-supabase";
 
 export const Route = createFileRoute("/")({
   loader: () => fetchTmdbTitles(),
@@ -197,7 +194,6 @@ async function discoverTmdbTitles(
 
 function StreamApp() {
   const navigate = useNavigate();
-  const onDevice = usesDeviceLibrary();
   const { activeProfile } = useProfiles();
   const { settings: activeProfileSettings } = useProfileSettings(activeProfile?.id);
   const kidsOnly = activeProfile?.isKids === true;
@@ -326,11 +322,28 @@ function StreamApp() {
 
   // Watchlist sync
   useEffect(() => {
-    void loadWatchlist().then((result) => {
-      if (result.status === "ready") {
-        setSavedTitles(new Set(result.items.map((i) => `${i.mediaType}-${i.mediaId}`)));
-      }
-    });
+    let active = true;
+    const refresh = () => {
+      void loadWatchlist()
+        .then((result) => {
+          if (active) {
+            setSavedTitles(
+              new Set(
+                result.status === "ready"
+                  ? result.items.map((i) => `${i.mediaType}-${i.mediaId}`)
+                  : [],
+              ),
+            );
+          }
+        })
+        .catch((error: unknown) => console.error("Could not load watchlist:", error));
+    };
+    refresh();
+    window.addEventListener("streamplus:library-changed", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("streamplus:library-changed", refresh);
+    };
   }, []);
 
   const toggleWatchlist = async (title: Title) => {
@@ -343,17 +356,25 @@ function StreamApp() {
       posterPath: title.image.replace("https://image.tmdb.org/t/p/w780", ""),
     };
 
-    setSavedTitles((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) {
-        next.delete(key);
-        void removeFromWatchlist(entry);
-      } else {
-        next.add(key);
-        void addToWatchlist(entry);
-      }
+    const wasSaved = savedTitles.has(key);
+    setSavedTitles((current) => {
+      const next = new Set(current);
+      if (wasSaved) next.delete(key);
+      else next.add(key);
       return next;
     });
+    try {
+      const succeeded = wasSaved ? await removeFromWatchlist(entry) : await addToWatchlist(entry);
+      if (!succeeded) throw new Error("No active profile is available.");
+    } catch (error) {
+      console.error("Could not update watchlist:", error);
+      setSavedTitles((current) => {
+        const next = new Set(current);
+        if (wasSaved) next.add(key);
+        else next.delete(key);
+        return next;
+      });
+    }
   };
 
   const heroList = useMemo(() => catalog.slice(0, 5), [catalog]);
@@ -386,7 +407,7 @@ function StreamApp() {
 
   if (!hero && isLoading) {
     return (
-      <div className="app-canvas min-h-screen pb-28 text-foreground">
+      <div className="app-canvas min-h-screen pb-28 text-foreground fade-up">
         <MobileHeader />
         <div className="px-5">
           <div className="skeleton h-[188px] w-full rounded-[28px]" />
@@ -413,7 +434,7 @@ function StreamApp() {
 
   if (!hero) {
     return (
-      <div className="app-canvas grid min-h-screen place-items-center px-6 text-center text-muted-foreground">
+      <div className="app-canvas grid min-h-screen place-items-center px-6 text-center text-muted-foreground fade-up">
         <div>
           <p className="text-sm">
             {isError ? "TMDB is temporarily unavailable." : "No titles found right now."}
@@ -431,7 +452,7 @@ function StreamApp() {
   const topSearches = topSearchCandidates.length >= 3 ? topSearchCandidates : catalog.slice(0, 5);
 
   return (
-    <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
+    <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12 fade-up">
       <MobileHeader />
 
       <main id="top" className="mx-auto max-w-7xl">

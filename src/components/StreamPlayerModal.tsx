@@ -16,7 +16,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { openExternal } from "../lib/external-link";
 import { setImmersiveMode } from "../lib/immersive";
 import { registerOverlayClose } from "../lib/overlay";
-import { recordWatch } from "../lib/library";
+import { recordWatch } from "../lib/library-supabase";
 import { EmbeddedPlayerFrame } from "./EmbeddedPlayerFrame";
 import { buildCommunityEmbedUrl, communityEmbedServers } from "../lib/community-servers";
 import {

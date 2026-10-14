@@ -11,21 +11,23 @@ import { WatchlistIcon } from "@/components/WatchlistIcon";
 import { tmdbFetch } from "../lib/tmdb-client";
 import {
   addToWatchlist,
-  isMatureTitle,
-  canAccessAdultContent,
+  loadHistory,
+  loadResumeWatching,
   loadWatchlist,
-  recordWatch,
+  removeFromHistory,
   removeFromWatchlist,
-  toMediaKind,
-} from "../lib/library";
+  recordWatch,
+  type LibraryEntry,
+} from "../lib/library-supabase";
+import { canAccessAdultContent, isMatureTitle, toMediaKind, usesDeviceLibrary } from "../lib/library";
 import { registerOverlayClose } from "../lib/overlay";
 import { triggerHaptic } from "../lib/haptics";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { PinGateSheet } from "../components/PinGateSheet";
 import { PosterRail, SectionBar } from "../components/browse";
 import { useAllowMature } from "../lib/mature";
-import { useProfiles } from "../lib/profiles";
-import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings";
+import { useProfiles } from "../lib/profiles-supabase";
+import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings-supabase";
 import { applyBrowseFilters, titlesFromRows, type TmdbRow } from "../lib/tmdb-browse";
 
 export const Route = createFileRoute("/title/$id/$type")({

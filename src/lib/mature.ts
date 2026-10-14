@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { useAdultPinGate } from "./library";
-import { useProfiles } from "./profiles";
-import { useProfileSettings } from "./settings";
+import { useAdultPinGate } from "./library-supabase";
+import { useProfiles } from "./profiles-supabase";
+import { useProfileSettings } from "./settings-supabase";
 
 /**
  * Whether adult titles may appear in browse and search lists. Same rule the

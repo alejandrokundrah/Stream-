@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { supabase } from "../lib/supabase";
 import {
   ArrowLeft,
   Bell,
@@ -24,6 +25,7 @@ import {
   Palette,
   Play,
   Plus,
+  RefreshCw,
   Shield,
   ShieldCheck,
   Star,
@@ -38,12 +40,13 @@ import { WatchlistIcon } from "./WatchlistIcon";
 import { MobileHeader } from "./MobileHeader";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { triggerHaptic } from "../lib/haptics";
-import { useProfiles, type StreamProfile } from "../lib/profiles";
-import { useAppSettings, useProfileSettings } from "../lib/settings";
+import { sendSecurityAlert } from "../lib/security-alerts";
+import { useProfiles, type StreamProfile } from "../lib/profiles-supabase";
+import { useAppSettings, useProfileSettings } from "../lib/settings-supabase";
 import {
   clearHistory,
+  useAdultPinGate,
   getAdultPinLockRemaining,
-  hasAdultPinSync,
   loadHistory,
   loadWatchlist,
   removeFromHistory,
@@ -52,8 +55,8 @@ import {
   verifyAdultPin,
   removeAdultPin,
   type LibraryEntry,
-} from "../lib/library";
-import type { ProfileSettingsRecord } from "../lib/local-db";
+} from "../lib/library-supabase";
+import type { ProfileSettings } from "../lib/supabase-repository";
 
 type Section =
   | "hub"
@@ -147,18 +150,21 @@ function SettingsRow({
   value,
   onClick,
   danger = false,
+  disabled = false,
 }: {
   label: string;
   icon: SettingsIcon;
   value?: string | undefined;
   onClick: () => void;
   danger?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="card-soft group flex min-h-16 w-full items-center gap-4 px-5 py-3 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      disabled={disabled}
+      className="card-soft group flex min-h-16 w-full items-center gap-4 px-5 py-3 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60"
     >
       <Icon
         className={`size-6 shrink-0 ${danger ? "text-destructive" : "text-foreground"}`}
@@ -318,10 +324,11 @@ function PinModal({
   onClose,
   onSuccess,
 }: {
-  mode: "set" | "verify" | "remove";
+  mode: "set" | "manage" | "verify";
   onClose: () => void;
   onSuccess: () => void;
 }) {
+  const [step, setStep] = useState<"verify" | "actions" | "set">(mode === "set" ? "set" : "verify");
   const [pin, setPin] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -329,18 +336,66 @@ function PinModal({
   const submit = async () => {
     setError("");
     if (!/^\d{4}$/.test(pin)) return setError("Use exactly 4 digits.");
-    if (mode === "set" && pin !== confirm) return setError("PINs do not match.");
-    if (getAdultPinLockRemaining() > 0)
-      return setError("Too many attempts. Try again in 30 seconds.");
-    setBusy(true);
-    const result = mode === "set" ? await setAdultPin(pin) : await verifyAdultPin(pin);
-    if (!result || (mode !== "set" && !result)) {
-      setBusy(false);
-      return setError("That PIN is not correct.");
+    if (step === "set" && pin !== confirm) return setError("PINs do not match.");
+    if (step === "verify") {
+      const remaining = getAdultPinLockRemaining();
+      if (remaining > 0)
+        return setError(`Too many attempts. Try again in ${Math.ceil(remaining / 1000)} seconds.`);
     }
-    if (mode === "remove") removeAdultPin();
+    setBusy(true);
+    try {
+      if (step === "verify") {
+        const valid = await verifyAdultPin(pin);
+        if (!valid) {
+          const remaining = getAdultPinLockRemaining();
+          setBusy(false);
+          setPin("");
+          return setError(
+            remaining > 0
+              ? `Too many attempts. Try again in ${Math.ceil(remaining / 1000)} seconds.`
+              : "That PIN is not correct.",
+          );
+        }
+        if (mode === "verify") {
+          setBusy(false);
+          onSuccess();
+          return;
+        }
+        setStep("actions");
+        setPin("");
+        setBusy(false);
+        return;
+      }
+
+      const result = await setAdultPin(pin);
+      if (!result.ok) {
+        setBusy(false);
+        return setError(result.reason);
+      }
+    } catch (error) {
+      console.error("Could not update parental PIN:", error);
+      setBusy(false);
+      return setError("Could not save the PIN. Please try again.");
+    }
     setBusy(false);
     onSuccess();
+  };
+  const removePin = async () => {
+    setError("");
+    setBusy(true);
+    try {
+      const removed = await removeAdultPin();
+      if (!removed) {
+        setBusy(false);
+        return setError("Could not remove the PIN. Please try again.");
+      }
+      onSuccess();
+    } catch (error) {
+      console.error("Could not remove parental PIN:", error);
+      setError("Could not remove the PIN. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center">
@@ -353,10 +408,10 @@ function PinModal({
           <div>
             <p className="eyebrow">Parental controls</p>
             <h2 className="font-display mt-1 text-xl font-extrabold text-foreground">
-              {mode === "set"
+              {step === "set"
                 ? "Create a 4-digit PIN"
-                : mode === "remove"
-                  ? "Remove PIN"
+                : step === "actions"
+                  ? "Manage PIN"
                   : "Enter your PIN"}
             </h2>
           </div>
@@ -369,17 +424,19 @@ function PinModal({
             <X className="size-4" />
           </button>
         </div>
-        <input
-          autoFocus
-          inputMode="numeric"
-          maxLength={4}
-          type="password"
-          value={pin}
-          onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
-          placeholder="••••"
-          className="mt-6 h-14 w-full rounded-2xl border border-white/10 bg-black/20 text-center text-2xl tracking-[0.5em] text-white outline-none focus:border-primary"
-        />
-        {mode === "set" && (
+        {(step === "verify" || step === "set") && (
+          <input
+            autoFocus
+            inputMode="numeric"
+            maxLength={4}
+            type="password"
+            value={pin}
+            onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
+            placeholder="••••"
+            className="mt-6 h-14 w-full rounded-2xl border border-white/10 bg-black/20 text-center text-2xl tracking-[0.5em] text-white outline-none focus:border-primary"
+          />
+        )}
+        {step === "set" && (
           <input
             inputMode="numeric"
             maxLength={4}
@@ -391,14 +448,37 @@ function PinModal({
           />
         )}
         {error && <p className="mt-3 text-xs text-red-300">{error}</p>}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void submit()}
-          className="mt-5 min-h-12 w-full rounded-xl bg-primary text-sm font-bold text-white disabled:opacity-50"
-        >
-          {busy ? "Checking…" : "Continue"}
-        </button>
+        {step === "actions" ? (
+          <div className="mt-5 grid gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setStep("set");
+                setError("");
+              }}
+              className="min-h-12 w-full rounded-xl bg-primary text-sm font-bold text-white"
+            >
+              Change PIN
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void removePin()}
+              className="min-h-12 w-full rounded-xl border border-destructive/40 text-sm font-bold text-destructive disabled:opacity-50"
+            >
+              {busy ? "Removing…" : "Remove PIN"}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void submit()}
+            className="mt-5 min-h-12 w-full rounded-xl bg-primary text-sm font-bold text-white disabled:opacity-50"
+          >
+            {busy ? "Please wait…" : step === "set" ? "Save PIN" : "Verify PIN"}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -410,18 +490,75 @@ export function ProfileSettingsHub() {
   const navigate = useNavigate();
   const profileSettings = useProfileSettings(profile?.id);
   const appSettings = useAppSettings();
+  const adultPin = useAdultPinGate();
   const settings = profileSettings.settings;
   const [section, setSection] = useState<Section>("hub");
   const [toast, setToast] = useState("");
-  const [pinMode, setPinMode] = useState<"set" | "verify" | "remove" | null>(null);
+  const [pinMode, setPinMode] = useState<"set" | "manage" | "verify" | null>(null);
   const [pendingSection, setPendingSection] = useState<Section | null>(null);
   const [pendingExitKidsMode, setPendingExitKidsMode] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  // Check auth state
+  useEffect(() => {
+    let active = true;
+    const checkAuth = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (active) {
+        setIsAuthenticated(!!session);
+      }
+    };
+    void checkAuth();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) {
+        setIsAuthenticated(!!session);
+      }
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // Debug logging
+  useEffect(() => {
+    console.log("ProfileSettingsHub state:", {
+      profilesLoading: profiles.loading,
+      profileId: profile?.id,
+      profileName: profile?.name,
+      profileSettingsLoading: profileSettings.loading,
+      hasSettings: !!settings,
+      isAuthenticated,
+    });
+  }, [profiles.loading, profile, profileSettings.loading, settings, isAuthenticated]);
 
   const notify = (message = "Saved on this device") => {
     setToast(message);
     window.setTimeout(() => setToast(""), 1800);
   };
-  const update = async (patch: Partial<Omit<ProfileSettingsRecord, "profileId" | "updatedAt">>) => {
+  const signOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await sendSecurityAlert("sign_out");
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      triggerHaptic("medium");
+      void navigate({ to: "/signin", replace: true });
+    } catch (error) {
+      console.error("Failed to sign out:", error);
+      notify("Could not sign out. Please try again.");
+      setSigningOut(false);
+    }
+  };
+  const update = async (
+    patch: Partial<Omit<ProfileSettings, "id" | "profile_id" | "updated_at">>,
+  ) => {
     await profileSettings.update(patch);
     if (patch.theme || patch.accent) {
       await appSettings.update({
@@ -440,7 +577,82 @@ export function ProfileSettingsHub() {
     setSection(next);
   };
 
-  if (profiles.loading || !profile || profileSettings.loading || !settings)
+  // Redirect to sign-in if not authenticated (no real profiles)
+  if (profiles.loading) {
+    return (
+      <div className="app-canvas min-h-screen text-foreground">
+        <div className="hidden desk:block">
+          <MobileHeader />
+        </div>
+        <div className="mx-auto max-w-5xl space-y-4 px-5 py-8">
+          <div className="skeleton h-16 rounded-3xl" />
+          <div className="skeleton h-16 rounded-3xl" />
+          <div className="skeleton h-16 rounded-3xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="app-canvas grid min-h-screen place-items-center px-6 text-center text-foreground">
+        <div>
+          <p className="font-display text-2xl font-bold">No profile found</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Please create a profile to access your settings.
+          </p>
+          <Link
+            to="/profiles"
+            className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition active:scale-95"
+          >
+            Create Profile
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Show sign-in prompt for unauthenticated users
+  if (!isAuthenticated) {
+    return (
+      <div className="app-canvas grid min-h-screen place-items-center px-6 text-center text-foreground">
+        <div>
+          <p className="font-display text-2xl font-bold">Sign in required</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Please sign in to access your profile settings.
+          </p>
+          <Link
+            to="/signin"
+            className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition active:scale-95"
+          >
+            Sign In
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Show "You are signed in" message for authenticated users with local fallback profiles
+  if (profile.id.startsWith("standard-session") || profile.id.startsWith("kids-session")) {
+    return (
+      <div className="app-canvas grid min-h-screen place-items-center px-6 text-center text-foreground">
+        <div>
+          <p className="font-display text-2xl font-bold">You are signed in</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Create a profile to personalize your experience.
+          </p>
+          <Link
+            to="/profiles"
+            className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition active:scale-95"
+          >
+            Create Profile
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (profileSettings.loading || !settings)
     return (
       <div className="app-canvas min-h-screen text-foreground">
         <div className="hidden desk:block">
@@ -466,14 +678,14 @@ export function ProfileSettingsHub() {
         if (ok) notify("Switched to Standard Session");
       });
     } else {
-      notify("Parental controls unlocked");
+      notify("Parental controls updated");
     }
   };
 
   const toggleKidsMode = async () => {
     triggerHaptic("medium");
     if (profile.isKids) {
-      if (hasAdultPinSync()) {
+      if (adultPin.hasPin) {
         setPendingExitKidsMode(true);
         setPinMode("verify");
       } else {
@@ -560,7 +772,9 @@ export function ProfileSettingsHub() {
             </h1>
             {section === "hub" ? (
               <HubContent
-                interfaceLanguage={settings.interfaceLanguage}
+                interface_language={settings.interface_language}
+                isAuthenticated={isAuthenticated}
+                signingOut={signingOut}
                 openSection={openSection}
                 onSwitchProfile={() => {
                   triggerHaptic("medium");
@@ -570,16 +784,18 @@ export function ProfileSettingsHub() {
                   triggerHaptic("light");
                   void navigate({ to });
                 }}
+                onSignOut={() => void signOut()}
               />
             ) : (
               <SectionContent
                 section={section}
                 profile={profile}
                 settings={settings}
+                hasAdultPin={adultPin.hasPin}
                 update={update}
                 onBack={() => setSection("hub")}
                 notify={notify}
-                onPin={() => setPinMode(hasAdultPinSync() ? "verify" : "set")}
+                onPin={() => setPinMode(adultPin.hasPin ? "manage" : "set")}
                 onToggleKids={() => void toggleKidsMode()}
               />
             )}
@@ -602,15 +818,21 @@ export function ProfileSettingsHub() {
 }
 
 function HubContent({
-  interfaceLanguage,
+  interface_language,
+  isAuthenticated,
+  signingOut,
   openSection,
   onSwitchProfile,
   onOpenAccount,
+  onSignOut,
 }: {
-  interfaceLanguage: string;
+  interface_language: string;
+  isAuthenticated: boolean;
+  signingOut: boolean;
   openSection: (section: Section) => void;
   onSwitchProfile: () => void;
   onOpenAccount: (to: "/account" | "/signin") => void;
+  onSignOut: () => void;
 }) {
   const renderRows = (rows: SettingsRowData[]) =>
     rows.map((row) => (
@@ -618,7 +840,7 @@ function HubContent({
         key={row.label}
         label={row.label}
         icon={row.icon}
-        value={row.showLanguage ? interfaceLanguage : undefined}
+        value={row.showLanguage ? interface_language : undefined}
         onClick={() => {
           triggerHaptic("light");
           if (row.href) onOpenAccount(row.href);
@@ -631,7 +853,11 @@ function HubContent({
     <div className="space-y-8">
       <section>
         <h2 className="mb-3 font-display text-xl font-bold">General</h2>
-        <div className="space-y-3">{renderRows(generalRows)}</div>
+        <div className="space-y-3">
+          {renderRows(
+            isAuthenticated ? generalRows.filter((row) => row.href !== "/signin") : generalRows,
+          )}
+        </div>
       </section>
       <section>
         <h2 className="mb-3 font-display text-xl font-bold">App Settings</h2>
@@ -641,7 +867,16 @@ function HubContent({
         <h2 className="mb-3 font-display text-xl font-bold">Preferences</h2>
         <div className="space-y-3">
           {renderRows(preferenceRows)}
-          <SettingsRow label="Switch Profile" icon={LogOut} danger onClick={onSwitchProfile} />
+          <SettingsRow label="Switch Profile" icon={RefreshCw} onClick={onSwitchProfile} />
+          {isAuthenticated && (
+            <SettingsRow
+              label={signingOut ? "Signing out…" : "Sign Out"}
+              icon={LogOut}
+              danger
+              disabled={signingOut}
+              onClick={onSignOut}
+            />
+          )}
         </div>
       </section>
     </div>
@@ -652,6 +887,7 @@ function SectionContent({
   section,
   profile,
   settings,
+  hasAdultPin,
   update,
   onBack,
   notify,
@@ -660,8 +896,11 @@ function SectionContent({
 }: {
   section: Exclude<Section, "hub">;
   profile: StreamProfile;
-  settings: ProfileSettingsRecord;
-  update: (patch: Partial<Omit<ProfileSettingsRecord, "profileId" | "updatedAt">>) => Promise<void>;
+  settings: ProfileSettings;
+  hasAdultPin: boolean;
+  update: (
+    patch: Partial<Omit<ProfileSettings, "id" | "profile_id" | "updated_at">>,
+  ) => Promise<void>;
   onBack: () => void;
   notify: (message?: string) => void;
   onPin: () => void;
@@ -688,53 +927,53 @@ function SectionContent({
           <Group title="Playback behavior">
             <Toggle
               label="Autoplay next episode"
-              checked={settings.autoplayNextEpisode}
-              onChange={(value) => void update({ autoplayNextEpisode: value })}
+              checked={settings.autoplay_next_episode}
+              onChange={(value) => void update({ autoplay_next_episode: value })}
             />
             <Toggle
               label="Autoplay previews"
               description="Play previews while browsing"
-              checked={settings.autoplayPreviews}
-              onChange={(value) => void update({ autoplayPreviews: value })}
+              checked={settings.autoplay_previews}
+              onChange={(value) => void update({ autoplay_previews: value })}
             />
             <Toggle
               label="Skip intro"
-              checked={settings.skipIntro}
-              onChange={(value) => void update({ skipIntro: value })}
+              checked={settings.skip_intro}
+              onChange={(value) => void update({ skip_intro: value })}
             />
             <Toggle
               label="Skip recap"
-              checked={settings.skipRecap}
-              onChange={(value) => void update({ skipRecap: value })}
+              checked={settings.skip_recap}
+              onChange={(value) => void update({ skip_recap: value })}
             />
           </Group>
           <Group title="Quality & data">
             <SelectField
               label="Default video quality"
-              value={settings.videoQuality}
+              value={settings.video_quality}
               options={["auto", "low", "medium", "high"].map((value) => ({
                 value,
                 label: value.slice(0, 1).toUpperCase() + value.slice(1),
               }))}
               onChange={(value) =>
-                void update({ videoQuality: value as ProfileSettingsRecord["videoQuality"] })
+                void update({ video_quality: value as ProfileSettings["video_quality"] })
               }
             />
             <Toggle
               label="Wi-Fi only streaming"
-              checked={settings.wifiOnlyStreaming}
-              onChange={(value) => void update({ wifiOnlyStreaming: value })}
+              checked={settings.wifi_only_streaming}
+              onChange={(value) => void update({ wifi_only_streaming: value })}
             />
             <Toggle
               label="Data saver"
-              checked={settings.dataSaver}
-              onChange={(value) => void update({ dataSaver: value })}
+              checked={settings.data_saver}
+              onChange={(value) => void update({ data_saver: value })}
             />
             <SelectField
               label="Default playback speed"
-              value={settings.playbackSpeed}
+              value={settings.playback_speed}
               options={[0.75, 1, 1.25, 1.5, 2].map((value) => ({ value, label: `${value}×` }))}
-              onChange={(value) => void update({ playbackSpeed: Number(value) })}
+              onChange={(value) => void update({ playback_speed: Number(value) })}
             />
           </Group>
         </Panel>
@@ -742,7 +981,15 @@ function SectionContent({
     case "subtitles":
       return <SubtitlesPanel settings={settings} update={update} onBack={onBack} />;
     case "parental":
-      return <ParentalPanel settings={settings} update={update} onBack={onBack} onPin={onPin} />;
+      return (
+        <ParentalPanel
+          settings={settings}
+          hasAdultPin={hasAdultPin}
+          update={update}
+          onBack={onBack}
+          onPin={onPin}
+        />
+      );
     case "appearance":
       return (
         <Panel title="Appearance" description="Make STREAM+ feel like yours." onBack={onBack}>
@@ -754,7 +1001,7 @@ function SectionContent({
                 value,
                 label: value.slice(0, 1).toUpperCase() + value.slice(1),
               }))}
-              onChange={(value) => void update({ theme: value as ProfileSettingsRecord["theme"] })}
+              onChange={(value) => void update({ theme: value as ProfileSettings["theme"] })}
             />
             <SelectField
               label="Accent color"
@@ -763,26 +1010,24 @@ function SectionContent({
                 value,
                 label: value.slice(0, 1).toUpperCase() + value.slice(1),
               }))}
-              onChange={(value) =>
-                void update({ accent: value as ProfileSettingsRecord["accent"] })
-              }
+              onChange={(value) => void update({ accent: value as ProfileSettings["accent"] })}
             />
             <Toggle
               label="Reduce motion"
-              checked={settings.reduceMotion}
-              onChange={(value) => void update({ reduceMotion: value })}
+              checked={settings.reduce_motion}
+              onChange={(value) => void update({ reduce_motion: value })}
             />
           </Group>
           <Group title="Home layout">
             <SelectField
               label="Grid density"
-              value={settings.gridDensity}
+              value={settings.grid_density}
               options={[
                 { value: "comfortable", label: "Comfortable" },
                 { value: "compact", label: "Compact" },
               ]}
               onChange={(value) =>
-                void update({ gridDensity: value as ProfileSettingsRecord["gridDensity"] })
+                void update({ grid_density: value as ProfileSettings["grid_density"] })
               }
             />
           </Group>
@@ -798,18 +1043,18 @@ function SectionContent({
           <Group>
             <Toggle
               label="New releases"
-              checked={settings.notifyNewReleases}
-              onChange={(value) => void update({ notifyNewReleases: value })}
+              checked={settings.notify_new_releases}
+              onChange={(value) => void update({ notify_new_releases: value })}
             />
             <Toggle
               label="Recommendations"
-              checked={settings.notifyRecommendations}
-              onChange={(value) => void update({ notifyRecommendations: value })}
+              checked={settings.notify_recommendations}
+              onChange={(value) => void update({ notify_recommendations: value })}
             />
             <Toggle
               label="Continue Watching reminders"
-              checked={settings.notifyContinueWatching}
-              onChange={(value) => void update({ notifyContinueWatching: value })}
+              checked={settings.notify_continue_watching}
+              onChange={(value) => void update({ notify_continue_watching: value })}
             />
           </Group>
         </Panel>
@@ -838,19 +1083,19 @@ function SectionContent({
           <Group title="Download preferences">
             <SelectField
               label="Download quality"
-              value={settings.downloadQuality}
+              value={settings.download_quality}
               options={[
                 { value: "standard", label: "Standard" },
                 { value: "high", label: "High" },
               ]}
               onChange={(value) =>
-                void update({ downloadQuality: value as ProfileSettingsRecord["downloadQuality"] })
+                void update({ download_quality: value as ProfileSettings["download_quality"] })
               }
             />
             <Toggle
               label="Download over Wi-Fi only"
-              checked={settings.downloadWifiOnly}
-              onChange={(value) => void update({ downloadWifiOnly: value })}
+              checked={settings.download_wifi_only}
+              onChange={(value) => void update({ download_wifi_only: value })}
             />
             <button
               type="button"
@@ -888,14 +1133,16 @@ function ProfilePanel({
   onToggleKids,
 }: {
   profile: StreamProfile;
-  settings: ProfileSettingsRecord;
-  update: (patch: Partial<Omit<ProfileSettingsRecord, "profileId" | "updatedAt">>) => Promise<void>;
+  settings: ProfileSettings;
+  update: (
+    patch: Partial<Omit<ProfileSettings, "id" | "profile_id" | "updated_at">>,
+  ) => Promise<void>;
   onBack: () => void;
   onToggleKids: () => void;
 }) {
-  const [name, setName] = useState(settings.displayName);
+  const [name, setName] = useState(settings.display_name);
   const trimmedName = name.trim();
-  const shownName = settings.displayName || profile.name;
+  const shownName = settings.display_name || profile.name;
 
   return (
     <Panel title="Edit Profile" description="Your profile on this device." onBack={onBack}>
@@ -913,7 +1160,7 @@ function ProfilePanel({
           className="flex gap-2 p-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (trimmedName !== settings.displayName) void update({ displayName: trimmedName });
+            if (trimmedName !== settings.display_name) void update({ display_name: trimmedName });
           }}
         >
           <input
@@ -926,7 +1173,7 @@ function ProfilePanel({
           />
           <button
             type="submit"
-            disabled={trimmedName === settings.displayName}
+            disabled={trimmedName === settings.display_name}
             className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition active:scale-95 disabled:opacity-50"
           >
             Save
@@ -961,7 +1208,7 @@ function LanguagePanel({
   update,
   onBack,
 }: {
-  settings: ProfileSettingsRecord;
+  settings: ProfileSettings;
   update: SectionContentProps["update"];
   onBack: () => void;
 }) {
@@ -970,56 +1217,27 @@ function LanguagePanel({
       <Group>
         <SelectField
           label="Interface language"
-          value={settings.interfaceLanguage}
+          value={settings.interface_language}
           options={LANGUAGES}
-          onChange={(value) => void update({ interfaceLanguage: value })}
+          onChange={(value) => void update({ interface_language: value })}
         />
         <SelectField
           label="Content language"
-          value={settings.contentLanguage}
+          value={settings.content_language}
           options={LANGUAGES}
-          onChange={(value) => void update({ contentLanguage: value })}
+          onChange={(value) => void update({ content_language: value })}
         />
       </Group>
     </Panel>
   );
 }
-
-function LegalPanel({ onBack }: { onBack: () => void }) {
-  return (
-    <Panel title="Legal and Policies" description="How STREAM+ handles your data." onBack={onBack}>
-      <Group title="Privacy">
-        <div className="flex items-start gap-3 px-5 py-4">
-          <FileText className="mt-0.5 size-5 shrink-0 text-primary" />
-          <p className="text-sm leading-relaxed text-foreground/80">
-            Profiles, preferences, history and My List stay in this device&apos;s local storage.
-          </p>
-        </div>
-      </Group>
-      <Group>
-        <a
-          href="mailto:support@streamplus.app?subject=STREAM%2B%20legal%20question"
-          className="flex min-h-14 items-center gap-3 px-5 text-sm font-semibold text-foreground"
-        >
-          <CircleHelp className="size-5 text-primary" />
-          Contact us about terms or privacy
-          <ChevronRight className="ml-auto size-4 text-foreground/35" />
-        </a>
-      </Group>
-    </Panel>
-  );
-}
-
-type SectionContentProps = {
-  update: (patch: Partial<Omit<ProfileSettingsRecord, "profileId" | "updatedAt">>) => Promise<void>;
-};
 
 function SubtitlesPanel({
   settings,
   update,
   onBack,
 }: {
-  settings: ProfileSettingsRecord;
+  settings: ProfileSettings;
   update: SectionContentProps["update"];
   onBack: () => void;
 }) {
@@ -1038,83 +1256,81 @@ function SubtitlesPanel({
             { value: "auto", label: "Auto" },
             { value: "always", label: "Always on" },
           ]}
-          onChange={(value) =>
-            void update({ subtitles: value as ProfileSettingsRecord["subtitles"] })
-          }
+          onChange={(value) => void update({ subtitles: value as ProfileSettings["subtitles"] })}
         />
         <SelectField
           label="Subtitle language"
-          value={settings.subtitleLanguage}
+          value={settings.subtitle_language}
           options={["English", "French", "Spanish", "Portuguese"].map((value) => ({
             value,
             label: value,
           }))}
-          onChange={(value) => void update({ subtitleLanguage: value })}
+          onChange={(value) => void update({ subtitle_language: value })}
         />
         <SelectField
           label="Audio language"
-          value={settings.audioLanguage}
+          value={settings.audio_language}
           options={["English", "French", "Spanish", "Portuguese"].map((value) => ({
             value,
             label: value,
           }))}
-          onChange={(value) => void update({ audioLanguage: value })}
+          onChange={(value) => void update({ audio_language: value })}
         />
         <Toggle
           label="Audio description"
           description="Narrated descriptions when supported"
-          checked={settings.audioDescription}
-          onChange={(value) => void update({ audioDescription: value })}
+          checked={settings.audio_description}
+          onChange={(value) => void update({ audio_description: value })}
         />
       </Group>
       <Group title="Subtitle appearance">
         <SelectField
           label="Text size"
-          value={settings.subtitleSize}
+          value={settings.subtitle_size}
           options={["S", "M", "L", "XL"].map((value) => ({ value, label: value }))}
           onChange={(value) =>
-            void update({ subtitleSize: value as ProfileSettingsRecord["subtitleSize"] })
+            void update({ subtitle_size: value as ProfileSettings["subtitle_size"] })
           }
         />
         <SelectField
           label="Text color"
-          value={settings.subtitleColor}
+          value={settings.subtitle_color}
           options={["white", "yellow", "cyan"].map((value) => ({
             value,
             label: value.slice(0, 1).toUpperCase() + value.slice(1),
           }))}
           onChange={(value) =>
-            void update({ subtitleColor: value as ProfileSettingsRecord["subtitleColor"] })
+            void update({ subtitle_color: value as ProfileSettings["subtitle_color"] })
           }
         />
         <SelectField
           label="Background"
-          value={settings.subtitleBackground}
+          value={settings.subtitle_background}
           options={["none", "box", "shadow"].map((value) => ({
             value,
             label: value.slice(0, 1).toUpperCase() + value.slice(1),
           }))}
           onChange={(value) =>
             void update({
-              subtitleBackground: value as ProfileSettingsRecord["subtitleBackground"],
+              subtitle_background: value as ProfileSettings["subtitle_background"],
             })
           }
         />
         <SelectField
           label="Edge style"
-          value={settings.subtitleEdge}
+          value={settings.subtitle_edge}
           options={["none", "outline", "raised"].map((value) => ({
             value,
             label: value.slice(0, 1).toUpperCase() + value.slice(1),
           }))}
           onChange={(value) =>
-            void update({ subtitleEdge: value as ProfileSettingsRecord["subtitleEdge"] })
+            void update({ subtitle_edge: value as ProfileSettings["subtitle_edge"] })
           }
         />
         <div className="m-4 rounded-xl bg-black/40 p-4 text-center">
           <p className="text-xs text-muted-foreground">Live preview</p>
           <p
-            className={`mt-3 text-${settings.subtitleSize.toLowerCase()} font-bold ${settings.subtitleColor === "yellow" ? "text-yellow-300" : settings.subtitleColor === "cyan" ? "text-cyan-300" : "text-foreground"}`}
+            className={`mt-3 text-${settings.subtitle_size.toLowerCase()} font-bold ${settings.subtitle_color === "yellow" ? "text-yellow-300" : settings.subtitle_color === "cyan" ? "text-cyan-300" : "text-foreground"}`}
           >
             Hello, welcome back.
           </p>
@@ -1126,29 +1342,31 @@ function SubtitlesPanel({
 
 function ParentalPanel({
   settings,
+  hasAdultPin,
   update,
   onBack,
   onPin,
 }: {
-  settings: ProfileSettingsRecord;
+  settings: ProfileSettings;
+  hasAdultPin: boolean;
   update: SectionContentProps["update"];
   onBack: () => void;
   onPin: () => void;
 }) {
   const [titleId, setTitleId] = useState("");
-  const blocked = settings.blockedTitles;
+  const blocked = settings.blocked_titles;
   return (
     <Panel title="Parental Controls" description="Set boundaries for this profile." onBack={onBack}>
       <Group title="Maturity level">
         <Choice
-          value={settings.maturityLevel}
+          value={settings.maturity_level}
           options={[
             { value: "kids", label: "Kids" },
             { value: "teens", label: "Teens" },
             { value: "adults", label: "Adults" },
           ]}
           onChange={(value) =>
-            void update({ maturityLevel: value as ProfileSettingsRecord["maturityLevel"] })
+            void update({ maturity_level: value as ProfileSettings["maturity_level"] })
           }
         />
         <p className="px-4 pb-4 pt-3 text-[11px] text-muted-foreground">
@@ -1164,26 +1382,26 @@ function ParentalPanel({
         >
           <Lock className="size-4 text-primary" />
           <span className="flex-1 text-sm font-semibold text-foreground">
-            {hasAdultPinSync() ? "Change or remove PIN" : "Set a parental PIN"}
+            {hasAdultPin ? "Change or remove PIN" : "Set a parental PIN"}
           </span>
           <ChevronRight className="size-4 text-foreground/30" />
         </button>
         <Toggle
           label="Require PIN to switch away from Kids"
-          checked={settings.requirePinToSwitch}
-          onChange={(value) => void update({ requirePinToSwitch: value })}
+          checked={settings.require_pin_to_switch}
+          onChange={(value) => void update({ require_pin_to_switch: value })}
         />
         <Toggle
           label="Lock this profile"
           description="Require the PIN before opening it"
-          checked={settings.profileLocked}
-          onChange={(value) => void update({ profileLocked: value })}
+          checked={settings.profile_locked}
+          onChange={(value) => void update({ profile_locked: value })}
         />
         <Toggle
           label="Show 18+ content"
           description="Display mature titles and 18+ section in navigation"
-          checked={settings.matureContent}
-          onChange={(value) => void update({ matureContent: value })}
+          checked={settings.mature_content}
+          onChange={(value) => void update({ mature_content: value })}
         />
       </Group>
       <Group title="Blocked titles">
@@ -1202,7 +1420,7 @@ function ParentalPanel({
               type="button"
               onClick={() => {
                 if (!titleId.trim() || blocked.includes(titleId.trim())) return;
-                void update({ blockedTitles: [...blocked, titleId.trim()] });
+                void update({ blocked_titles: [...blocked, titleId.trim()] });
                 setTitleId("");
               }}
               className="rounded-xl bg-foreground/10 px-3 text-xs font-bold text-foreground"
@@ -1217,7 +1435,7 @@ function ParentalPanel({
                   key={id}
                   type="button"
                   onClick={() =>
-                    void update({ blockedTitles: blocked.filter((item) => item !== id) })
+                    void update({ blocked_titles: blocked.filter((item) => item !== id) })
                   }
                   className="rounded-full bg-red-400/10 px-3 py-1 text-[11px] text-red-200"
                 >
@@ -1237,7 +1455,7 @@ function ActivityPanel({
   update,
   onBack,
 }: {
-  settings: ProfileSettingsRecord;
+  settings: ProfileSettings;
   update: SectionContentProps["update"];
   onBack: () => void;
 }) {
@@ -1297,8 +1515,8 @@ function ActivityPanel({
                 type="button"
                 onClick={() =>
                   void update({
-                    hiddenContinueWatching: [
-                      ...settings.hiddenContinueWatching,
+                    hidden_continue_watching: [
+                      ...settings.hidden_continue_watching,
                       `${item.mediaType}:${item.mediaId}`,
                     ],
                   })
@@ -1321,8 +1539,8 @@ function ActivityPanel({
       <Group title="Continue Watching">
         <Toggle
           label="Show continue-watching reminders"
-          checked={settings.notifyContinueWatching}
-          onChange={(value) => void update({ notifyContinueWatching: value })}
+          checked={settings.notify_continue_watching}
+          onChange={(value) => void update({ notify_continue_watching: value })}
         />
       </Group>
     </Panel>

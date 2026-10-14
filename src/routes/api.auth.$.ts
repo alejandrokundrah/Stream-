@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { auth } from "../lib/auth";
 
+// This route is no longer needed - Supabase Auth is handled client-side
+// via the Supabase client in src/lib/supabase.ts
 export const Route = createFileRoute("/api/auth/$")({
   server: {
     handlers: {
-      GET: ({ request }) => auth.handler(request),
-      POST: ({ request }) => auth.handler(request),
+      GET: () => new Response("Not Found", { status: 404 }),
+      POST: () => new Response("Not Found", { status: 404 }),
     },
   },
 });

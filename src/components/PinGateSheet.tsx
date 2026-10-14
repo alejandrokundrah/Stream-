@@ -19,7 +19,7 @@ import {
   DialogTitle,
 } from "../components/ui/dialog";
 import { triggerHaptic } from "../lib/haptics";
-import { useAdultPinGate } from "../lib/library";
+import { useAdultPinGate } from "../lib/library-supabase";
 
 export type PinGateMode = "create" | "verify" | "change" | "remove";
 

@@ -13,9 +13,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
-import { useAdultPinGate } from "../lib/library";
-import { useProfileSettings } from "../lib/settings";
-import { useProfiles } from "../lib/profiles";
+import { useProfileSettings } from "../lib/settings-supabase";
+import { useProfiles } from "../lib/profiles-supabase";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { useTranslation } from "../lib/i18n";
@@ -82,7 +81,6 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   const pathname = location.pathname;
   const { isKids, setKidsMode, activeProfile } = useProfiles();
   const profileSettings = useProfileSettings(activeProfile?.id);
-  const gate = useAdultPinGate();
   const { t } = useTranslation();
 
   const [mounted, setMounted] = useState(false);
@@ -162,8 +160,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
     }
   };
 
-  const matureEnabled =
-    mounted && !isKids && profileSettings.settings?.matureContent && gate.hasPin;
+  const matureEnabled = mounted && !isKids && profileSettings.settings?.mature_content;
 
   const categories = [
     { label: t("Home"), href: "/" },
@@ -226,8 +223,8 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
             <p className="truncate font-display text-lg font-bold leading-tight text-foreground">
               {isKids
                 ? "Hi, superstar"
-                : profileSettings.settings?.displayName
-                  ? `Hi, ${profileSettings.settings.displayName}`
+                : activeProfile?.name
+                  ? `Hi, ${activeProfile.name}`
                   : t("Hi there")}
             </p>
             <p className="truncate text-sm text-muted-foreground">

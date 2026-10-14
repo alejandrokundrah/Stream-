@@ -16,8 +16,8 @@ import { closeTopOverlay } from "../lib/overlay";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ThemeSync, themeBootScript } from "../components/ThemeSync";
 import { iosSplashLinks } from "../lib/ios-splash";
-import { useProfiles } from "../lib/profiles";
-import { useProfileSettings } from "../lib/settings";
+import { useProfiles } from "../lib/profiles-supabase";
+import { useProfileSettings } from "../lib/settings-supabase";
 import { I18nProvider } from "../lib/i18n";
 
 function NotFoundComponent() {
@@ -127,7 +127,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} suppressHydrationWarning />
         <HeadContent />
       </head>
       <body>
@@ -182,7 +182,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <I18nProvider language={profileSettings.settings?.interfaceLanguage}>
+      <I18nProvider language={profileSettings.settings?.interface_language}>
         <ThemeSync />
         <PwaStatus />
         <MusicPlayerProvider>

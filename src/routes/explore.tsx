@@ -6,7 +6,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { SearchPillLink } from "../components/SearchPill";
 import { FeaturedCarousel, PosterRail, PosterRailSkeleton, SectionBar } from "../components/browse";
 import { useAllowMature } from "../lib/mature";
-import { useProfiles } from "../lib/profiles";
+import { useProfiles } from "../lib/profiles-supabase";
 import {
   applyBrowseFilters,
   CATEGORIES,

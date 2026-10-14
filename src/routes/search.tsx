@@ -7,10 +7,10 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { SearchPillInput } from "../components/SearchPill";
 import { PosterRail, PosterRailSkeleton, SectionBar, TitleRow } from "../components/browse";
 import { triggerHaptic } from "../lib/haptics";
-import { loadHistory, type LibraryEntry } from "../lib/library";
+import { loadHistory, type LibraryEntry } from "../lib/library-supabase";
 import { useAllowMature } from "../lib/mature";
-import { useProfiles } from "../lib/profiles";
-import { useRecentSearches } from "../lib/recent-searches";
+import { useProfiles } from "../lib/profiles-supabase";
+import { useRecentSearches } from "../lib/library-supabase";
 import {
   applyBrowseFilters,
   discoverTitles,

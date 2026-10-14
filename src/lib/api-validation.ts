@@ -17,3 +17,19 @@ export const historySchema = z
     durationSeconds: z.number().int().min(0).max(86_400_000).nullable().optional(),
   })
   .strict();
+
+export const securityAlertSchema = z
+  .object({
+    event: z.enum([
+      "sign_in",
+      "sign_out",
+      "profile_pin_created",
+      "profile_pin_changed",
+      "profile_pin_removed",
+      "parental_pin_created",
+      "parental_pin_changed",
+      "parental_pin_removed",
+    ]),
+    profileId: z.string().uuid().optional(),
+  })
+  .strict();

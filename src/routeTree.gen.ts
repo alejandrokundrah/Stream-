@@ -19,6 +19,7 @@ import { Route as MoviesRouteImport } from './routes/movies'
 import { Route as MusicRouteImport } from './routes/music'
 import { Route as PlatformsRouteImport } from './routes/platforms'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SeriesRouteImport } from './routes/series'
 import { Route as SigninRouteImport } from './routes/signin'
@@ -29,6 +30,7 @@ import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as ApiHistoryRouteImport } from './routes/api.history'
 import { Route as ApiMatureRouteImport } from './routes/api.mature'
 import { Route as ApiMusicRouteImport } from './routes/api.music'
+import { Route as ApiSecurityAlertRouteImport } from './routes/api.security-alert'
 import { Route as ApiSportsRouteImport } from './routes/api.sports'
 import { Route as ApiTmdbRouteImport } from './routes/api.tmdb'
 import { Route as ApiWatchlistRouteImport } from './routes/api.watchlist'
@@ -87,6 +89,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -137,6 +144,11 @@ const ApiMusicRoute = ApiMusicRouteImport.update({
   path: '/api/music',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSecurityAlertRoute = ApiSecurityAlertRouteImport.update({
+  id: '/api/security-alert',
+  path: '/api/security-alert',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSportsRoute = ApiSportsRouteImport.update({
   id: '/api/sports',
   path: '/api/sports',
@@ -184,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/signin': typeof SigninRoute
@@ -194,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/api/history': typeof ApiHistoryRoute
   '/api/mature': typeof ApiMatureRoute
   '/api/music': typeof ApiMusicRoute
+  '/api/security-alert': typeof ApiSecurityAlertRoute
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
@@ -213,6 +227,7 @@ export interface FileRoutesByTo {
   '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/signin': typeof SigninRoute
@@ -223,6 +238,7 @@ export interface FileRoutesByTo {
   '/api/history': typeof ApiHistoryRoute
   '/api/mature': typeof ApiMatureRoute
   '/api/music': typeof ApiMusicRoute
+  '/api/security-alert': typeof ApiSecurityAlertRoute
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
@@ -243,6 +259,7 @@ export interface FileRoutesById {
   '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/signin': typeof SigninRoute
@@ -253,6 +270,7 @@ export interface FileRoutesById {
   '/api/history': typeof ApiHistoryRoute
   '/api/mature': typeof ApiMatureRoute
   '/api/music': typeof ApiMusicRoute
+  '/api/security-alert': typeof ApiSecurityAlertRoute
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
@@ -274,6 +292,7 @@ export interface FileRouteTypes {
     | '/music'
     | '/platforms'
     | '/profile'
+    | '/reset-password'
     | '/search'
     | '/series'
     | '/signin'
@@ -284,6 +303,7 @@ export interface FileRouteTypes {
     | '/api/history'
     | '/api/mature'
     | '/api/music'
+    | '/api/security-alert'
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
@@ -303,6 +323,7 @@ export interface FileRouteTypes {
     | '/music'
     | '/platforms'
     | '/profile'
+    | '/reset-password'
     | '/search'
     | '/series'
     | '/signin'
@@ -313,6 +334,7 @@ export interface FileRouteTypes {
     | '/api/history'
     | '/api/mature'
     | '/api/music'
+    | '/api/security-alert'
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
@@ -332,6 +354,7 @@ export interface FileRouteTypes {
     | '/music'
     | '/platforms'
     | '/profile'
+    | '/reset-password'
     | '/search'
     | '/series'
     | '/signin'
@@ -342,6 +365,7 @@ export interface FileRouteTypes {
     | '/api/history'
     | '/api/mature'
     | '/api/music'
+    | '/api/security-alert'
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
@@ -362,6 +386,7 @@ export interface RootRouteChildren {
   MusicRoute: typeof MusicRoute
   PlatformsRoute: typeof PlatformsRoute
   ProfileRoute: typeof ProfileRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
   SeriesRoute: typeof SeriesRoute
   SigninRoute: typeof SigninRoute
@@ -372,6 +397,7 @@ export interface RootRouteChildren {
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiMatureRoute: typeof ApiMatureRoute
   ApiMusicRoute: typeof ApiMusicRoute
+  ApiSecurityAlertRoute: typeof ApiSecurityAlertRoute
   ApiSportsRoute: typeof ApiSportsRoute
   ApiTmdbRoute: typeof ApiTmdbRoute
   ApiWatchlistRoute: typeof ApiWatchlistRoute
@@ -453,6 +479,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/search': {
       id: '/search'
       path: '/search'
@@ -523,6 +556,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMusicRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/security-alert': {
+      id: '/api/security-alert'
+      path: '/api/security-alert'
+      fullPath: '/api/security-alert'
+      preLoaderRoute: typeof ApiSecurityAlertRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/sports': {
       id: '/api/sports'
       path: '/api/sports'
@@ -586,6 +626,7 @@ const rootRouteChildren: RootRouteChildren = {
   MusicRoute: MusicRoute,
   PlatformsRoute: PlatformsRoute,
   ProfileRoute: ProfileRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
   SeriesRoute: SeriesRoute,
   SigninRoute: SigninRoute,
@@ -596,6 +637,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHistoryRoute: ApiHistoryRoute,
   ApiMatureRoute: ApiMatureRoute,
   ApiMusicRoute: ApiMusicRoute,
+  ApiSecurityAlertRoute: ApiSecurityAlertRoute,
   ApiSportsRoute: ApiSportsRoute,
   ApiTmdbRoute: ApiTmdbRoute,
   ApiWatchlistRoute: ApiWatchlistRoute,

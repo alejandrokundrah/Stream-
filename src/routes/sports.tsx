@@ -7,7 +7,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { SectionBar } from "../components/browse";
 import { ChipRow, PageShell } from "../components/page";
 import { SportsPlayerModal, type SportsStream } from "../components/SportsPlayerModal";
-import { useProfiles } from "../lib/profiles";
+import { useProfiles } from "../lib/profiles-supabase";
 
 export const Route = createFileRoute("/sports")({
   head: () => ({

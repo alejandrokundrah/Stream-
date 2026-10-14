@@ -1,13 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { Compass, Sparkles, Trash2 } from "lucide-react";
 import { WatchlistIcon } from "@/components/WatchlistIcon";
-import {
-  loadWatchlist,
-  removeFromWatchlist,
-  usesDeviceLibrary,
-  type LibraryEntry,
-} from "../lib/library";
+import { removeFromWatchlist, type LibraryEntry, useWatchlist } from "../lib/library-supabase";
 import { triggerHaptic } from "../lib/haptics";
 import {
   GridSkeleton,
@@ -21,37 +15,20 @@ import { posterUrl } from "../lib/tmdb-browse";
 
 export const Route = createFileRoute("/watchlist")({ component: WatchlistPage });
 
-type State = "loading" | "signed-out" | "ready" | "error";
-
 function WatchlistPage() {
-  const [items, setItems] = useState<LibraryEntry[]>([]);
-  const [state, setState] = useState<State>("loading");
-  const onDevice = usesDeviceLibrary();
-
-  useEffect(() => {
-    let active = true;
-    void loadWatchlist().then((result) => {
-      if (!active) return;
-      if (result.status === "ready") {
-        setItems(result.items);
-        setState("ready");
-        return;
-      }
-      setState(result.status);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { items, status: state, refresh } = useWatchlist();
 
   const handleRemove = async (e: React.MouseEvent, item: LibraryEntry) => {
     e.preventDefault();
     e.stopPropagation();
     triggerHaptic("light");
-    setItems((prev) =>
-      prev.filter((i) => !(i.mediaId === item.mediaId && i.mediaType === item.mediaType)),
-    );
-    await removeFromWatchlist(item);
+    try {
+      const removed = await removeFromWatchlist(item);
+      if (!removed) await refresh();
+    } catch (error) {
+      console.error("Could not remove item from watchlist:", error);
+      await refresh();
+    }
   };
 
   return (

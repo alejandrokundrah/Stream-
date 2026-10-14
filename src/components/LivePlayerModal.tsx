@@ -28,7 +28,11 @@ import { setImmersiveMode } from "../lib/immersive";
 import { registerOverlayClose } from "../lib/overlay";
 import { enterLandscapeTheatre, exitLandscapeTheatre } from "../lib/screen-orientation";
 import { triggerHaptic } from "../lib/haptics";
-import { addToLiveFavorites, loadLiveFavorites, removeFromLiveFavorites } from "../lib/library";
+import {
+  addToLiveFavorites,
+  loadLiveFavorites,
+  removeFromLiveFavorites,
+} from "../lib/library-supabase";
 
 type LivePlayerModalProps = {
   channel: Channel;
@@ -94,6 +98,7 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
+  const [favoriteError, setFavoriteError] = useState("");
   const [qualityMenuOpen, setQualityMenuOpen] = useState(false);
   const [quality, setQuality] = useState("Auto");
   const [qualityOptions, setQualityOptions] = useState(["Auto"]);
@@ -269,13 +274,15 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
   const toggleFavorite = async () => {
     if (isFavoriteLoading) return;
     setIsFavoriteLoading(true);
+    setFavoriteError("");
     triggerHaptic("selection");
     try {
       if (isFavorite) {
-        await removeFromLiveFavorites(channel.id);
+        const removed = await removeFromLiveFavorites(channel.id);
+        if (!removed) throw new Error("No active profile is available.");
         setIsFavorite(false);
       } else {
-        await addToLiveFavorites({
+        const added = await addToLiveFavorites({
           channelId: channel.id,
           channelName: channel.name,
           channelLogo: channel.logo,
@@ -283,10 +290,12 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
           channelCategories: channel.categories,
           channelCountry: channel.country,
         });
+        if (!added) throw new Error("No active profile is available.");
         setIsFavorite(true);
       }
-    } catch {
-      // Saving is best-effort; the button simply keeps its previous state.
+    } catch (error) {
+      console.error("Could not update live channel favorite:", error);
+      setFavoriteError("Could not save favorite.");
     } finally {
       setIsFavoriteLoading(false);
     }
@@ -505,6 +514,14 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
             </p>
           </div>
         </div>
+        {favoriteError && (
+          <p
+            role="alert"
+            className="pointer-events-auto absolute right-4 top-[max(4.5rem,calc(env(safe-area-inset-top)+4rem))] z-40 rounded-lg bg-black/80 px-3 py-2 text-xs text-red-200"
+          >
+            {favoriteError}
+          </p>
+        )}
 
         <div
           className={`${chromeInteractive} flex shrink-0 items-center gap-2`}

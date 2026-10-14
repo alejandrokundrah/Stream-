@@ -22,7 +22,7 @@ import { formatDuration, MusicUnavailableError, musicApi } from "../lib/music-cl
 import { useMusicPlayer } from "../lib/music-player";
 import type { MusicCard, MusicSection, MusicTrack } from "../lib/music-types";
 import { triggerHaptic } from "../lib/haptics";
-import { useProfiles } from "../lib/profiles";
+import { useProfiles } from "../lib/profiles-supabase";
 import { useMusicPlaylists, usePlaylistSuggestions } from "../lib/use-music-playlists";
 import type { MusicPlaylist } from "../lib/music-playlists";
 

@@ -13,9 +13,9 @@ import {
   SearchField,
   StateMessage,
 } from "../components/page";
-import { filterMatureContent } from "../lib/library";
+import { filterMatureContent } from "../lib/library-supabase";
 import { useAllowMature } from "../lib/mature";
-import { useProfiles } from "../lib/profiles";
+import { useProfiles } from "../lib/profiles-supabase";
 
 export const Route = createFileRoute("/series")({ ssr: false, component: SeriesPage });
 
