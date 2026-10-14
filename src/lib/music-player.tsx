@@ -29,6 +29,7 @@ type YouTubePlayer = {
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   getCurrentTime(): number;
   getDuration(): number;
+  getIframe(): HTMLIFrameElement;
   destroy(): void;
 };
 
@@ -36,12 +37,12 @@ type YouTubeNamespace = {
   Player: new (
     element: HTMLElement,
     options: {
-      width: string;
-      height: string;
-      videoId: string;
-      playerVars: Record<string, string | number>;
+      width?: string;
+      height?: string;
+      videoId?: string;
+      playerVars?: Record<string, string | number>;
       events: {
-        onReady?: () => void;
+        onReady?: (event: { target: YouTubePlayer }) => void;
         onStateChange?: (event: { data: number }) => void;
         onError?: (event: { data: number }) => void;
       };
@@ -83,11 +84,36 @@ function loadYouTubeApi(): Promise<void> {
   return apiPromise;
 }
 
-function describeError(code: number): string {
-  if (code === 100) return "This track is no longer available.";
-  if (code === 101 || code === 150 || code === 153) {
-    return "This track can’t be played inside STREAM+.";
+export function prepareMusicPlayer(): void {
+  void loadYouTubeApi().catch((error: unknown) => {
+    console.error("Could not prepare the YouTube music player:", error);
+  });
+}
+
+function configurePlayerIframe(player: YouTubePlayer, expanded: boolean): void {
+  const iframe = player.getIframe();
+  iframe.referrerPolicy = "strict-origin-when-cross-origin";
+  iframe.style.position = "absolute";
+  iframe.style.border = "0";
+  if (expanded) {
+    iframe.style.width = "100%";
+    iframe.style.height = "100%";
+    iframe.style.left = "0";
+    iframe.style.top = "0";
+  } else {
+    iframe.style.width = "200px";
+    iframe.style.height = "200px";
+    iframe.style.left = "-40px";
+    iframe.style.top = "-44px";
   }
+}
+
+function describeError(code: number): string {
+  if (code === 2) return "This track has an invalid YouTube video ID.";
+  if (code === 5) return "YouTube couldn’t decode this track. Retry it or choose another track.";
+  if (code === 100) return "This track is no longer available.";
+  if (code === 101 || code === 150) return "The track owner doesn’t allow embedded playback.";
+  if (code === 153) return "YouTube couldn’t verify STREAM+ as the player’s referring website.";
   return "This track couldn’t be played.";
 }
 
@@ -125,9 +151,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
 
+  const expandedRef = useRef(false);
   const queueRef = useRef<MusicTrack[]>([]);
   const indexRef = useRef(0);
   const playerRef = useRef<YouTubePlayer | null>(null);
+  const playerReadyRef = useRef(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const loadingRadioRef = useRef(false);
   const skipTimerRef = useRef<number | undefined>(undefined);
@@ -136,12 +164,21 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   const current = queue[index] ?? null;
 
+  const updateExpanded = useCallback((value: boolean) => {
+    expandedRef.current = value;
+    setExpanded(value);
+  }, []);
+
   const setPosition = useCallback((nextQueue: MusicTrack[], nextIndex: number) => {
     queueRef.current = nextQueue;
     indexRef.current = nextIndex;
     setQueue(nextQueue);
     setIndex(nextIndex);
   }, []);
+
+  useEffect(() => {
+    if (playerRef.current) configurePlayerIframe(playerRef.current, expanded);
+  }, [expanded]);
 
   const loadCurrent = useCallback(async () => {
     const track = queueRef.current[indexRef.current];
@@ -150,62 +187,80 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     setError(null);
 
     if (playerRef.current) {
-      playerRef.current.loadVideoById(track.id);
+      if (playerReadyRef.current) playerRef.current.loadVideoById(track.id);
+      return;
+    }
+    const createPlayer = (videoId: string): boolean => {
+      const host = hostRef.current;
+      const youtube = window.YT;
+      if (!host || !youtube) return false;
+
+      // The IFrame API expects a div mount and creates its own iframe/player object.
+      const mount = document.createElement("div");
+      host.replaceChildren(mount);
+      playerReadyRef.current = false;
+      playerRef.current = new youtube.Player(mount, {
+        width: "200",
+        height: "200",
+        videoId,
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          iv_load_policy: 3,
+          modestbranding: 1,
+          origin: window.location.origin,
+          playsinline: 1,
+          rel: 0,
+          widget_referrer: `${window.location.origin}${window.location.pathname}`,
+        },
+        events: {
+          onReady: ({ target }) => {
+            playerReadyRef.current = true;
+            configurePlayerIframe(target, expandedRef.current);
+            const latest = queueRef.current[indexRef.current];
+            if (latest && latest.id !== videoId) target.loadVideoById(latest.id);
+            else target.playVideo();
+          },
+          onStateChange: ({ data }) => {
+            if (data === STATE_PLAYING) setPlaying(true);
+            else if (data === STATE_PAUSED) setPlaying(false);
+            else if (data === STATE_ENDED) {
+              setPlaying(false);
+              advanceRef.current();
+            }
+          },
+          onError: ({ data }) => {
+            setPlaying(false);
+            console.error("YouTube embedded player failed:", {
+              code: data,
+              videoId: queueRef.current[indexRef.current]?.id,
+            });
+            setError(describeError(data));
+            if (data !== 5) {
+              skipTimerRef.current = window.setTimeout(() => advanceRef.current(), 2500);
+            }
+          },
+        },
+      });
+      return true;
+    };
+
+    if (window.YT?.Player) {
+      createPlayer(track.id);
       return;
     }
     try {
       await loadYouTubeApi();
+      // Another call may have created the player while the API script was loading.
+      const latest = queueRef.current[indexRef.current] ?? track;
+      if (playerRef.current) {
+        if (playerReadyRef.current) playerRef.current.loadVideoById(latest.id);
+      } else if (!createPlayer(latest.id)) setError("The YouTube player could not be created.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The player could not be loaded.");
-      return;
     }
-    // Another call may have created the player while the API script was loading.
-    const latest = queueRef.current[indexRef.current] ?? track;
-    const existing = playerRef.current as YouTubePlayer | null;
-    if (existing) {
-      existing.loadVideoById(latest.id);
-      return;
-    }
-    const host = hostRef.current;
-    const youtube = window.YT;
-    if (!host || !youtube) return;
-    // The API swaps this element for an iframe, so React must not own it.
-    const mount = document.createElement("div");
-    host.appendChild(mount);
-    playerRef.current = new youtube.Player(mount, {
-      width: "100%",
-      height: "100%",
-      videoId: latest.id,
-      playerVars: {
-        autoplay: 1,
-        playsinline: 1,
-        rel: 0,
-        modestbranding: 1,
-        controls: 0,
-        disablekb: 1,
-        fs: 0,
-        iv_load_policy: 3,
-        origin: window.location.origin,
-      },
-      events: {
-        onStateChange: ({ data }) => {
-          if (data === STATE_PLAYING) setPlaying(true);
-          else if (data === STATE_PAUSED) setPlaying(false);
-          else if (data === STATE_ENDED) {
-            setPlaying(false);
-            advanceRef.current();
-          }
-        },
-        onError: ({ data }) => {
-          setPlaying(false);
-          setError(describeError(data));
-          // Skip unplayable tracks on their own so the queue keeps moving.
-          if (indexRef.current < queueRef.current.length - 1) {
-            skipTimerRef.current = window.setTimeout(() => advanceRef.current(), 2500);
-          }
-        },
-      },
-    });
   }, []);
 
   /** Next track; when the queue runs out, continue with YouTube Music's radio for the last one. */
@@ -250,14 +305,21 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   const toggle = useCallback(() => {
     const player = playerRef.current;
-    if (!player) return;
+    if (!player || !playerReadyRef.current) return;
     if (playing) player.pauseVideo();
-    else player.playVideo();
-  }, [playing]);
+    else if (error) {
+      const track = queueRef.current[indexRef.current];
+      if (track) {
+        window.clearTimeout(skipTimerRef.current);
+        setError(null);
+        player.loadVideoById(track.id);
+      }
+    } else player.playVideo();
+  }, [error, playing]);
 
   const previous = useCallback(() => {
     const player = playerRef.current;
-    if (player && player.getCurrentTime() > 3) {
+    if (player && playerReadyRef.current && player.getCurrentTime() > 3) {
       player.seekTo(0, true);
       return;
     }
@@ -277,29 +339,30 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const seek = useCallback((seconds: number) => {
-    playerRef.current?.seekTo(seconds, true);
+    if (playerReadyRef.current) playerRef.current?.seekTo(seconds, true);
   }, []);
 
   const getTime = useCallback(() => {
     const player = playerRef.current;
-    if (!player) return { position: 0, duration: 0 };
+    if (!player || !playerReadyRef.current) return { position: 0, duration: 0 };
     return { position: player.getCurrentTime() || 0, duration: player.getDuration() || 0 };
   }, []);
 
   const close = useCallback(() => {
     window.clearTimeout(skipTimerRef.current);
-    playerRef.current?.pauseVideo();
+    if (playerReadyRef.current) playerRef.current?.pauseVideo();
     setPosition([], 0);
     setPlaying(false);
     setError(null);
-    setExpanded(false);
-  }, [setPosition]);
+    updateExpanded(false);
+  }, [setPosition, updateExpanded]);
 
   useEffect(
     () => () => {
       window.clearTimeout(skipTimerRef.current);
       playerRef.current?.destroy();
       playerRef.current = null;
+      playerReadyRef.current = false;
     },
     [],
   );
@@ -321,8 +384,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       artwork: current.image ? [{ src: current.image }] : [],
     });
     const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
-      ["play", () => playerRef.current?.playVideo()],
-      ["pause", () => playerRef.current?.pauseVideo()],
+      ["play", () => playerReadyRef.current && playerRef.current?.playVideo()],
+      ["pause", () => playerReadyRef.current && playerRef.current?.pauseVideo()],
       ["previoustrack", previous],
       ["nexttrack", advance],
     ];
@@ -340,7 +403,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       playing,
       error,
       expanded,
-      setExpanded,
+      setExpanded: updateExpanded,
       play,
       toggle,
       next: advance,
@@ -365,6 +428,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       seek,
       getTime,
       close,
+      updateExpanded,
     ],
   );
 
@@ -381,7 +445,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         resumeOnReturnRef.current = playingRef.current;
       } else if (resumeOnReturnRef.current) {
         resumeOnReturnRef.current = false;
-        playerRef.current?.playVideo();
+        if (playerReadyRef.current) playerRef.current?.playVideo();
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
@@ -397,7 +461,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         aria-hidden={!current}
         className={[
           "fixed z-[41] overflow-hidden bg-black [&_iframe]:size-full",
-          current ? "" : "hidden",
+          current ? "" : "invisible pointer-events-none",
           expanded
             ? "inset-x-0 top-[calc(env(safe-area-inset-top)+3.5rem)] z-[71] mx-auto aspect-video w-full max-w-2xl"
             : "bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.4rem)] left-3 h-[4.25rem] w-[7.5rem] rounded-xl shadow-lg desk:bottom-3",

@@ -19,7 +19,7 @@ import { SectionBar } from "../components/browse";
 import { CoverArt } from "../components/MusicPlayerBar";
 import { ChipRow, PageShell, SearchField, StateMessage } from "../components/page";
 import { formatDuration, MusicUnavailableError, musicApi } from "../lib/music-client";
-import { useMusicPlayer } from "../lib/music-player";
+import { prepareMusicPlayer, useMusicPlayer } from "../lib/music-player";
 import type { MusicCard, MusicSection, MusicTrack } from "../lib/music-types";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles } from "../lib/profiles-supabase";
@@ -1181,6 +1181,10 @@ function MusicPage() {
   const navigate = useNavigate({ from: "/music" });
   const { activeProfile } = useProfiles();
   const isKids = activeProfile?.isKids ?? false;
+
+  useEffect(() => {
+    if (!isKids) prepareMusicPlayer();
+  }, [isKids]);
 
   useEffect(() => {
     if (isKids) void navigate({ to: "/" });
