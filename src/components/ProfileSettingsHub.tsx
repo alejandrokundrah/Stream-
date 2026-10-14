@@ -78,12 +78,13 @@ type SettingsRowData = {
   /** Opens one of the in-page panels. */
   section?: Section;
   /** Navigates to another route instead. */
-  href?: "/account";
+  href?: "/account" | "/signin";
   /** Show the current interface language on the right, like the design. */
   showLanguage?: boolean;
 };
 
 const generalRows: SettingsRowData[] = [
+  { label: "Sign In / Create Account", icon: UserRound, href: "/signin" },
   { label: "Edit Profile", icon: UserRound, section: "profile" },
   { label: "Change Password", icon: LockKeyhole, href: "/account" },
   { label: "Notifications", icon: Bell, section: "notifications" },

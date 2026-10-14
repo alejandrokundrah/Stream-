@@ -5,7 +5,7 @@ import { ProfileAvatar } from "./ProfileAvatar";
 import { ProfilePinSheet } from "./ProfilePinSheet";
 import { fileToAvatarDataUrl } from "../lib/avatar-image";
 import { triggerHaptic } from "../lib/haptics";
-import { hasAdultPinSync } from "../lib/library";
+import { hasProfilePin, removeProfilePin, setProfilePin } from "../lib/profile-pin";
 import { avatarOptions, MAX_NAME_LENGTH, MAX_PROFILES, useProfiles } from "../lib/profiles";
 import { updateProfileSettings, useProfileSettings } from "../lib/settings";
 
@@ -192,7 +192,12 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [pinSheet, setPinSheet] = useState<null | "save" | "toggle">(null);
+  const [pinSheet, setPinSheet] = useState<null | "save" | "toggle" | "verify-change" | "change">(
+    null,
+  );
+  /** A new PIN chosen while editing; it is only saved with "Save changes". */
+  const [pendingPin, setPendingPin] = useState<string | null>(null);
+  const hasOwnPin = Boolean(editId && hasProfilePin(editId));
   const nameField = useRef<HTMLInputElement>(null);
   const filled = useRef(false);
 
@@ -218,7 +223,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
     else void navigate({ to: "/profiles" });
   };
 
-  const save = async (lock: boolean) => {
+  const save = async (lock: boolean, newPin: string | null = pendingPin) => {
     if (busy) return;
     setError("");
     const trimmed = name.trim();
@@ -227,7 +232,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
       nameField.current?.focus();
       return;
     }
-    if (lock && !hasAdultPinSync()) {
+    if (lock && !newPin && !(editing && hasProfilePin(editing.id))) {
       setPinSheet("save");
       return;
     }
@@ -242,6 +247,12 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
           groupWatch,
         });
         if (!result.ok) return setError(result.error);
+        if (lock && newPin) {
+          const pinResult = await setProfilePin(editing.id, newPin);
+          if (!pinResult.ok) return setError(pinResult.error);
+        } else if (!lock) {
+          removeProfilePin(editing.id);
+        }
         await updateProfileSettings(editing.id, { profileLocked: lock });
         void navigate({ to: "/profiles", search: { selected: editing.id } });
         return;
@@ -253,7 +264,11 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
         groupWatch,
       });
       if (!result.ok) return setError(result.error);
-      if (lock) await updateProfileSettings(result.profile.id, { profileLocked: true });
+      if (lock && newPin) {
+        const pinResult = await setProfilePin(result.profile.id, newPin);
+        if (!pinResult.ok) return setError(pinResult.error);
+        await updateProfileSettings(result.profile.id, { profileLocked: true });
+      }
       triggerHaptic("medium");
       void navigate({ to: "/profiles", search: { selected: result.profile.id } });
     } finally {
@@ -273,11 +288,17 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
   };
 
   const toggleLock = (next: boolean) => {
-    if (next && !hasAdultPinSync()) {
+    if (next && !hasOwnPin && !pendingPin) {
       setPinSheet("toggle");
       return;
     }
+    if (!next) setPendingPin(null);
     setLocked(next);
+  };
+
+  const changePin = () => {
+    triggerHaptic("light");
+    setPinSheet(hasOwnPin ? "verify-change" : "change");
   };
 
   const atLimit = !editId && !loading && !canAddProfile;
@@ -382,12 +403,23 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
               onChange={setIsKids}
             />
             {editId && (
-              <ToggleRow
-                title="Profile Lock"
-                description="Ask for the parental PIN before opening this profile"
-                checked={locked}
-                onChange={toggleLock}
-              />
+              <div>
+                <ToggleRow
+                  title="Profile Lock"
+                  description="Ask for this profile's secret PIN before it opens"
+                  checked={locked}
+                  onChange={toggleLock}
+                />
+                {locked && (hasOwnPin || pendingPin) && (
+                  <button
+                    type="button"
+                    onClick={changePin}
+                    className="mt-3 text-sm font-semibold text-primary transition active:opacity-70"
+                  >
+                    {pendingPin ? "New PIN set · change again" : "Change PIN"}
+                  </button>
+                )}
+              </div>
             )}
           </div>
 
@@ -452,17 +484,35 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
         />
       )}
 
-      {pinSheet && (
+      {pinSheet === "verify-change" && editId && (
         <ProfilePinSheet
-          mode="create"
-          title="Create a 4-digit PIN"
-          description="This profile will ask for the PIN before it opens. The same PIN also protects Kids Mode and 18+ content on this device."
+          key="verify"
+          mode="verify"
+          target={editId}
+          title="Enter current PIN"
+          description="Confirm this profile's current PIN before choosing a new one."
           onClose={() => setPinSheet(null)}
-          onSuccess={() => {
+          onSuccess={() => setPinSheet("change")}
+        />
+      )}
+      {pinSheet && pinSheet !== "verify-change" && (
+        <ProfilePinSheet
+          key="create"
+          mode="create"
+          target="pending"
+          title={pinSheet === "change" ? "Choose a new PIN" : "Create a secret PIN"}
+          description="Only this profile uses this 4-digit PIN. It will be asked for before the profile opens."
+          onClose={() => setPinSheet(null)}
+          onSuccess={(pin) => {
             const purpose = pinSheet;
             setPinSheet(null);
-            if (purpose === "toggle") setLocked(true);
-            else void save(true);
+            if (purpose === "save" && !editId) {
+              void save(true, pin);
+              return;
+            }
+            setPendingPin(pin);
+            setLocked(true);
+            if (purpose === "save") void save(true, pin);
           }}
         />
       )}

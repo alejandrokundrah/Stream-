@@ -10,6 +10,7 @@ import {
   type LocalProfileRecord,
 } from "./local-db";
 import { getProfileSettings, updateProfileSettings } from "./settings";
+import { hasProfilePin, removeProfilePin, verifyProfilePin } from "./profile-pin";
 
 export type StreamProfile = {
   id: string;
@@ -69,7 +70,12 @@ export const avatarOptions = [
 
 /** The Choose Profile and Create Profile screens are full-screen: no tab bar or mini player. */
 export function isProfileFlowPath(pathname: string): boolean {
-  return pathname === "/profiles" || pathname.startsWith("/profiles/");
+  return (
+    pathname === "/profiles" ||
+    pathname.startsWith("/profiles/") ||
+    pathname === "/signin" ||
+    pathname === "/signup"
+  );
 }
 
 const toProfile = (record: LocalProfileRecord): StreamProfile => ({
@@ -254,6 +260,7 @@ export async function deleteProfile(id: string): Promise<ProfileActionResult> {
     return { ok: false, error: "Keep at least one standard profile." };
 
   await deleteLocalProfile(id);
+  removeProfilePin(id);
   if (snapshot.activeId === id) {
     const fallback = await resolveActiveProfileId();
     await setLocalActiveProfile(fallback);
@@ -268,9 +275,10 @@ export async function deleteProfile(id: string): Promise<ProfileActionResult> {
  * or opening a profile that was locked with a PIN. No PIN set on this device means no prompt.
  */
 export async function profileNeedsPin(targetId: string): Promise<boolean> {
-  if (!hasAdultPinSync()) return false;
   const target = snapshot.profiles.find((profile) => profile.id === targetId);
   if (!target || target.id === snapshot.activeId) return false;
+  if (hasProfilePin(targetId)) return true;
+  if (!hasAdultPinSync()) return false;
   const current = snapshot.profiles.find((profile) => profile.id === snapshot.activeId);
   if (current?.isKids && !target.isKids) return true;
   return (await getProfileSettings(targetId)).profileLocked;
@@ -287,9 +295,14 @@ export async function switchProfile(id: string, options?: { skipPin?: boolean })
   if (id === snapshot.activeId) return true;
 
   if (!options?.skipPin && (await profileNeedsPin(id))) {
-    const pin = window.prompt("Enter your 4-digit parental PIN to switch profiles:");
+    const ownPin = hasProfilePin(id);
+    const pin = window.prompt(
+      ownPin
+        ? `Enter the 4-digit PIN for ${target.name}:`
+        : "Enter your 4-digit parental PIN to switch profiles:",
+    );
     if (!pin || !/^\d{4}$/.test(pin)) return false;
-    if (!(await verifyAdultPin(pin))) {
+    if (!(ownPin ? await verifyProfilePin(id, pin) : await verifyAdultPin(pin))) {
       window.alert("Incorrect PIN.");
       return false;
     }

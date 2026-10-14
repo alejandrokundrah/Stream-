@@ -2,24 +2,30 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
 import { getAdultPinLockRemaining, setAdultPin, verifyAdultPin } from "../lib/library";
+import { getProfilePinLockRemaining, setProfilePin, verifyProfilePin } from "../lib/profile-pin";
 
 type ProfilePinSheetProps = {
-  /** `create` sets the device's parental PIN (asked twice); `verify` checks the existing one. */
+  /** `create` asks for a new PIN twice; `verify` checks the existing one. */
   mode: "create" | "verify";
+  /**
+   * Which PIN this sheet works with:
+   * - omitted: the device's parental PIN (Kids Mode and 18+ content)
+   * - a profile id: that profile's own secret PIN
+   * - `"pending"`: a new profile's PIN, handed to `onSuccess` because the profile does not exist yet
+   */
+  target?: string;
   title?: string;
   description?: string;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (pin: string) => void;
 };
 
 const PIN_LENGTH = 4;
 
-/**
- * 4-digit parental PIN prompt used by the profile screens. It is the same device PIN that guards
- * Kids Mode and 18+ content, so a profile lock never adds a second PIN to remember.
- */
+/** 4-digit PIN prompt used by the profile screens, for a profile's own PIN or the parental PIN. */
 export function ProfilePinSheet({
   mode,
+  target,
   title,
   description,
   onClose,
@@ -54,21 +60,32 @@ export function ProfilePinSheet({
     setError("");
     if (pin.length !== PIN_LENGTH) return setError(`Enter exactly ${PIN_LENGTH} digits.`);
     if (mode === "create" && pin !== confirm) return setError("The two PINs do not match.");
-    const wait = getAdultPinLockRemaining();
-    if (wait > 0) return setError("Too many attempts. Try again in 30 seconds.");
+    const profileId = target && target !== "pending" ? target : null;
+    const wait = profileId ? getProfilePinLockRemaining(profileId) : getAdultPinLockRemaining();
+    if (mode === "verify" && wait > 0)
+      return setError("Too many attempts. Try again in 30 seconds.");
 
     busyRef.current = true;
     setBusy(true);
     try {
       if (mode === "create") {
-        const result = await setAdultPin(pin);
-        if (!result.ok) return setError(result.reason);
-      } else if (!(await verifyAdultPin(pin))) {
-        triggerHaptic("heavy");
-        return setError("That PIN is not correct.");
+        if (profileId) {
+          const result = await setProfilePin(profileId, pin);
+          if (!result.ok) return setError(result.error);
+        } else if (!target) {
+          const result = await setAdultPin(pin);
+          if (!result.ok) return setError(result.reason);
+        }
+      } else {
+        const ok = profileId ? await verifyProfilePin(profileId, pin) : await verifyAdultPin(pin);
+        if (!ok) {
+          triggerHaptic("heavy");
+          setPin("");
+          return setError("That PIN is not correct.");
+        }
       }
       triggerHaptic("medium");
-      onSuccess();
+      onSuccess(pin);
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -78,9 +95,13 @@ export function ProfilePinSheet({
   const heading = title ?? (mode === "create" ? "Create a 4-digit PIN" : "Enter your PIN");
   const body =
     description ??
-    (mode === "create"
-      ? "This PIN also protects Kids Mode and 18+ content on this device. It is stored only as a hash."
-      : "Enter the parental PIN to open this profile.");
+    (target
+      ? mode === "create"
+        ? "Only this profile uses this PIN. It is stored on this device as a hash."
+        : "Enter this profile's PIN to open it."
+      : mode === "create"
+        ? "This PIN also protects Kids Mode and 18+ content on this device. It is stored only as a hash."
+        : "Enter the parental PIN to open this profile.");
 
   return (
     <div
@@ -96,7 +117,7 @@ export function ProfilePinSheet({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="eyebrow">Parental controls</p>
+            <p className="eyebrow">{target ? "Profile PIN" : "Parental controls"}</p>
             <h2 id="profile-pin-title" className="mt-1 font-display text-xl font-extrabold">
               {heading}
             </h2>

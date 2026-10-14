@@ -188,7 +188,7 @@ function sha256Sync(bytes: Uint8Array): string {
   return out;
 }
 
-async function sha256(input: string): Promise<string> {
+export async function sha256(input: string): Promise<string> {
   const enc = new TextEncoder().encode(input);
   const subtle = globalThis.crypto?.subtle;
   if (!subtle?.digest) return sha256Sync(enc);
