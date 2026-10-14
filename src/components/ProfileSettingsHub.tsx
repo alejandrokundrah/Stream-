@@ -537,7 +537,7 @@ export function ProfileSettingsHub() {
     });
   }, [profiles.loading, profile, profileSettings.loading, settings, isAuthenticated]);
 
-  const notify = (message = "Saved on this device") => {
+  const notify = (message = "Saved") => {
     setToast(message);
     window.setTimeout(() => setToast(""), 1800);
   };
@@ -1140,12 +1140,40 @@ function ProfilePanel({
   onBack: () => void;
   onToggleKids: () => void;
 }) {
-  const [name, setName] = useState(settings.display_name);
+  const { updateProfile } = useProfiles();
+  const [name, setName] = useState(settings.display_name || profile.name);
+  const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState("");
   const trimmedName = name.trim();
   const shownName = settings.display_name || profile.name;
+  // The Standard and Kids sessions are built in and cannot be renamed; real profiles can.
+  const renamable = profile.id !== "standard-session" && profile.id !== "kids-session";
+  const unchanged = trimmedName === shownName;
+
+  const saveName = async () => {
+    if (saving || unchanged) return;
+    setNameError("");
+    setSaving(true);
+    try {
+      if (renamable && trimmedName) {
+        // Renames the profile itself, so the profile picker and the Home greeting both change.
+        const result = await updateProfile(profile.id, { name: trimmedName });
+        if (!result.ok) {
+          setNameError(result.error);
+          return;
+        }
+      }
+      await update({ display_name: trimmedName });
+    } catch (error) {
+      console.error("Could not save the profile name:", error);
+      setNameError("Could not save your name. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
-    <Panel title="Edit Profile" description="Your profile on this device." onBack={onBack}>
+    <Panel title="Edit Profile" description="Your profile name and session." onBack={onBack}>
       <div className="card-soft mb-5 flex items-center gap-4 rounded-3xl p-5">
         <ProfileAvatar profile={profile} className="size-16 rounded-full text-2xl" />
         <div className="min-w-0">
@@ -1160,12 +1188,15 @@ function ProfilePanel({
           className="flex gap-2 p-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (trimmedName !== settings.display_name) void update({ display_name: trimmedName });
+            void saveName();
           }}
         >
           <input
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              setNameError("");
+            }}
             maxLength={24}
             placeholder="Your name"
             aria-label="Display name"
@@ -1173,14 +1204,19 @@ function ProfilePanel({
           />
           <button
             type="submit"
-            disabled={trimmedName === settings.display_name}
+            disabled={unchanged || saving}
             className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition active:scale-95 disabled:opacity-50"
           >
-            Save
+            {saving ? "Saving…" : "Save"}
           </button>
         </form>
+        {nameError && (
+          <p role="alert" className="px-4 pb-3 text-xs font-semibold text-destructive">
+            {nameError}
+          </p>
+        )}
         <p className="px-4 pb-4 text-xs text-muted-foreground">
-          Shown in the Home greeting. Leave it empty for a generic hello.
+          Shown in the Home greeting and on the profile picker. Leave it empty for a generic hello.
         </p>
       </Group>
       <Group title="Session">
@@ -1192,7 +1228,7 @@ function ProfilePanel({
         />
       </Group>
       <p className="px-1 text-xs text-muted-foreground">
-        The Standard and Kids profiles have fixed names and pictures on this device.
+        The Standard and Kids sessions have fixed names and pictures.
       </p>
     </Panel>
   );
