@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Compass, Sparkles, Trash2 } from "lucide-react";
+import { Compass, Trash2 } from "lucide-react";
+import { UserRoundArrowLeftIcon } from "@/components/UserRoundArrowLeftIcon";
 import { WatchlistIcon } from "@/components/WatchlistIcon";
 import { removeFromWatchlist, type LibraryEntry, useWatchlist } from "../lib/library-supabase";
 import { triggerHaptic } from "../lib/haptics";
@@ -47,7 +48,7 @@ function WatchlistPage() {
           title="Sign in to sync your watchlist"
           text="Save your favorite movies and series across all your devices."
         >
-          <PrimaryLink to="/account" icon={Sparkles}>
+          <PrimaryLink to="/account" icon={UserRoundArrowLeftIcon}>
             Sign In
           </PrimaryLink>
         </StateMessage>
