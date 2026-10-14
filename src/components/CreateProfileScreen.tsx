@@ -1,0 +1,471 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, Camera, Check, Pencil, UserRound, X } from "lucide-react";
+import { ProfileAvatar } from "./ProfileAvatar";
+import { ProfilePinSheet } from "./ProfilePinSheet";
+import { fileToAvatarDataUrl } from "../lib/avatar-image";
+import { triggerHaptic } from "../lib/haptics";
+import { hasAdultPinSync } from "../lib/library";
+import { avatarOptions, MAX_NAME_LENGTH, MAX_PROFILES, useProfiles } from "../lib/profiles";
+import { updateProfileSettings, useProfileSettings } from "../lib/settings";
+
+function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => {
+        triggerHaptic("selection");
+        onChange(!checked);
+      }}
+      className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${
+        checked ? "bg-primary" : "bg-foreground/20"
+      }`}
+    >
+      <span
+        className={`absolute top-1 size-6 rounded-full bg-white shadow transition-all ${
+          checked ? "left-7" : "left-1"
+        }`}
+      />
+    </button>
+  );
+}
+
+function ToggleRow({
+  title,
+  description,
+  checked,
+  onChange,
+}: {
+  title: string;
+  description: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start gap-4">
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-xl font-semibold leading-tight">{title}</p>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{description}</p>
+      </div>
+      <Toggle checked={checked} onChange={onChange} label={title} />
+    </div>
+  );
+}
+
+function AvatarPicker({
+  name,
+  current,
+  onPick,
+  onClose,
+}: {
+  name: string;
+  current: string | null;
+  onPick: (image: string) => void;
+  onClose: () => void;
+}) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
+  const [working, setWorking] = useState(false);
+  const sample = name.trim() || "A";
+  const customPhoto = current?.startsWith("data:") ? current : null;
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    setError("");
+    setWorking(true);
+    try {
+      onPick(await fileToAvatarDataUrl(file));
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "That photo could not be used.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const tile = (image: string, label: string) => (
+    <button
+      key={image.slice(0, 40)}
+      type="button"
+      aria-label={label}
+      aria-pressed={current === image}
+      onClick={() => onPick(image)}
+      className={`relative rounded-full p-[3px] outline-none transition active:scale-90 focus-visible:ring-2 focus-visible:ring-primary ${
+        current === image ? "ring-2 ring-primary" : ""
+      }`}
+    >
+      <ProfileAvatar
+        profile={{ name: sample, image, isKids: false }}
+        className="size-16 rounded-full"
+      />
+      {current === image && (
+        <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-surface">
+          <Check className="size-3" strokeWidth={3} />
+        </span>
+      )}
+    </button>
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Choose an avatar"
+        onClick={(event) => event.stopPropagation()}
+        className="w-full max-w-md rounded-t-3xl border border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:rounded-3xl"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xl font-extrabold">Choose an avatar</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex size-10 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/70 transition active:scale-90"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <div className="mt-5 grid grid-cols-4 justify-items-center gap-3">
+          <button
+            type="button"
+            disabled={working}
+            onClick={() => fileInput.current?.click()}
+            aria-label="Upload a photo"
+            className="flex size-[4.5rem] flex-col items-center justify-center gap-1 rounded-full border-2 border-dashed border-foreground/30 text-foreground/70 transition active:scale-90 disabled:opacity-50"
+          >
+            <Camera className="size-6" strokeWidth={1.7} />
+            <span className="text-[10px] font-semibold">{working ? "…" : "Photo"}</span>
+          </button>
+          {customPhoto && tile(customPhoto, "Your photo")}
+          {avatarOptions.map((option) => tile(option, `Avatar ${option.replace("avatar-", "")}`))}
+        </div>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => {
+            void onFile(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
+        {error && (
+          <p role="alert" className="mt-4 text-xs font-semibold text-destructive">
+            {error}
+          </p>
+        )}
+        <p className="mt-4 text-xs text-muted-foreground">
+          Photos are resized and saved on this device only.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function CreateProfileScreen({ editId }: { editId?: string | undefined }) {
+  const navigate = useNavigate();
+  const { profiles, loading, canAddProfile, createProfile, updateProfile, deleteProfile } =
+    useProfiles();
+  const editing = editId ? profiles.find((profile) => profile.id === editId) : undefined;
+  const editSettings = useProfileSettings(editId);
+
+  const [name, setName] = useState("");
+  const [image, setImage] = useState<string | null>(null);
+  const [isKids, setIsKids] = useState(false);
+  const [groupWatch, setGroupWatch] = useState(true);
+  const [locked, setLocked] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pinSheet, setPinSheet] = useState<null | "save" | "toggle">(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  const filled = useRef(false);
+
+  // Editing: fill the form once the profile and its lock setting have loaded.
+  useEffect(() => {
+    if (!editId || filled.current || loading || !editing || !editSettings.settings) return;
+    filled.current = true;
+    setName(editing.name);
+    setImage(editing.image);
+    setIsKids(editing.isKids);
+    setGroupWatch(editing.groupWatch);
+    setLocked(editSettings.settings.profileLocked);
+  }, [editId, editing, editSettings.settings, loading]);
+
+  // The profile being edited was deleted (or the link is old): go back to the list.
+  useEffect(() => {
+    if (editId && !loading && !editing) void navigate({ to: "/profiles" });
+  }, [editId, editing, loading, navigate]);
+
+  const goBack = () => {
+    triggerHaptic("light");
+    if (window.history.length > 1) window.history.back();
+    else void navigate({ to: "/profiles" });
+  };
+
+  const save = async (lock: boolean) => {
+    if (busy) return;
+    setError("");
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setError("Enter a profile name.");
+      nameField.current?.focus();
+      return;
+    }
+    if (lock && !hasAdultPinSync()) {
+      setPinSheet("save");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      if (editing) {
+        const result = await updateProfile(editing.id, {
+          name: trimmed,
+          image: image ?? editing.image,
+          isKids,
+          groupWatch,
+        });
+        if (!result.ok) return setError(result.error);
+        await updateProfileSettings(editing.id, { profileLocked: lock });
+        void navigate({ to: "/profiles", search: { selected: editing.id } });
+        return;
+      }
+      const result = await createProfile({
+        name: trimmed,
+        image: image ?? "avatar-default",
+        isKids,
+        groupWatch,
+      });
+      if (!result.ok) return setError(result.error);
+      if (lock) await updateProfileSettings(result.profile.id, { profileLocked: true });
+      triggerHaptic("medium");
+      void navigate({ to: "/profiles", search: { selected: result.profile.id } });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!editing || busy) return;
+    if (!window.confirm(`Delete ${editing.name}? Its watch history and My List will be erased.`))
+      return;
+    setBusy(true);
+    const result = await deleteProfile(editing.id);
+    setBusy(false);
+    if (!result.ok) return setError(result.error);
+    void navigate({ to: "/profiles" });
+  };
+
+  const toggleLock = (next: boolean) => {
+    if (next && !hasAdultPinSync()) {
+      setPinSheet("toggle");
+      return;
+    }
+    setLocked(next);
+  };
+
+  const atLimit = !editId && !loading && !canAddProfile;
+
+  return (
+    <div className="app-canvas flex min-h-[100dvh] flex-col text-foreground">
+      <header className="sticky top-0 z-20 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <div className="mx-auto grid h-16 w-full max-w-md grid-cols-[2.75rem_1fr_2.75rem] items-center px-4">
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label="Go back"
+            className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
+          >
+            <ArrowLeft className="size-6" strokeWidth={1.8} />
+          </button>
+          <h1 className="text-center font-display text-2xl font-bold">
+            {editId ? "Edit Profile" : "Create Profile"}
+          </h1>
+          <span aria-hidden="true" />
+        </div>
+      </header>
+
+      {atLimit ? (
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 text-center">
+          <h2 className="font-display text-xl font-bold">Profile limit reached</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            You can have up to {MAX_PROFILES} profiles. Delete one to make room for a new one.
+          </p>
+          <button
+            type="button"
+            onClick={() => void navigate({ to: "/profiles" })}
+            className="mt-6 h-12 rounded-full bg-primary px-8 text-sm font-bold text-primary-foreground transition active:scale-95"
+          >
+            Back to profiles
+          </button>
+        </main>
+      ) : (
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-8">
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                setPickerOpen(true);
+              }}
+              aria-label="Change avatar"
+              className="group relative size-36 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span className="block size-full overflow-hidden rounded-full bg-foreground/[0.07]">
+                {image ? (
+                  <ProfileAvatar
+                    profile={{ name: name.trim() || "A", image, isKids }}
+                    className="size-full rounded-full"
+                  />
+                ) : (
+                  <span className="flex size-full items-end justify-center">
+                    <UserRound
+                      className="size-28 translate-y-3 text-foreground/20"
+                      strokeWidth={1.2}
+                      fill="currentColor"
+                    />
+                  </span>
+                )}
+              </span>
+              <span className="absolute -bottom-1 -right-1 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-background transition group-active:scale-90">
+                <Pencil className="size-5" strokeWidth={2} />
+              </span>
+            </button>
+          </div>
+
+          <label htmlFor="profile-name" className="mt-10 block text-base">
+            Profile Name
+          </label>
+          <input
+            id="profile-name"
+            ref={nameField}
+            value={name}
+            maxLength={MAX_NAME_LENGTH}
+            autoComplete="off"
+            autoCapitalize="words"
+            enterKeyHint="done"
+            onChange={(event) => {
+              setName(event.target.value);
+              if (error) setError("");
+            }}
+            aria-invalid={Boolean(error) && !name.trim()}
+            className="mt-3 h-16 w-full rounded-full border-2 border-foreground/15 bg-transparent px-6 text-lg outline-none transition focus:border-primary"
+          />
+
+          <div className="mt-10 space-y-7">
+            <ToggleRow
+              title="Group Watch"
+              description="Watch with family and personal friends who are in different places"
+              checked={groupWatch}
+              onChange={setGroupWatch}
+            />
+            <ToggleRow
+              title="Kids Profile"
+              description="A profile with curated content and features with a simplified user interface"
+              checked={isKids}
+              onChange={setIsKids}
+            />
+            {editId && (
+              <ToggleRow
+                title="Profile Lock"
+                description="Ask for the parental PIN before opening this profile"
+                checked={locked}
+                onChange={toggleLock}
+              />
+            )}
+          </div>
+
+          <div className="mt-auto pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-10">
+            {error && (
+              <p role="alert" className="mb-4 text-center text-sm font-semibold text-destructive">
+                {error}
+              </p>
+            )}
+            {editId ? (
+              <>
+                <button
+                  type="button"
+                  disabled={busy || loading}
+                  onClick={() => void save(locked)}
+                  className="flex h-16 w-full items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50"
+                >
+                  {busy ? "Saving…" : "Save changes"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void remove()}
+                  className="mt-3 flex h-14 w-full items-center justify-center text-xl font-medium text-destructive transition active:scale-[0.98] disabled:opacity-50"
+                >
+                  Delete profile
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={busy || loading}
+                  onClick={() => void save(true)}
+                  className="flex h-16 w-full items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50"
+                >
+                  Create Pin
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || loading}
+                  onClick={() => void save(false)}
+                  className="mt-3 flex h-14 w-full items-center justify-center text-xl font-medium text-primary transition active:scale-[0.98] disabled:opacity-50"
+                >
+                  {busy ? "Creating…" : "Without Pin"}
+                </button>
+              </>
+            )}
+          </div>
+        </main>
+      )}
+
+      {pickerOpen && (
+        <AvatarPicker
+          name={name}
+          current={image}
+          onPick={(next) => {
+            setImage(next);
+            setPickerOpen(false);
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
+
+      {pinSheet && (
+        <ProfilePinSheet
+          mode="create"
+          title="Create a 4-digit PIN"
+          description="This profile will ask for the PIN before it opens. The same PIN also protects Kids Mode and 18+ content on this device."
+          onClose={() => setPinSheet(null)}
+          onSuccess={() => {
+            const purpose = pinSheet;
+            setPinSheet(null);
+            if (purpose === "toggle") setLocked(true);
+            else void save(true);
+          }}
+        />
+      )}
+    </div>
+  );
+}

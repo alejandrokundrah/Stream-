@@ -19,7 +19,6 @@ import { Route as MoviesRouteImport } from './routes/movies'
 import { Route as MusicRouteImport } from './routes/music'
 import { Route as PlatformsRouteImport } from './routes/platforms'
 import { Route as ProfileRouteImport } from './routes/profile'
-import { Route as ProfilesRouteImport } from './routes/profiles'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SeriesRouteImport } from './routes/series'
 import { Route as SportsRouteImport } from './routes/sports'
@@ -31,6 +30,8 @@ import { Route as ApiMusicRouteImport } from './routes/api.music'
 import { Route as ApiSportsRouteImport } from './routes/api.sports'
 import { Route as ApiTmdbRouteImport } from './routes/api.tmdb'
 import { Route as ApiWatchlistRouteImport } from './routes/api.watchlist'
+import { Route as ProfilesIndexRouteImport } from './routes/profiles.index'
+import { Route as ProfilesNewRouteImport } from './routes/profiles.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 import { Route as TitleIdTypeRouteImport } from './routes/title.$id.$type'
 
@@ -82,11 +83,6 @@ const PlatformsRoute = PlatformsRouteImport.update({
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfilesRoute = ProfilesRouteImport.update({
-  id: '/profiles',
-  path: '/profiles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -144,6 +140,16 @@ const ApiWatchlistRoute = ApiWatchlistRouteImport.update({
   path: '/api/watchlist',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfilesIndexRoute = ProfilesIndexRouteImport.update({
+  id: '/profiles/',
+  path: '/profiles/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfilesNewRoute = ProfilesNewRouteImport.update({
+  id: '/profiles/new',
+  path: '/profiles/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -166,7 +172,6 @@ export interface FileRoutesByFullPath {
   '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
-  '/profiles': typeof ProfilesRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/sports': typeof SportsRoute
@@ -178,6 +183,8 @@ export interface FileRoutesByFullPath {
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
+  '/profiles/new': typeof ProfilesNewRoute
+  '/profiles/': typeof ProfilesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/title/$id/$type': typeof TitleIdTypeRoute
 }
@@ -192,7 +199,6 @@ export interface FileRoutesByTo {
   '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
-  '/profiles': typeof ProfilesRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/sports': typeof SportsRoute
@@ -204,6 +210,8 @@ export interface FileRoutesByTo {
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
+  '/profiles/new': typeof ProfilesNewRoute
+  '/profiles': typeof ProfilesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/title/$id/$type': typeof TitleIdTypeRoute
 }
@@ -219,7 +227,6 @@ export interface FileRoutesById {
   '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
   '/profile': typeof ProfileRoute
-  '/profiles': typeof ProfilesRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/sports': typeof SportsRoute
@@ -231,6 +238,8 @@ export interface FileRoutesById {
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
+  '/profiles/new': typeof ProfilesNewRoute
+  '/profiles/': typeof ProfilesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/title/$id/$type': typeof TitleIdTypeRoute
 }
@@ -247,7 +256,6 @@ export interface FileRouteTypes {
     | '/music'
     | '/platforms'
     | '/profile'
-    | '/profiles'
     | '/search'
     | '/series'
     | '/sports'
@@ -259,6 +267,8 @@ export interface FileRouteTypes {
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
+    | '/profiles/new'
+    | '/profiles/'
     | '/api/auth/$'
     | '/title/$id/$type'
   fileRoutesByTo: FileRoutesByTo
@@ -273,7 +283,6 @@ export interface FileRouteTypes {
     | '/music'
     | '/platforms'
     | '/profile'
-    | '/profiles'
     | '/search'
     | '/series'
     | '/sports'
@@ -285,6 +294,8 @@ export interface FileRouteTypes {
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
+    | '/profiles/new'
+    | '/profiles'
     | '/api/auth/$'
     | '/title/$id/$type'
   id:
@@ -299,7 +310,6 @@ export interface FileRouteTypes {
     | '/music'
     | '/platforms'
     | '/profile'
-    | '/profiles'
     | '/search'
     | '/series'
     | '/sports'
@@ -311,6 +321,8 @@ export interface FileRouteTypes {
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
+    | '/profiles/new'
+    | '/profiles/'
     | '/api/auth/$'
     | '/title/$id/$type'
   fileRoutesById: FileRoutesById
@@ -326,7 +338,6 @@ export interface RootRouteChildren {
   MusicRoute: typeof MusicRoute
   PlatformsRoute: typeof PlatformsRoute
   ProfileRoute: typeof ProfileRoute
-  ProfilesRoute: typeof ProfilesRoute
   SearchRoute: typeof SearchRoute
   SeriesRoute: typeof SeriesRoute
   SportsRoute: typeof SportsRoute
@@ -338,6 +349,8 @@ export interface RootRouteChildren {
   ApiSportsRoute: typeof ApiSportsRoute
   ApiTmdbRoute: typeof ApiTmdbRoute
   ApiWatchlistRoute: typeof ApiWatchlistRoute
+  ProfilesNewRoute: typeof ProfilesNewRoute
+  ProfilesIndexRoute: typeof ProfilesIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   TitleIdTypeRoute: typeof TitleIdTypeRoute
 }
@@ -412,13 +425,6 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profiles': {
-      id: '/profiles'
-      path: '/profiles'
-      fullPath: '/profiles'
-      preLoaderRoute: typeof ProfilesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -498,6 +504,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWatchlistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profiles/': {
+      id: '/profiles/'
+      path: '/profiles'
+      fullPath: '/profiles/'
+      preLoaderRoute: typeof ProfilesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profiles/new': {
+      id: '/profiles/new'
+      path: '/profiles/new'
+      fullPath: '/profiles/new'
+      preLoaderRoute: typeof ProfilesNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -526,7 +546,6 @@ const rootRouteChildren: RootRouteChildren = {
   MusicRoute: MusicRoute,
   PlatformsRoute: PlatformsRoute,
   ProfileRoute: ProfileRoute,
-  ProfilesRoute: ProfilesRoute,
   SearchRoute: SearchRoute,
   SeriesRoute: SeriesRoute,
   SportsRoute: SportsRoute,
@@ -538,6 +557,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSportsRoute: ApiSportsRoute,
   ApiTmdbRoute: ApiTmdbRoute,
   ApiWatchlistRoute: ApiWatchlistRoute,
+  ProfilesNewRoute: ProfilesNewRoute,
+  ProfilesIndexRoute: ProfilesIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   TitleIdTypeRoute: TitleIdTypeRoute,
 }

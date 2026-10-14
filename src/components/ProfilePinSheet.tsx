@@ -1,0 +1,162 @@
+import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { triggerHaptic } from "../lib/haptics";
+import { getAdultPinLockRemaining, setAdultPin, verifyAdultPin } from "../lib/library";
+
+type ProfilePinSheetProps = {
+  /** `create` sets the device's parental PIN (asked twice); `verify` checks the existing one. */
+  mode: "create" | "verify";
+  title?: string;
+  description?: string;
+  onClose: () => void;
+  onSuccess: () => void;
+};
+
+const PIN_LENGTH = 4;
+
+/**
+ * 4-digit parental PIN prompt used by the profile screens. It is the same device PIN that guards
+ * Kids Mode and 18+ content, so a profile lock never adds a second PIN to remember.
+ */
+export function ProfilePinSheet({
+  mode,
+  title,
+  description,
+  onClose,
+  onSuccess,
+}: ProfilePinSheetProps) {
+  const [pin, setPin] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const firstField = useRef<HTMLInputElement>(null);
+  // Callers pass an inline function; a ref keeps the effect from re-running (and re-focusing) on
+  // every render.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    triggerHaptic("light");
+    const timer = window.setTimeout(() => firstField.current?.focus(), 50);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCloseRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  const submit = async () => {
+    if (busyRef.current) return;
+    setError("");
+    if (pin.length !== PIN_LENGTH) return setError(`Enter exactly ${PIN_LENGTH} digits.`);
+    if (mode === "create" && pin !== confirm) return setError("The two PINs do not match.");
+    const wait = getAdultPinLockRemaining();
+    if (wait > 0) return setError("Too many attempts. Try again in 30 seconds.");
+
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      if (mode === "create") {
+        const result = await setAdultPin(pin);
+        if (!result.ok) return setError(result.reason);
+      } else if (!(await verifyAdultPin(pin))) {
+        triggerHaptic("heavy");
+        return setError("That PIN is not correct.");
+      }
+      triggerHaptic("medium");
+      onSuccess();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const heading = title ?? (mode === "create" ? "Create a 4-digit PIN" : "Enter your PIN");
+  const body =
+    description ??
+    (mode === "create"
+      ? "This PIN also protects Kids Mode and 18+ content on this device. It is stored only as a hash."
+      : "Enter the parental PIN to open this profile.");
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profile-pin-title"
+        onClick={(event) => event.stopPropagation()}
+        className="w-full max-w-sm rounded-3xl border border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="eyebrow">Parental controls</p>
+            <h2 id="profile-pin-title" className="mt-1 font-display text-xl font-extrabold">
+              {heading}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/70 transition active:scale-90"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{body}</p>
+
+        <input
+          ref={firstField}
+          inputMode="numeric"
+          autoComplete="off"
+          type="password"
+          maxLength={PIN_LENGTH}
+          value={pin}
+          aria-label="PIN"
+          onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && mode === "verify") void submit();
+          }}
+          placeholder="••••"
+          className="mt-5 h-14 w-full rounded-2xl border border-border bg-foreground/[0.05] text-center text-2xl tracking-[0.5em] text-foreground outline-none focus:border-primary"
+        />
+        {mode === "create" && (
+          <input
+            inputMode="numeric"
+            autoComplete="off"
+            type="password"
+            maxLength={PIN_LENGTH}
+            value={confirm}
+            aria-label="Repeat PIN"
+            onChange={(event) => setConfirm(event.target.value.replace(/\D/g, ""))}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") void submit();
+            }}
+            placeholder="Repeat PIN"
+            className="mt-3 h-12 w-full rounded-2xl border border-border bg-foreground/[0.05] text-center text-sm tracking-[0.35em] text-foreground outline-none focus:border-primary"
+          />
+        )}
+        {error && (
+          <p role="alert" className="mt-3 text-xs font-semibold text-destructive">
+            {error}
+          </p>
+        )}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void submit()}
+          className="mt-5 min-h-12 w-full rounded-full bg-primary text-sm font-bold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50"
+        >
+          {busy ? "Checking…" : mode === "create" ? "Save PIN" : "Continue"}
+        </button>
+      </div>
+    </div>
+  );
+}

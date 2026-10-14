@@ -2,7 +2,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { AudioLines, CircleUserRound, LayoutGrid, Search } from "lucide-react";
 import { WatchlistIcon } from "./WatchlistIcon";
 import { triggerHaptic } from "../lib/haptics";
-import { useProfiles } from "../lib/profiles";
+import { isProfileFlowPath, useProfiles } from "../lib/profiles";
 import { useTranslation } from "../lib/i18n";
 
 const tabs = [
@@ -41,6 +41,9 @@ export function MobileNavBar() {
   const { isKids } = useProfiles();
   const { t } = useTranslation();
   const visibleTabs = tabs.filter((tab) => !(isKids && "hideForKids" in tab && tab.hideForKids));
+
+  // The profile screens are full-screen, with their own buttons at the bottom.
+  if (isProfileFlowPath(pathname)) return null;
 
   return (
     <nav

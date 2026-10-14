@@ -3,6 +3,8 @@ export type LocalProfileRecord = {
   name: string;
   avatar: string;
   isKids: boolean;
+  /** Preference saved from the Create Profile screen. There is no Group Watch feature behind it yet. */
+  groupWatch?: boolean;
   createdAt: number;
   lastActiveAt: number;
 };
@@ -316,14 +318,19 @@ const migrateLegacyStorage = async () => {
   await setMeta("legacyMigrationComplete", true);
 };
 
-async function ensureFixedProfiles() {
+/**
+ * The app used to have exactly two fixed profiles and recreated them on every start. Profiles can
+ * now be added, renamed and deleted, so the two starter profiles are only created when the device
+ * has none at all. Anything the person deleted stays deleted.
+ */
+async function ensureStarterProfiles() {
   const db = await openDatabase();
   const existingProfiles = await requestResult<LocalProfileRecord[]>(
     db.transaction(PROFILE_STORE, "readonly").objectStore(PROFILE_STORE).getAll(),
   );
-  const existingIds = new Set(existingProfiles.map((p) => p.id));
+  if (existingProfiles.length > 0) return;
   const now = Date.now();
-  const fixedProfiles: LocalProfileRecord[] = [
+  const starterProfiles: LocalProfileRecord[] = [
     {
       id: "standard-session",
       name: "Standard",
@@ -341,18 +348,39 @@ async function ensureFixedProfiles() {
       lastActiveAt: now + 1,
     },
   ];
-  const toCreate = fixedProfiles.filter((p) => !existingIds.has(p.id));
-  if (toCreate.length > 0) {
-    const transaction = db.transaction(PROFILE_STORE, "readwrite");
-    toCreate.forEach((profile) => transaction.objectStore(PROFILE_STORE).put(profile));
-    await transactionDone(transaction);
+  const transaction = db.transaction(PROFILE_STORE, "readwrite");
+  starterProfiles.forEach((profile) => transaction.objectStore(PROFILE_STORE).put(profile));
+  await transactionDone(transaction);
+}
+
+const ACTIVE_PROFILE_KEY = "streamplus:active-profile";
+const SESSION_MODE_KEY = "streamplus:session-mode";
+const PROFILE_MODEL_KEY = "streamplus:profile-model";
+
+/**
+ * Before profiles were selectable, "Kids Mode" was a flag in localStorage (`session-mode`) and the
+ * profile id was derived from it. Carry that choice over once, then stop reading the old flag so a
+ * stale "kids" can never override the profile the person picks later.
+ */
+function migrateSessionMode() {
+  if (typeof window === "undefined") return;
+  try {
+    if (window.localStorage.getItem(PROFILE_MODEL_KEY) === "2") return;
+    if (window.localStorage.getItem(SESSION_MODE_KEY) === "kids") {
+      window.localStorage.setItem(ACTIVE_PROFILE_KEY, "kids-session");
+    }
+    window.localStorage.removeItem(SESSION_MODE_KEY);
+    window.localStorage.setItem(PROFILE_MODEL_KEY, "2");
+  } catch {
+    // Storage disabled: the app starts on the default profile.
   }
 }
 
 export const initializeLocalDatabase = async () => {
   await openDatabase();
   await migrateLegacyStorage();
-  await ensureFixedProfiles();
+  await ensureStarterProfiles();
+  migrateSessionMode();
 };
 
 export const listLocalProfiles = () => readAll<LocalProfileRecord>(PROFILE_STORE);
@@ -365,20 +393,51 @@ export const saveLocalProfile = async (profile: LocalProfileRecord) => {
 };
 
 export const setLocalActiveProfile = async (profileId: string) => {
+  try {
+    window.localStorage.setItem(ACTIVE_PROFILE_KEY, profileId);
+  } catch {
+    // The IndexedDB copy below still records the choice.
+  }
   await setMeta("activeProfileId", profileId);
-  window.localStorage.setItem("streamplus:active-profile", profileId);
 };
 
 export const getLocalActiveProfile = () => getMeta<string | null>("activeProfileId", null);
 
+/**
+ * The profile everything is saved under. localStorage is read first because it is what the
+ * profile switcher writes synchronously; IndexedDB is the fallback. A stored id that no longer
+ * exists (the profile was deleted) falls back to the first non-Kids profile.
+ */
+export const resolveActiveProfileId = async (): Promise<string> => {
+  const profiles = await listLocalProfiles();
+  let stored: string | null = null;
+  try {
+    stored = window.localStorage.getItem(ACTIVE_PROFILE_KEY);
+  } catch {
+    stored = null;
+  }
+  const metaId = stored ? null : await getLocalActiveProfile();
+  const wanted = stored ?? metaId;
+  const match =
+    profiles.find((profile) => profile.id === wanted) ??
+    [...profiles].sort((a, b) => a.createdAt - b.createdAt).find((profile) => !profile.isKids) ??
+    profiles[0];
+  return match?.id ?? "standard-session";
+};
+
 export const deleteLocalProfile = async (profileId: string) => {
   const db = await openDatabase();
   const transaction = db.transaction(
-    [PROFILE_STORE, HISTORY_STORE, MY_LIST_STORE, PROFILE_SETTINGS_STORE],
+    [PROFILE_STORE, HISTORY_STORE, MY_LIST_STORE, PROFILE_SETTINGS_STORE, LIVE_FAVORITES_STORE],
     "readwrite",
   );
   transaction.objectStore(PROFILE_STORE).delete(profileId);
   transaction.objectStore(PROFILE_SETTINGS_STORE).delete(profileId);
+  const liveFavorites = transaction.objectStore(LIVE_FAVORITES_STORE);
+  const liveRows = await requestResult<LiveFavoritesRecord[]>(
+    liveFavorites.index("profileId").getAll(profileId),
+  );
+  liveRows.forEach((row) => liveFavorites.delete(row.id));
   const history = transaction.objectStore(HISTORY_STORE);
   const historyRows = await requestResult<LocalHistoryRecord[]>(
     history.index("profileId").getAll(profileId),

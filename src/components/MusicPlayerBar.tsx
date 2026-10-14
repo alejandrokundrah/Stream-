@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { ChevronDown, Music, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { Slider } from "./ui/slider";
 import { formatDuration, musicApi } from "../lib/music-client";
 import { useMusicPlayer } from "../lib/music-player";
 import { registerOverlayClose } from "../lib/overlay";
+import { isProfileFlowPath } from "../lib/profiles";
 import { triggerHaptic } from "../lib/haptics";
 import type { MusicTrack } from "../lib/music-types";
 
@@ -299,8 +301,9 @@ export function MusicPlayerBar() {
   const player = useMusicPlayer();
   const { current, playing, error, expanded, setExpanded } = player;
   const time = useTrackTime(playing);
+  const pathname = useLocation().pathname;
 
-  if (!current) return null;
+  if (!current || isProfileFlowPath(pathname)) return null;
   const duration = time.duration || current.duration || 0;
   const progress = duration ? Math.min(100, (time.position / duration) * 100) : 0;
 

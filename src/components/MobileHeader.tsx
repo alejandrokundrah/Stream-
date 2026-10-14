@@ -214,7 +214,14 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
       >
         {/* Mobile: greeting */}
         <div className="flex items-center gap-3 px-5 pb-3 pt-2 desk:hidden">
-          <ProfileAvatar profile={activeProfile} className="size-12 rounded-full text-lg" />
+          <Link
+            to="/profiles"
+            aria-label="Switch profile"
+            onClick={() => triggerHaptic("light")}
+            className="shrink-0 rounded-full transition active:scale-90"
+          >
+            <ProfileAvatar profile={activeProfile} className="size-12 rounded-full text-lg" />
+          </Link>
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-lg font-bold leading-tight text-foreground">
               {isKids

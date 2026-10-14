@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { watchlistCreateSchema } from "./api-validation";
 import {
-  getLocalActiveProfile,
   initializeLocalDatabase,
   listLocalHistory,
   listLocalMyList,
@@ -13,7 +12,7 @@ import {
   saveLocalHistory,
   saveLocalMyList,
   saveLocalLiveFavorite,
-  setLocalActiveProfile,
+  resolveActiveProfileId,
 } from "./local-db";
 
 export type MediaKind = "movie" | "tv";
@@ -700,17 +699,9 @@ function localRecordWatch(entry: LibraryEntry): void {
 
 async function activeProfileId() {
   await initializeLocalDatabase();
-  // Use session mode from localStorage to determine active profile
-  // This matches the behavior of useProfiles() hook
-  if (typeof window !== "undefined") {
-    const mode = window.localStorage.getItem("streamplus:session-mode");
-    if (mode === "kids") return "kids-session";
-  }
-  const profileId = await getLocalActiveProfile();
-  if (profileId) return profileId;
-  // No active profile set yet - default to standard-session
-  await setLocalActiveProfile("standard-session");
-  return "standard-session";
+  // The profile the person picked on the Choose Profile screen (falls back to the first
+  // standard profile if that one was deleted).
+  return resolveActiveProfileId();
 }
 
 const toContentId = (entry: Pick<LibraryEntry, "mediaId" | "mediaType">) =>
