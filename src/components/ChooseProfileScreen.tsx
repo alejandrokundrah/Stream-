@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, Pencil, Plus } from "lucide-react";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { ProfilePinSheet } from "./ProfilePinSheet";
+import { hasProfilePin } from "../lib/profile-pin";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles, type StreamProfile } from "../lib/profiles";
 import { tmdbFetch } from "../lib/tmdb-client";
@@ -116,7 +117,10 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
     useProfiles();
   const [selectedId, setSelectedId] = useState<string | null>(preselectedId ?? null);
   const [managing, setManaging] = useState(false);
-  const [pinFor, setPinFor] = useState<StreamProfile | null>(null);
+  const [pinFor, setPinFor] = useState<{
+    profile: StreamProfile;
+    purpose: "open" | "edit";
+  } | null>(null);
   const [entering, setEntering] = useState(false);
   const [error, setError] = useState("");
   const [canGoBack, setCanGoBack] = useState(false);
@@ -147,7 +151,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
     if (entering || loading) return;
     setError("");
     if (await profileNeedsPin(selected.id)) {
-      setPinFor(selected);
+      setPinFor({ profile: selected, purpose: "open" });
       return;
     }
     await enter(selected);
@@ -157,6 +161,11 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
     triggerHaptic("selection");
     setError("");
     if (managing) {
+      // A profile with its own PIN can only be edited by someone who knows it.
+      if (profile.id !== activeProfile.id && hasProfilePin(profile.id)) {
+        setPinFor({ profile, purpose: "edit" });
+        return;
+      }
       void navigate({ to: "/profiles/new", search: { edit: profile.id } });
       return;
     }
@@ -285,12 +294,20 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
       {pinFor && (
         <ProfilePinSheet
           mode="verify"
-          description={`Enter the parental PIN to open ${pinFor.name}.`}
+          {...(hasProfilePin(pinFor.profile.id) ? { target: pinFor.profile.id } : {})}
+          title={`Enter ${pinFor.profile.name}'s PIN`}
+          description={
+            hasProfilePin(pinFor.profile.id)
+              ? `Enter the secret PIN to ${pinFor.purpose === "edit" ? "edit" : "open"} ${pinFor.profile.name}.`
+              : `Enter the parental PIN to open ${pinFor.profile.name}.`
+          }
           onClose={() => setPinFor(null)}
           onSuccess={() => {
-            const profile = pinFor;
+            const { profile, purpose } = pinFor;
             setPinFor(null);
-            void enter(profile);
+            if (purpose === "edit")
+              void navigate({ to: "/profiles/new", search: { edit: profile.id } });
+            else void enter(profile);
           }}
         />
       )}

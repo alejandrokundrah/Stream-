@@ -78,12 +78,13 @@ type SettingsRowData = {
   /** Opens one of the in-page panels. */
   section?: Section;
   /** Navigates to another route instead. */
-  href?: "/account";
+  href?: "/account" | "/signin";
   /** Show the current interface language on the right, like the design. */
   showLanguage?: boolean;
 };
 
 const generalRows: SettingsRowData[] = [
+  { label: "Sign In / Create Account", icon: UserRound, href: "/signin" },
   { label: "Edit Profile", icon: UserRound, section: "profile" },
   { label: "Change Password", icon: LockKeyhole, href: "/account" },
   { label: "Notifications", icon: Bell, section: "notifications" },
@@ -565,9 +566,9 @@ export function ProfileSettingsHub() {
                   triggerHaptic("medium");
                   void navigate({ to: "/profiles" });
                 }}
-                onOpenAccount={() => {
+                onOpenAccount={(to) => {
                   triggerHaptic("light");
-                  void navigate({ to: "/account" });
+                  void navigate({ to });
                 }}
               />
             ) : (
@@ -609,7 +610,7 @@ function HubContent({
   interfaceLanguage: string;
   openSection: (section: Section) => void;
   onSwitchProfile: () => void;
-  onOpenAccount: () => void;
+  onOpenAccount: (to: "/account" | "/signin") => void;
 }) {
   const renderRows = (rows: SettingsRowData[]) =>
     rows.map((row) => (
@@ -620,7 +621,7 @@ function HubContent({
         value={row.showLanguage ? interfaceLanguage : undefined}
         onClick={() => {
           triggerHaptic("light");
-          if (row.href) onOpenAccount();
+          if (row.href) onOpenAccount(row.href);
           else if (row.section) openSection(row.section);
         }}
       />
