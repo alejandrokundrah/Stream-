@@ -566,9 +566,9 @@ export function ProfileSettingsHub() {
                   triggerHaptic("medium");
                   void navigate({ to: "/profiles" });
                 }}
-                onOpenAccount={() => {
+                onOpenAccount={(to) => {
                   triggerHaptic("light");
-                  void navigate({ to: "/account" });
+                  void navigate({ to });
                 }}
               />
             ) : (
@@ -610,7 +610,7 @@ function HubContent({
   interfaceLanguage: string;
   openSection: (section: Section) => void;
   onSwitchProfile: () => void;
-  onOpenAccount: () => void;
+  onOpenAccount: (to: "/account" | "/signin") => void;
 }) {
   const renderRows = (rows: SettingsRowData[]) =>
     rows.map((row) => (
@@ -621,7 +621,7 @@ function HubContent({
         value={row.showLanguage ? interfaceLanguage : undefined}
         onClick={() => {
           triggerHaptic("light");
-          if (row.href) onOpenAccount();
+          if (row.href) onOpenAccount(row.href);
           else if (row.section) openSection(row.section);
         }}
       />
