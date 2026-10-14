@@ -1150,7 +1150,11 @@ function ProfilePanel({
   const shownName = settings.display_name || profile.name;
   // The Standard and Kids sessions are built in and cannot be renamed; real profiles can.
   const renamable = profile.id !== "standard-session" && profile.id !== "kids-session";
-  const unchanged = trimmedName === shownName;
+  // Also counts as a change when the profile's own name is out of step with the display name (an
+  // older save only changed the display name), so one tap on Save brings them back together.
+  const unchanged =
+    trimmedName === settings.display_name &&
+    (!renamable || !trimmedName || trimmedName === profile.name);
 
   const saveName = async () => {
     if (saving || unchanged) return;
