@@ -81,6 +81,7 @@ export const Route = createFileRoute("/api/livescores")({
               ][])
             : []),
         ];
+        const failures: { source: string; message: string }[] = [];
         for (const [source, run] of attempts) {
           try {
             const matches = await run();
@@ -92,6 +93,7 @@ export const Route = createFileRoute("/api/livescores")({
               `Live scores (${source}) failed:`,
               error instanceof Error ? error.message : error,
             );
+            failures.push({ source, message: error instanceof Error ? error.message : "failed" });
           }
         }
         // A slightly old answer beats an error screen.
@@ -100,7 +102,15 @@ export const Route = createFileRoute("/api/livescores")({
             { matches: cache.matches, source: cache.source, stale: true },
             { headers },
           );
-        return Response.json({ error: "unavailable" }, { status: 502 });
+        return Response.json(
+          {
+            error: "unavailable",
+            // Which source failed and why (no keys), so a blank Sports page can be diagnosed.
+            failures,
+            sportmonksConfigured: Boolean(sportmonksToken),
+          },
+          { status: 502 },
+        );
       },
     },
   },
