@@ -15,7 +15,9 @@ import {
 import { triggerHaptic } from "../lib/haptics";
 import { useProfileSettings } from "../lib/settings-supabase";
 import { useProfiles } from "../lib/profiles-supabase";
+import { NotificationsSheet } from "./NotificationsSheet";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { useNotifications } from "../lib/use-notifications";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { useTranslation } from "../lib/i18n";
 
@@ -24,56 +26,6 @@ type MobileHeaderProps = {
   activeFilter?: string;
   onSelectFilter?: (filter: string) => void;
 };
-
-type NotificationItem = {
-  id: string;
-  title: string;
-  message: string;
-  time: string;
-  icon: typeof Film;
-};
-
-const NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: "notif-1",
-    title: "STREAM+ 2.0 Live",
-    message: "Experience our redesigned 4K HDR cinema player & custom audio.",
-    time: "Just now",
-    icon: Sparkles,
-  },
-  {
-    id: "notif-2",
-    title: "Trending Movies Updated",
-    message: "New blockbuster releases and award-winning series added today.",
-    time: "2h ago",
-    icon: Flame,
-  },
-  {
-    id: "notif-3",
-    title: "Local Sync Active",
-    message: "Your watchlist and playback positions are synced locally.",
-    time: "1d ago",
-    icon: Film,
-  },
-];
-
-// Only the ids of read notifications are stored. The icons are components and
-// cannot survive JSON, so they always come from NOTIFICATIONS above.
-const READ_KEY = "streamplus:notifications-read";
-const DEFAULT_READ = ["notif-3"];
-
-function loadReadIds(): string[] {
-  if (typeof window === "undefined") return DEFAULT_READ;
-  try {
-    const saved = localStorage.getItem(READ_KEY);
-    const parsed: unknown = saved ? JSON.parse(saved) : DEFAULT_READ;
-    return Array.isArray(parsed)
-      ? parsed.filter((id): id is string => typeof id === "string")
-      : DEFAULT_READ;
-  } catch {
-    return DEFAULT_READ;
-  }
-}
 
 export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   const navigate = useNavigate();
@@ -86,11 +38,9 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   const [mounted, setMounted] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [readIds, setReadIds] = useState<string[]>(DEFAULT_READ);
 
   useEffect(() => {
     setMounted(true);
-    setReadIds(loadReadIds());
   }, []);
 
   useEffect(() => {
@@ -100,27 +50,18 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const unreadCount = NOTIFICATIONS.filter((n) => !readIds.includes(n.id)).length;
-
-  const persistRead = (ids: string[]) => {
-    setReadIds(ids);
-    try {
-      localStorage.setItem(READ_KEY, JSON.stringify(ids));
-    } catch {
-      // Ignore
-    }
-  };
-
-  const markAllRead = () => {
-    triggerHaptic("medium");
-    persistRead(NOTIFICATIONS.map((n) => n.id));
-  };
-
-  const markRead = (id: string) => {
-    if (readIds.includes(id)) return;
-    triggerHaptic("selection");
-    persistRead([...readIds, id]);
-  };
+  const {
+    items: notifications,
+    readIds,
+    unreadCount,
+    isLoading: notificationsLoading,
+    markRead,
+    markAllRead,
+  } = useNotifications({
+    profileId: activeProfile?.id,
+    settings: profileSettings.settings,
+    kidsOnly: isKids,
+  });
 
   const closeNotifications = () => {
     triggerHaptic("light");
@@ -349,119 +290,19 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
         </div>
       </header>
 
-      {/* Notifications: full-screen sheet on touch devices, side panel on desktop */}
       {notifOpen && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
-          onClick={closeNotifications}
-        >
-          <div
-            className="app-canvas flex h-full w-full flex-col shadow-2xl animate-in slide-in-from-right duration-200 desk:max-w-md desk:rounded-l-3xl"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Notifications"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <header className="border-b border-border pt-[env(safe-area-inset-top)]">
-              <div className="grid h-16 grid-cols-[2.75rem_1fr_2.75rem] items-center px-4">
-                <button
-                  type="button"
-                  onClick={closeNotifications}
-                  aria-label="Close notifications"
-                  className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
-                >
-                  <ArrowLeft className="size-6" strokeWidth={1.8} />
-                </button>
-                <h2 className="text-center font-display text-lg font-semibold">Notifications</h2>
-                {unreadCount > 0 ? (
-                  <button
-                    type="button"
-                    onClick={markAllRead}
-                    aria-label="Mark all as read"
-                    className="flex size-11 items-center justify-center rounded-full text-primary transition hover:bg-primary/10 active:scale-90"
-                  >
-                    <CheckCheck className="size-6" strokeWidth={1.8} />
-                  </button>
-                ) : (
-                  <span aria-hidden="true" />
-                )}
-              </div>
-            </header>
-
-            <div className="flex-1 overflow-y-auto px-5 py-5">
-              {unreadCount > 0 && (
-                <p className="mb-3 text-sm font-semibold text-primary">{unreadCount} new</p>
-              )}
-              <ul className="space-y-3">
-                {NOTIFICATIONS.map((notif) => {
-                  const Icon = notif.icon;
-                  const read = readIds.includes(notif.id);
-                  return (
-                    <li key={notif.id}>
-                      <button
-                        type="button"
-                        onClick={() => markRead(notif.id)}
-                        className="card-soft flex w-full items-start gap-4 rounded-2xl p-4 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      >
-                        <span
-                          className={`flex size-11 shrink-0 items-center justify-center rounded-full ${
-                            read
-                              ? "bg-foreground/[0.06] text-foreground/45"
-                              : "bg-primary/10 text-primary"
-                          }`}
-                        >
-                          <Icon className="size-5" strokeWidth={1.8} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center justify-between gap-3">
-                            <span
-                              className={`truncate text-[15px] ${
-                                read
-                                  ? "font-medium text-foreground/70"
-                                  : "font-bold text-foreground"
-                              }`}
-                            >
-                              {notif.title}
-                            </span>
-                            <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-                              {notif.time}
-                              {!read && (
-                                <span className="size-2 rounded-full bg-primary">
-                                  <span className="sr-only">Unread</span>
-                                </span>
-                              )}
-                            </span>
-                          </span>
-                          <span
-                            className={`mt-1 block text-sm leading-relaxed ${
-                              read ? "text-muted-foreground/80" : "text-muted-foreground"
-                            }`}
-                          >
-                            {notif.message}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            <div className="border-t border-border px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
-              <Link
-                to="/explore"
-                onClick={() => {
-                  closeNotifications();
-                  triggerHaptic("light");
-                }}
-                className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-base font-semibold text-primary-foreground transition active:scale-[0.98]"
-              >
-                <span>Browse what&apos;s new</span>
-                <ArrowRight className="size-5" />
-              </Link>
-            </div>
-          </div>
-        </div>
+        <NotificationsSheet
+          items={notifications}
+          readIds={readIds}
+          loading={notificationsLoading}
+          unreadCount={unreadCount}
+          onClose={closeNotifications}
+          onMarkRead={markRead}
+          onMarkAllRead={() => {
+            triggerHaptic("medium");
+            markAllRead();
+          }}
+        />
       )}
     </>
   );

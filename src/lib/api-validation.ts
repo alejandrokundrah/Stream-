@@ -18,6 +18,9 @@ export const historySchema = z
   })
   .strict();
 
+/** Deleting an account must be asked for explicitly: the body has to carry the confirmation word. */
+export const accountDeleteSchema = z.object({ confirm: z.literal("DELETE") }).strict();
+
 export const securityAlertSchema = z
   .object({
     event: z.enum([

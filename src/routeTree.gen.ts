@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as ClipsRouteImport } from './routes/clips'
+import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as DevicesRouteImport } from './routes/devices'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as KidsRouteImport } from './routes/kids'
@@ -29,6 +30,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SportsRouteImport } from './routes/sports'
 import { Route as TopSearchesRouteImport } from './routes/top-searches'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
+import { Route as ApiAccountRouteImport } from './routes/api.account'
 import { Route as ApiHistoryRouteImport } from './routes/api.history'
 import { Route as ApiLivescoresRouteImport } from './routes/api.livescores'
 import { Route as ApiMatureRouteImport } from './routes/api.mature'
@@ -55,6 +57,11 @@ const AccountRoute = AccountRouteImport.update({
 const ClipsRoute = ClipsRouteImport.update({
   id: '/clips',
   path: '/clips',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeleteAccountRoute = DeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DevicesRoute = DevicesRouteImport.update({
@@ -142,6 +149,11 @@ const WatchlistRoute = WatchlistRouteImport.update({
   path: '/watchlist',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAccountRoute = ApiAccountRouteImport.update({
+  id: '/api/account',
+  path: '/api/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHistoryRoute = ApiHistoryRouteImport.update({
   id: '/api/history',
   path: '/api/history',
@@ -207,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/clips': typeof ClipsRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/devices': typeof DevicesRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
@@ -224,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/sports': typeof SportsRoute
   '/top-searches': typeof TopSearchesRoute
   '/watchlist': typeof WatchlistRoute
+  '/api/account': typeof ApiAccountRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/livescores': typeof ApiLivescoresRoute
   '/api/mature': typeof ApiMatureRoute
@@ -241,6 +255,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/clips': typeof ClipsRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/devices': typeof DevicesRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
@@ -258,6 +273,7 @@ export interface FileRoutesByTo {
   '/sports': typeof SportsRoute
   '/top-searches': typeof TopSearchesRoute
   '/watchlist': typeof WatchlistRoute
+  '/api/account': typeof ApiAccountRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/livescores': typeof ApiLivescoresRoute
   '/api/mature': typeof ApiMatureRoute
@@ -276,6 +292,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/clips': typeof ClipsRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/devices': typeof DevicesRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
@@ -293,6 +310,7 @@ export interface FileRoutesById {
   '/sports': typeof SportsRoute
   '/top-searches': typeof TopSearchesRoute
   '/watchlist': typeof WatchlistRoute
+  '/api/account': typeof ApiAccountRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/livescores': typeof ApiLivescoresRoute
   '/api/mature': typeof ApiMatureRoute
@@ -312,6 +330,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/clips'
+    | '/delete-account'
     | '/devices'
     | '/explore'
     | '/kids'
@@ -329,6 +348,7 @@ export interface FileRouteTypes {
     | '/sports'
     | '/top-searches'
     | '/watchlist'
+    | '/api/account'
     | '/api/history'
     | '/api/livescores'
     | '/api/mature'
@@ -346,6 +366,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/clips'
+    | '/delete-account'
     | '/devices'
     | '/explore'
     | '/kids'
@@ -363,6 +384,7 @@ export interface FileRouteTypes {
     | '/sports'
     | '/top-searches'
     | '/watchlist'
+    | '/api/account'
     | '/api/history'
     | '/api/livescores'
     | '/api/mature'
@@ -380,6 +402,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/clips'
+    | '/delete-account'
     | '/devices'
     | '/explore'
     | '/kids'
@@ -397,6 +420,7 @@ export interface FileRouteTypes {
     | '/sports'
     | '/top-searches'
     | '/watchlist'
+    | '/api/account'
     | '/api/history'
     | '/api/livescores'
     | '/api/mature'
@@ -415,6 +439,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
   ClipsRoute: typeof ClipsRoute
+  DeleteAccountRoute: typeof DeleteAccountRoute
   DevicesRoute: typeof DevicesRoute
   ExploreRoute: typeof ExploreRoute
   KidsRoute: typeof KidsRoute
@@ -432,6 +457,7 @@ export interface RootRouteChildren {
   SportsRoute: typeof SportsRoute
   TopSearchesRoute: typeof TopSearchesRoute
   WatchlistRoute: typeof WatchlistRoute
+  ApiAccountRoute: typeof ApiAccountRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiLivescoresRoute: typeof ApiLivescoresRoute
   ApiMatureRoute: typeof ApiMatureRoute
@@ -467,6 +493,13 @@ declare module '@tanstack/react-router' {
       path: '/clips'
       fullPath: '/clips'
       preLoaderRoute: typeof ClipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delete-account': {
+      id: '/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof DeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/devices': {
@@ -588,6 +621,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WatchlistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/account': {
+      id: '/api/account'
+      path: '/api/account'
+      fullPath: '/api/account'
+      preLoaderRoute: typeof ApiAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/history': {
       id: '/api/history'
       path: '/api/history'
@@ -679,6 +719,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
   ClipsRoute: ClipsRoute,
+  DeleteAccountRoute: DeleteAccountRoute,
   DevicesRoute: DevicesRoute,
   ExploreRoute: ExploreRoute,
   KidsRoute: KidsRoute,
@@ -696,6 +737,7 @@ const rootRouteChildren: RootRouteChildren = {
   SportsRoute: SportsRoute,
   TopSearchesRoute: TopSearchesRoute,
   WatchlistRoute: WatchlistRoute,
+  ApiAccountRoute: ApiAccountRoute,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiLivescoresRoute: ApiLivescoresRoute,
   ApiMatureRoute: ApiMatureRoute,

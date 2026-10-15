@@ -9,6 +9,7 @@
  */
 
 const GENRES = /^\d{1,6}(?:[,|]\d{1,6}){0,9}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const APPEND_TO_RESPONSE = new Set(["credits", "recommendations", "similar", "videos", "images"]);
 
 /** Every parameter name the app sends, and what a valid value looks like. */
@@ -20,6 +21,10 @@ const PARAM_RULES = new Map<string, (value: string) => boolean>([
   ["with_original_language", (v) => /^[a-z]{2,3}$/.test(v)],
   ["vote_count", (v) => /^\d{1,6}$/.test(v)],
   ["vote_count.gte", (v) => /^\d{1,6}$/.test(v)],
+  ["primary_release_date.gte", (v) => DATE.test(v)],
+  ["primary_release_date.lte", (v) => DATE.test(v)],
+  ["first_air_date.gte", (v) => DATE.test(v)],
+  ["first_air_date.lte", (v) => DATE.test(v)],
   ["include_video", (v) => v === "true" || v === "false"],
   ["append_to_response", (v) => v.split(",").every((part) => APPEND_TO_RESPONSE.has(part))],
 ]);

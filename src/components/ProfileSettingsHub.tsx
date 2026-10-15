@@ -82,7 +82,7 @@ type SettingsRowData = {
   /** Opens one of the in-page panels. */
   section?: Section;
   /** Navigates to another route instead. */
-  href?: "/account" | "/signin" | "/devices";
+  href?: "/account" | "/signin" | "/devices" | "/delete-account";
   /** Show the current interface language on the right, like the design. */
   showLanguage?: boolean;
 };
@@ -835,7 +835,7 @@ function HubContent({
   signingOut: boolean;
   openSection: (section: Section) => void;
   onSwitchProfile: () => void;
-  onOpenAccount: (to: "/account" | "/signin" | "/devices") => void;
+  onOpenAccount: (to: "/account" | "/signin" | "/devices" | "/delete-account") => void;
   onSignOut: () => void;
 }) {
   const renderRows = (rows: SettingsRowData[]) =>
@@ -879,6 +879,14 @@ function HubContent({
               danger
               disabled={signingOut}
               onClick={onSignOut}
+            />
+          )}
+          {isAuthenticated && (
+            <SettingsRow
+              label="Delete Account"
+              icon={Trash2}
+              danger
+              onClick={() => onOpenAccount("/delete-account")}
             />
           )}
         </div>
