@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   ExternalLink,
+  Heart,
   Play,
   Radio,
   SatelliteDish,
@@ -113,22 +114,24 @@ function ChannelTile({
             {channel.quality}
           </span>
         )}
-        <div className="absolute top-1.5 left-1.5 flex gap-1">
+        <div className="absolute left-1 top-1">
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onToggleFavorite();
             }}
+            onKeyDown={(e) => e.stopPropagation()}
             aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
             aria-pressed={isFavorite}
-            className="flex size-7 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm text-white transition hover:bg-black/70 active:scale-95"
+            className="flex size-10 items-center justify-center rounded-full text-white transition active:scale-90"
           >
-            {isFavorite ? (
-              <Radio className="size-4 fill-current text-primary" />
-            ) : (
-              <Plus className="size-4 stroke-current" strokeWidth={2.5} />
-            )}
+            <span className="flex size-8 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm transition hover:bg-black/75">
+              <Heart
+                className={`size-[18px] ${isFavorite ? "fill-primary text-primary" : "text-white"}`}
+                strokeWidth={2.2}
+              />
+            </span>
           </button>
         </div>
         <span className="absolute bottom-1.5 right-1.5 flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100">
@@ -281,6 +284,14 @@ function LiveTvPage() {
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const [favoriteEntries, setFavoriteEntries] = useState<LiveFavoriteEntry[]>([]);
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
+  const [favoriteNotice, setFavoriteNotice] = useState<string | null>(null);
+  const noticeTimer = useRef<number | undefined>(undefined);
+  const showNotice = useCallback((message: string) => {
+    setFavoriteNotice(message);
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setFavoriteNotice(null), 2600);
+  }, []);
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
   const refreshFavorites = useCallback(async () => {
@@ -334,39 +345,45 @@ function LiveTvPage() {
       triggerHaptic("selection");
       setFavoriteError(null);
       const wasFavorite = favoriteChannelIds.has(channel.id);
+      const entry: LiveFavoriteEntry = {
+        channelId: channel.id,
+        channelName: channel.name,
+        channelLogo: channel.logo,
+        channelUrl: channel.url,
+        channelCategories: channel.categories,
+        channelCountry: channel.country,
+      };
+      // Show the change straight away; it is undone below if saving fails.
+      setFavoriteEntries((current) =>
+        wasFavorite
+          ? current.filter((item) => item.channelId !== channel.id)
+          : [...current.filter((item) => item.channelId !== channel.id), entry],
+      );
+      const undo = () =>
+        setFavoriteEntries((current) =>
+          wasFavorite
+            ? [...current.filter((item) => item.channelId !== channel.id), entry]
+            : current.filter((item) => item.channelId !== channel.id),
+        );
       try {
         const success = wasFavorite
           ? await removeFromLiveFavorites(channel.id)
-          : await addToLiveFavorites({
-              channelId: channel.id,
-              channelName: channel.name,
-              channelLogo: channel.logo,
-              channelUrl: channel.url,
-              channelCategories: channel.categories,
-              channelCountry: channel.country,
-            });
-        if (!success) throw new Error("No active profile is available.");
-        setFavoriteEntries((current) =>
-          wasFavorite
-            ? current.filter((entry) => entry.channelId !== channel.id)
-            : [
-                ...current,
-                {
-                  channelId: channel.id,
-                  channelName: channel.name,
-                  channelLogo: channel.logo,
-                  channelUrl: channel.url,
-                  channelCategories: channel.categories,
-                  channelCountry: channel.country,
-                },
-              ],
-        );
+          : await addToLiveFavorites(entry);
+        if (!success) {
+          undo();
+          showNotice("Sign in to save favorite channels.");
+          return;
+        }
+        showNotice(wasFavorite ? "Removed from favorites" : "Added to favorites");
       } catch (error) {
         console.error("Could not update live channel favorite:", error);
-        setFavoriteError("This channel favorite could not be saved. Please try again.");
+        undo();
+        const message = "This channel favorite could not be saved. Please try again.";
+        setFavoriteError(message);
+        showNotice(message);
       }
     },
-    [favoriteChannelIds],
+    [favoriteChannelIds, showNotice],
   );
 
   const categoryOptions = useMemo(() => {
@@ -541,6 +558,30 @@ function LiveTvPage() {
         {importMessage && (
           <p className="px-6 pt-2 text-xs text-muted-foreground">{importMessage}</p>
         )}
+        <div className="px-5 pt-3">
+          <button
+            type="button"
+            aria-pressed={category === FAVORITES}
+            onClick={() => {
+              triggerHaptic("selection");
+              setCategory(category === FAVORITES ? ALL : FAVORITES);
+            }}
+            className={`flex h-12 w-full items-center gap-3 rounded-2xl border px-4 text-left transition active:scale-[0.99] ${
+              category === FAVORITES
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-foreground/15 bg-surface"
+            }`}
+          >
+            <Heart
+              className={`size-5 ${favoriteChannelIds.size > 0 ? "fill-primary text-primary" : ""}`}
+              strokeWidth={2}
+            />
+            <span className="flex-1 text-sm font-semibold">My Favorite Channels</span>
+            <span className="rounded-full bg-foreground/10 px-2.5 py-0.5 text-xs font-bold">
+              {favoriteChannelIds.size}
+            </span>
+          </button>
+        </div>
         <ChipRow options={categoryOptions} value={category} onChange={setCategory} />
         {favoriteError && (
           <p role="alert" className="px-6 pt-2 text-sm text-destructive">
@@ -618,13 +659,24 @@ function LiveTvPage() {
               text="The channel lists couldn't be loaded. Check your connection and try again."
             />
           )}
-          {!localLoading && !localFailed && filtered.length === 0 && !remoteLoading && (
+          {category === FAVORITES && favoriteChannelIds.size === 0 && !localLoading && (
             <StateMessage
-              icon={Tv}
-              title="No channels found"
-              text="Try a different search, category or country."
+              icon={Heart}
+              title="No favorite channels yet"
+              text="Tap the heart on a channel to save it here. Your favorites are saved to your profile."
             />
           )}
+          {!localLoading &&
+            !localFailed &&
+            filtered.length === 0 &&
+            !remoteLoading &&
+            !(category === FAVORITES && favoriteChannelIds.size === 0) && (
+              <StateMessage
+                icon={Tv}
+                title="No channels found"
+                text="Try a different search, category or country."
+              />
+            )}
 
           {filtered.length > 0 && (
             <>
@@ -645,6 +697,16 @@ function LiveTvPage() {
         </section>
       </PageShell>
 
+      {favoriteNotice && (
+        <div
+          role="status"
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-5"
+        >
+          <p className="rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-lg">
+            {favoriteNotice}
+          </p>
+        </div>
+      )}
       {selected && (
         <LivePlayerModal
           channel={selected}
