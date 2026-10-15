@@ -4,6 +4,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { authClient } from "../lib/auth-client";
 import { triggerHaptic } from "../lib/haptics";
 import { sendSecurityAlert } from "../lib/security-alerts";
+import { takeReturnPath } from "../lib/auth-gate";
 import { supabase } from "../lib/supabase";
 
 type AuthMode = "signin" | "signup";
@@ -42,7 +43,8 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     let active = true;
     const redirectIfSignedIn = (session: { user: { id: string } } | null) => {
       if (!active || !session) return;
-      void navigate({ to: "/profiles", replace: true });
+      const back = mode === "signin" ? takeReturnPath() : null;
+      void navigate(back ? { to: back, replace: true } : { to: "/profiles", replace: true });
     };
 
     const {
@@ -70,7 +72,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [navigate]);
+  }, [navigate, mode]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -126,7 +128,8 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
       }
       if (mode === "signin") void sendSecurityAlert("sign_in");
       triggerHaptic("medium");
-      void navigate({ to: "/profiles" });
+      const back = mode === "signin" ? takeReturnPath() : null;
+      void navigate(back ? { to: back } : { to: "/profiles" });
     } catch (err) {
       console.error("Auth error:", err);
       const message = err instanceof Error ? err.message : "Unknown error";

@@ -32,6 +32,34 @@ export function requestSignIn(): void {
   window.dispatchEvent(new Event(SIGN_IN_REQUIRED_EVENT));
 }
 
+const RETURN_KEY = "streamplus:return-to";
+
+/** Remembers the page to come back to after the visitor signs in. */
+export function rememberReturnPath(): void {
+  try {
+    const path = window.location.pathname + window.location.search;
+    if (!/^\/(signin|signup|reset-password|profiles)/.test(path)) {
+      sessionStorage.setItem(RETURN_KEY, path);
+    }
+  } catch {
+    // Storage can be unavailable (private mode); the visitor just lands on the profile screen.
+  }
+}
+
+/**
+ * The page remembered by {@link rememberReturnPath}, or null. Both the auth listener and the form
+ * ask for it during one sign-in, so it is cleared a moment later instead of on the first read.
+ */
+export function takeReturnPath(): string | null {
+  try {
+    const path = sessionStorage.getItem(RETURN_KEY);
+    if (path) window.setTimeout(() => sessionStorage.removeItem(RETURN_KEY), 3000);
+    return path && path.startsWith("/") && !path.startsWith("//") ? path : null;
+  } catch {
+    return null;
+  }
+}
+
 /** `null` while the session is still being looked up. */
 export function useSignedIn(): boolean | null {
   const [state, setState] = useState<boolean | null>(signedIn);

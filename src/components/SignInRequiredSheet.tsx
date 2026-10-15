@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { Lock, X } from "lucide-react";
+import { rememberReturnPath } from "../lib/auth-gate";
 
 /** Shown instead of a player when the visitor has no account session. */
 export function SignInRequiredSheet({ onClose }: { onClose: () => void }) {
@@ -45,7 +46,10 @@ export function SignInRequiredSheet({ onClose }: { onClose: () => void }) {
         </p>
         <Link
           to="/signin"
-          onClick={onClose}
+          onClick={() => {
+            rememberReturnPath();
+            onClose();
+          }}
           className="mt-5 flex min-h-12 w-full items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground transition active:scale-[0.98]"
         >
           Sign in
