@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { AudioLines, CircleUserRound, LayoutGrid, Search } from "lucide-react";
+import { AudioLines, CircleUserRound, Clapperboard, LayoutGrid, Search } from "lucide-react";
 import { WatchlistIcon } from "./WatchlistIcon";
 import { triggerHaptic } from "../lib/haptics";
 import { isProfileFlowPath, useProfiles } from "../lib/profiles";
@@ -13,6 +13,12 @@ const tabs = [
     icon: Search,
     match: (path: string) =>
       path.startsWith("/explore") || path.startsWith("/search") || path.startsWith("/top-searches"),
+  },
+  {
+    label: "Clips",
+    href: "/clips",
+    icon: Clapperboard,
+    match: (path: string) => path.startsWith("/clips"),
   },
   {
     label: "Music",

@@ -67,13 +67,19 @@ export const CATEGORIES = [
   { label: "Thriller", id: 53 },
 ] as const;
 
-function toTitle(row: TmdbRow, type: "movie" | "tv"): BrowseTitle {
-  const genreIds = row.genre_ids ?? [];
+/** De-duplicated display names for TMDB genre ids ("Action", "Sci-Fi", …). */
+export function genreLabels(genreIds: number[]): string[] {
   const genres: string[] = [];
   for (const id of genreIds) {
     const name = GENRE_NAMES[id];
     if (name && !genres.includes(name)) genres.push(name);
   }
+  return genres;
+}
+
+function toTitle(row: TmdbRow, type: "movie" | "tv"): BrowseTitle {
+  const genreIds = row.genre_ids ?? [];
+  const genres = genreLabels(genreIds);
   return {
     id: row.id,
     name: row.title ?? row.name ?? "Untitled",

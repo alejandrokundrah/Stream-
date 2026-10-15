@@ -7,7 +7,7 @@ const allowedResources = new Set([
   "discover/movie",
   "discover/tv",
 ]);
-const detailResource = /^(movie|tv)\/\d+(?:\/season\/\d+)?$/;
+const detailResource = /^(movie|tv)\/\d+(?:\/season\/\d+|\/videos)?$/;
 
 function badRequest(message: string) {
   return Response.json({ error: message }, { status: 400 });
