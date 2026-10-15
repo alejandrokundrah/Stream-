@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { requireSignIn } from "../lib/auth-gate";
 import { Capacitor } from "@capacitor/core";
 import { ChevronDown, ExternalLink, Server, X } from "lucide-react";
 import { openExternal } from "../lib/external-link";
@@ -14,7 +15,7 @@ type SportsPlayerModalProps = {
   close: () => void;
 };
 
-export function SportsPlayerModal({ title, streams, close }: SportsPlayerModalProps) {
+function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProps) {
   const [streamIndex, setStreamIndex] = useState(0);
   const [showSources, setShowSources] = useState(false);
   const [nonce, setNonce] = useState(0);
@@ -142,3 +143,6 @@ export function SportsPlayerModal({ title, streams, close }: SportsPlayerModalPr
     </div>
   );
 }
+
+/** Needs an account: signed-out visitors see the sign-in prompt instead. */
+export const SportsPlayerModal = requireSignIn(SportsPlayerModalInner);

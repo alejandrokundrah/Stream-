@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { requireSignIn } from "../lib/auth-gate";
 import { AlertCircle, ChevronDown, ExternalLink, RotateCcw, X } from "lucide-react";
 import type { MatureVideo } from "../lib/eporner";
 import { triggerHaptic } from "../lib/haptics";
@@ -19,7 +20,7 @@ type MaturePlayerModalProps = {
   close: () => void;
 };
 
-export function MaturePlayerModal({ video, close }: MaturePlayerModalProps) {
+function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
   const [status, setStatus] = useState<"loading" | "ready" | "stalled">("loading");
   const [nonce, setNonce] = useState(0);
 
@@ -183,3 +184,6 @@ export function MaturePlayerModal({ video, close }: MaturePlayerModalProps) {
     </div>
   );
 }
+
+/** Needs an account: signed-out visitors see the sign-in prompt instead. */
+export const MaturePlayerModal = requireSignIn(MaturePlayerModalInner);

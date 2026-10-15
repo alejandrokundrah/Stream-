@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { isSignedInNow, requestSignIn } from "./auth-gate";
 import { musicApi } from "./music-client";
 import type { MusicTrack } from "./music-types";
 
@@ -297,6 +298,10 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const play = useCallback(
     (tracks: MusicTrack[], startIndex = 0) => {
       if (tracks.length === 0) return;
+      if (!isSignedInNow()) {
+        requestSignIn();
+        return;
+      }
       setPosition(tracks, Math.min(Math.max(startIndex, 0), tracks.length - 1));
       void loadCurrent();
     },

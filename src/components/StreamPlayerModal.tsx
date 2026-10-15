@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { requireSignIn } from "../lib/auth-gate";
 import {
   Check,
   ChevronDown,
@@ -115,7 +116,7 @@ type StreamPlayerModalProps = {
   onToggleWatchlist?: () => void;
 };
 
-export function StreamPlayerModal({
+function StreamPlayerModalInner({
   id,
   title,
   mediaType,
@@ -1032,3 +1033,6 @@ export function StreamPlayerModal({
     </div>
   );
 }
+
+/** Needs an account: signed-out visitors see the sign-in prompt instead. */
+export const StreamPlayerModal = requireSignIn(StreamPlayerModalInner);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { requireSignIn } from "../lib/auth-gate";
 import {
   Bookmark,
   BookmarkCheck,
@@ -87,7 +88,7 @@ function ChannelLogo({
 const glass =
   "border border-white/15 bg-black/55 text-white shadow-lg backdrop-blur-xl transition hover:bg-white/20 active:scale-90";
 
-export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlayerModalProps) {
+function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayerModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatus] = useState<Status>("loading");
@@ -842,3 +843,6 @@ export function LivePlayerModal({ channel, onPrevious, onNext, close }: LivePlay
     </div>
   );
 }
+
+/** Needs an account: signed-out visitors see the sign-in prompt instead. */
+export const LivePlayerModal = requireSignIn(LivePlayerModalInner);
