@@ -4,7 +4,6 @@ import type { LiveScoreMatch } from "../lib/livescores";
 
 async function fetchLiveScores(): Promise<LiveScoreMatch[]> {
   const response = await fetch("/api/livescores");
-  if (response.status === 503) throw new Error("not_configured");
   if (!response.ok) throw new Error("unavailable");
   const body = (await response.json()) as { matches?: LiveScoreMatch[] };
   return body.matches ?? [];
@@ -66,9 +65,6 @@ export function LiveScoresSection() {
     retry: 1,
     refetchOnWindowFocus: false,
   });
-
-  // Not set up yet (no API token on the server): show nothing rather than an error.
-  if (error instanceof Error && error.message === "not_configured") return null;
 
   const note = "card-soft mx-5 p-4 text-sm text-muted-foreground";
   const leagues = new Map<

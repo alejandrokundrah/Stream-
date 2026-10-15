@@ -86,3 +86,79 @@ export function normalizeLiveScores(payload: unknown): LiveScoreMatch[] {
     (a, b) => Number(b.live) - Number(a.live) || a.startingAt.localeCompare(b.startingAt),
   );
 }
+
+/* ---------- livescore.com (public app feed) ---------- */
+
+const toNumber = (value: unknown): number | null => {
+  const parsed = typeof value === "string" ? Number.parseInt(value, 10) : num(value);
+  return parsed === null || Number.isNaN(parsed) ? null : parsed;
+};
+
+/** "20261015190000" -> "2026-10-15 19:00:00" (the feed is asked for in UTC). */
+function feedTime(value: unknown): string {
+  const digits = String(value ?? "");
+  if (!/^\d{14}$/.test(digits)) return "";
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)} ${digits.slice(8, 10)}:${digits.slice(10, 12)}:${digits.slice(12, 14)}`;
+}
+
+/**
+ * Turns the livescore.com day feed ({ Stages: [{ Snm, Events: [...] }] }) into the same shape as the
+ * Sportmonks list. Keeps matches that are live, start within six hours, or ended in the last three,
+ * so the page is not buried under a whole day of fixtures.
+ */
+export function normalizeLivescoreCom(payload: unknown, now = Date.now()): LiveScoreMatch[] {
+  const matches: LiveScoreMatch[] = [];
+  for (const stage of arr(obj(payload)["Stages"])) {
+    const league = {
+      id: toNumber(stage["Sid"]) ?? 0,
+      name: [str(stage["Cnm"]), str(stage["Snm"])].filter(Boolean).join(" · ") || "Football",
+      logo: null,
+    };
+    for (const event of arr(stage["Events"])) {
+      const id = toNumber(event["Eid"]);
+      const homeRaw = arr(event["T1"])[0];
+      const awayRaw = arr(event["T2"])[0];
+      if (id === null || !homeRaw || !awayRaw) continue;
+
+      const eps = (str(event["Eps"]) ?? "NS").trim();
+      const clock = /^(\d+)(?:\+\d+)?'?$/.exec(eps);
+      const finished = ["FT", "AET", "AP", "Pen"].includes(eps);
+      const notStarted = eps === "NS" || eps === "";
+      const halfTime = eps === "HT";
+      const live = Boolean(clock) || halfTime || eps === "ET" || eps === "Pen";
+      const startingAt = feedTime(event["Esd"]);
+      const startMs = Date.parse(`${startingAt.replace(" ", "T")}Z`);
+      if (!live) {
+        if (Number.isNaN(startMs)) continue;
+        if (notStarted && (startMs < now - 30 * 60_000 || startMs > now + 6 * 3_600_000)) continue;
+        if (finished && startMs < now - 3 * 3_600_000 - 2 * 3_600_000) continue;
+        if (!notStarted && !finished) continue; // postponed, cancelled…
+      }
+      const goals = (value: unknown) => (notStarted ? null : toNumber(value));
+      matches.push({
+        id,
+        league,
+        startingAt,
+        status: live ? (halfTime ? "HT" : "LIVE") : finished ? "FT" : "NS",
+        statusName: eps,
+        live,
+        minute: clock ? Number.parseInt(clock[1] ?? "0", 10) : null,
+        home: {
+          id: toNumber(homeRaw["ID"]) ?? 0,
+          name: str(homeRaw["Nm"]) ?? "Home",
+          logo: null,
+          goals: goals(event["Tr1"]),
+        },
+        away: {
+          id: toNumber(awayRaw["ID"]) ?? 0,
+          name: str(awayRaw["Nm"]) ?? "Away",
+          logo: null,
+          goals: goals(event["Tr2"]),
+        },
+      });
+    }
+  }
+  return matches
+    .sort((a, b) => Number(b.live) - Number(a.live) || a.startingAt.localeCompare(b.startingAt))
+    .slice(0, 150);
+}

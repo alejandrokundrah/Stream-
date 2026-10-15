@@ -1,52 +1,106 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { normalizeLiveScores, type LiveScoreMatch } from "../lib/livescores";
+import { normalizeLiveScores, normalizeLivescoreCom, type LiveScoreMatch } from "../lib/livescores";
 
 /**
- * Football live scores from Sportmonks. The API token stays on the server (SPORTMONKS_API_TOKEN);
- * the browser only ever talks to this route. Results are cached briefly so many visitors share one
- * upstream request, which keeps us inside the plan's hourly request limit.
+ * Football live scores. The main source is livescore.com's public app feed (no key needed). That
+ * feed is unofficial, so if it fails or is blocked the route falls back to Sportmonks when
+ * SPORTMONKS_API_TOKEN is set. Tokens stay on the server; the browser only calls this route.
+ * Results are cached briefly so many visitors share one upstream request.
  */
-const API_BASE = process.env["SPORTMONKS_API_BASE"] ?? "https://api.sportmonks.com/v3/football";
-const INCLUDES = "participants;scores;periods;state;league";
+const LIVESCORE_BASE =
+  process.env["LIVESCORE_API_BASE"] ??
+  "https://prod-public-api.livescore.com/v1/api/app/date/soccer";
+const LIVESCORE_COUNTRY = process.env["LIVESCORE_COUNTRY_CODE"] ?? "GB";
+const SPORTMONKS_BASE =
+  process.env["SPORTMONKS_API_BASE"] ?? "https://api.sportmonks.com/v3/football";
 const CACHE_MS = 30_000;
 
-let cache: { at: number; matches: LiveScoreMatch[] } | null = null;
+let cache: { at: number; matches: LiveScoreMatch[]; source: string } | null = null;
+
+async function getJson(url: string, headers: Record<string, string>): Promise<unknown> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8_000);
+  try {
+    const response = await fetch(url, { headers, signal: controller.signal });
+    if (!response.ok) throw new Error(`${new URL(url).host} answered ${response.status}`);
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function fromLivescore(): Promise<LiveScoreMatch[]> {
+  // Today and yesterday (UTC), so games that run past midnight stay on the list.
+  const days = [0, 1].map((back) => {
+    const day = new Date(Date.now() - back * 86_400_000);
+    return day.toISOString().slice(0, 10).replaceAll("-", "");
+  });
+  const results = await Promise.allSettled(
+    days.map((day) =>
+      getJson(`${LIVESCORE_BASE}/${day}/0?MD=1&countryCode=${LIVESCORE_COUNTRY}`, {
+        Accept: "application/json",
+        "User-Agent":
+          "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/112.0 Mobile Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+      }),
+    ),
+  );
+  const ok = results.filter((r): r is PromiseFulfilledResult<unknown> => r.status === "fulfilled");
+  if (ok.length === 0) throw new Error("livescore.com could not be reached");
+  const byId = new Map<number, LiveScoreMatch>();
+  for (const result of ok)
+    for (const match of normalizeLivescoreCom(result.value)) byId.set(match.id, match);
+  return [...byId.values()].sort(
+    (a, b) => Number(b.live) - Number(a.live) || a.startingAt.localeCompare(b.startingAt),
+  );
+}
+
+async function fromSportmonks(token: string): Promise<LiveScoreMatch[]> {
+  const payload = await getJson(
+    `${SPORTMONKS_BASE}/livescores?include=participants;scores;periods;state;league`,
+    { Authorization: token, Accept: "application/json" },
+  );
+  return normalizeLiveScores(payload);
+}
 
 export const Route = createFileRoute("/api/livescores")({
   server: {
     handlers: {
       GET: async () => {
-        const token = process.env["SPORTMONKS_API_TOKEN"];
-        if (!token) return Response.json({ error: "not_configured" }, { status: 503 });
-
         const headers = { "Cache-Control": "public, max-age=20, stale-while-revalidate=40" };
         if (cache && Date.now() - cache.at < CACHE_MS)
-          return Response.json({ matches: cache.matches }, { headers });
+          return Response.json({ matches: cache.matches, source: cache.source }, { headers });
 
-        try {
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 8_000);
+        const sportmonksToken = process.env["SPORTMONKS_API_TOKEN"];
+        const attempts: [string, () => Promise<LiveScoreMatch[]>][] = [
+          ["livescore", fromLivescore],
+          ...(sportmonksToken
+            ? ([["sportmonks", () => fromSportmonks(sportmonksToken)]] as [
+                string,
+                () => Promise<LiveScoreMatch[]>,
+              ][])
+            : []),
+        ];
+        for (const [source, run] of attempts) {
           try {
-            const response = await fetch(`${API_BASE}/livescores?include=${INCLUDES}`, {
-              headers: { Authorization: token, Accept: "application/json" },
-              signal: controller.signal,
-            });
-            if (!response.ok) throw new Error(`Sportmonks answered ${response.status}`);
-            const matches = normalizeLiveScores(await response.json());
-            cache = { at: Date.now(), matches };
-            return Response.json({ matches }, { headers });
-          } finally {
-            clearTimeout(timeout);
+            const matches = await run();
+            // An empty list from the main source is still an answer; only errors move on.
+            cache = { at: Date.now(), matches, source };
+            return Response.json({ matches, source }, { headers });
+          } catch (error) {
+            console.error(
+              `Live scores (${source}) failed:`,
+              error instanceof Error ? error.message : error,
+            );
           }
-        } catch (error) {
-          console.error(
-            "Live scores request failed:",
-            error instanceof Error ? error.message : error,
-          );
-          // A slightly old answer beats an error screen.
-          if (cache) return Response.json({ matches: cache.matches, stale: true }, { headers });
-          return Response.json({ error: "unavailable" }, { status: 502 });
         }
+        // A slightly old answer beats an error screen.
+        if (cache)
+          return Response.json(
+            { matches: cache.matches, source: cache.source, stale: true },
+            { headers },
+          );
+        return Response.json({ error: "unavailable" }, { status: 502 });
       },
     },
   },
