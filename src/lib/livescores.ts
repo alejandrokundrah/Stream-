@@ -162,3 +162,67 @@ export function normalizeLivescoreCom(payload: unknown, now = Date.now()): LiveS
     .sort((a, b) => Number(b.live) - Number(a.live) || a.startingAt.localeCompare(b.startingAt))
     .slice(0, 150);
 }
+
+/* ---------- football-data.org (v4 /matches) ---------- */
+
+/**
+ * Turns football-data.org's `matches` list into the shared shape. Keeps live games plus games that
+ * start within six hours or finished within the last three. Postponed and cancelled games are left out.
+ */
+export function normalizeFootballData(payload: unknown, now = Date.now()): LiveScoreMatch[] {
+  const matches: LiveScoreMatch[] = [];
+  for (const raw of arr(obj(payload)["matches"])) {
+    const id = num(raw["id"]);
+    const homeRaw = obj(raw["homeTeam"]);
+    const awayRaw = obj(raw["awayTeam"]);
+    if (id === null || num(homeRaw["id"]) === null || num(awayRaw["id"]) === null) continue;
+
+    const status = str(raw["status"]) ?? "";
+    const notStarted = status === "SCHEDULED" || status === "TIMED";
+    const paused = status === "PAUSED";
+    const live =
+      status === "IN_PLAY" || paused || status === "EXTRA_TIME" || status === "PENALTY_SHOOTOUT";
+    const finished = status === "FINISHED" || status === "AWARDED";
+    if (!notStarted && !live && !finished) continue;
+
+    const startingAt = (str(raw["utcDate"]) ?? "").replace("T", " ").replace("Z", "");
+    const startMs = Date.parse(`${startingAt.replace(" ", "T")}Z`);
+    if (!live) {
+      if (Number.isNaN(startMs)) continue;
+      if (notStarted && (startMs < now - 30 * 60_000 || startMs > now + 6 * 3_600_000)) continue;
+      if (finished && startMs < now - 5 * 3_600_000) continue;
+    }
+
+    const score = obj(obj(raw["score"])["fullTime"]);
+    const competition = obj(raw["competition"]);
+    const goals = (side: "home" | "away") => (notStarted ? null : num(score[side]));
+    matches.push({
+      id,
+      league: {
+        id: num(competition["id"]) ?? 0,
+        name: str(competition["name"]) ?? "Football",
+        logo: str(competition["emblem"]),
+      },
+      startingAt,
+      status: paused ? "HT" : live ? "LIVE" : finished ? "FT" : "NS",
+      statusName: status,
+      live,
+      minute: live && !paused ? num(raw["minute"]) : null,
+      home: {
+        id: num(homeRaw["id"]) ?? 0,
+        name: str(homeRaw["shortName"]) ?? str(homeRaw["name"]) ?? "Home",
+        logo: str(homeRaw["crest"]),
+        goals: goals("home"),
+      },
+      away: {
+        id: num(awayRaw["id"]) ?? 0,
+        name: str(awayRaw["shortName"]) ?? str(awayRaw["name"]) ?? "Away",
+        logo: str(awayRaw["crest"]),
+        goals: goals("away"),
+      },
+    });
+  }
+  return matches
+    .sort((a, b) => Number(b.live) - Number(a.live) || a.startingAt.localeCompare(b.startingAt))
+    .slice(0, 150);
+}

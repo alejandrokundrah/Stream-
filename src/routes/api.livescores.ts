@@ -1,10 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { normalizeLiveScores, normalizeLivescoreCom, type LiveScoreMatch } from "../lib/livescores";
+import {
+  normalizeFootballData,
+  normalizeLiveScores,
+  normalizeLivescoreCom,
+  type LiveScoreMatch,
+} from "../lib/livescores";
 
 /**
- * Football live scores. The main source is livescore.com's public app feed (no key needed). That
- * feed is unofficial, so if it fails or is blocked the route falls back to Sportmonks when
- * SPORTMONKS_API_TOKEN is set. Tokens stay on the server; the browser only calls this route.
+ * Football live scores. Sources, in order: football-data.org (FOOTBALL_DATA_TOKEN, official), then
+ * livescore.com's unofficial public feed (no key), then Sportmonks (SPORTMONKS_API_TOKEN). The first
+ * one that answers wins. Tokens stay on the server; the browser only calls this route.
  * Results are cached briefly so many visitors share one upstream request.
  */
 const LIVESCORE_BASE =
@@ -13,6 +18,8 @@ const LIVESCORE_BASE =
 const LIVESCORE_COUNTRY = process.env["LIVESCORE_COUNTRY_CODE"] ?? "GB";
 const SPORTMONKS_BASE =
   process.env["SPORTMONKS_API_BASE"] ?? "https://api.sportmonks.com/v3/football";
+const FOOTBALL_DATA_BASE =
+  process.env["FOOTBALL_DATA_API_BASE"] ?? "https://api.football-data.org/v4";
 const CACHE_MS = 30_000;
 
 let cache: { at: number; matches: LiveScoreMatch[]; source: string } | null = null;
@@ -55,6 +62,17 @@ async function fromLivescore(): Promise<LiveScoreMatch[]> {
   );
 }
 
+async function fromFootballData(token: string): Promise<LiveScoreMatch[]> {
+  // Yesterday to tomorrow (UTC): covers games that run past midnight. One request, cached.
+  const day = (offset: number) =>
+    new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const payload = await getJson(
+    `${FOOTBALL_DATA_BASE}/matches?dateFrom=${day(-1)}&dateTo=${day(1)}`,
+    { "X-Auth-Token": token, Accept: "application/json" },
+  );
+  return normalizeFootballData(payload);
+}
+
 async function fromSportmonks(token: string): Promise<LiveScoreMatch[]> {
   const payload = await getJson(
     `${SPORTMONKS_BASE}/livescores?include=participants;scores;periods;state;league`,
@@ -71,8 +89,15 @@ export const Route = createFileRoute("/api/livescores")({
         if (cache && Date.now() - cache.at < CACHE_MS)
           return Response.json({ matches: cache.matches, source: cache.source }, { headers });
 
+        const footballDataToken = process.env["FOOTBALL_DATA_TOKEN"];
         const sportmonksToken = process.env["SPORTMONKS_API_TOKEN"];
         const attempts: [string, () => Promise<LiveScoreMatch[]>][] = [
+          ...(footballDataToken
+            ? ([["football-data", () => fromFootballData(footballDataToken)]] as [
+                string,
+                () => Promise<LiveScoreMatch[]>,
+              ][])
+            : []),
           ["livescore", fromLivescore],
           ...(sportmonksToken
             ? ([["sportmonks", () => fromSportmonks(sportmonksToken)]] as [
@@ -107,6 +132,7 @@ export const Route = createFileRoute("/api/livescores")({
             error: "unavailable",
             // Which source failed and why (no keys), so a blank Sports page can be diagnosed.
             failures,
+            footballDataConfigured: Boolean(footballDataToken),
             sportmonksConfigured: Boolean(sportmonksToken),
           },
           { status: 502 },
