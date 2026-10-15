@@ -13,7 +13,9 @@ function kickoff(iso: string): string {
   // Sportmonks sends "YYYY-MM-DD HH:mm:ss" in UTC.
   const date = new Date(`${iso.replace(" ", "T")}Z`);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const time = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (date.toDateString() === new Date().toDateString()) return time;
+  return `${date.toLocaleDateString([], { weekday: "short" })} ${time}`;
 }
 
 function statusLabel(match: LiveScoreMatch): string {
@@ -104,7 +106,7 @@ export function LiveScoresSection() {
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {league.matches.map((match) => (
                 <li key={match.id} className="card-soft flex items-center gap-4 rounded-2xl p-4">
-                  <div className="w-12 shrink-0 text-center">
+                  <div className="w-14 shrink-0 text-center">
                     <p
                       className={`text-xs font-bold ${match.live ? "text-primary" : "text-muted-foreground"}`}
                     >

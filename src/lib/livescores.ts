@@ -167,7 +167,7 @@ export function normalizeLivescoreCom(payload: unknown, now = Date.now()): LiveS
 
 /**
  * Turns football-data.org's `matches` list into the shared shape. Keeps live games plus games that
- * start within six hours or finished within the last three. Postponed and cancelled games are left out.
+ * start within 48 hours or finished within the last five hours. Postponed and cancelled games are left out.
  */
 export function normalizeFootballData(payload: unknown, now = Date.now()): LiveScoreMatch[] {
   const matches: LiveScoreMatch[] = [];
@@ -189,7 +189,7 @@ export function normalizeFootballData(payload: unknown, now = Date.now()): LiveS
     const startMs = Date.parse(`${startingAt.replace(" ", "T")}Z`);
     if (!live) {
       if (Number.isNaN(startMs)) continue;
-      if (notStarted && (startMs < now - 30 * 60_000 || startMs > now + 6 * 3_600_000)) continue;
+      if (notStarted && (startMs < now - 30 * 60_000 || startMs > now + 48 * 3_600_000)) continue;
       if (finished && startMs < now - 5 * 3_600_000) continue;
     }
 
