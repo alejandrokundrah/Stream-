@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as DevicesRouteImport } from './routes/devices'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as KidsRouteImport } from './routes/kids'
 import { Route as LiveRouteImport } from './routes/live'
@@ -47,6 +48,11 @@ const IndexRoute = IndexRouteImport.update({
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DevicesRoute = DevicesRouteImport.update({
+  id: '/devices',
+  path: '/devices',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreRoute = ExploreRouteImport.update({
@@ -188,6 +194,7 @@ const TitleIdTypeRoute = TitleIdTypeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/devices': typeof DevicesRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
   '/live': typeof LiveRoute
@@ -219,6 +226,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/devices': typeof DevicesRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
   '/live': typeof LiveRoute
@@ -251,6 +259,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/devices': typeof DevicesRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
   '/live': typeof LiveRoute
@@ -284,6 +293,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/devices'
     | '/explore'
     | '/kids'
     | '/live'
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/account'
+    | '/devices'
     | '/explore'
     | '/kids'
     | '/live'
@@ -346,6 +357,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/account'
+    | '/devices'
     | '/explore'
     | '/kids'
     | '/live'
@@ -378,6 +390,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
+  DevicesRoute: typeof DevicesRoute
   ExploreRoute: typeof ExploreRoute
   KidsRoute: typeof KidsRoute
   LiveRoute: typeof LiveRoute
@@ -421,6 +434,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/devices': {
+      id: '/devices'
+      path: '/devices'
+      fullPath: '/devices'
+      preLoaderRoute: typeof DevicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore': {
@@ -618,6 +638,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
+  DevicesRoute: DevicesRoute,
   ExploreRoute: ExploreRoute,
   KidsRoute: KidsRoute,
   LiveRoute: LiveRoute,

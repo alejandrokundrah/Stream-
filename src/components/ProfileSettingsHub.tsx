@@ -18,6 +18,7 @@ import {
   Info,
   Languages,
   Lock,
+  MonitorSmartphone,
   LockKeyhole,
   LogOut,
   MessageCircleQuestion,
@@ -81,7 +82,7 @@ type SettingsRowData = {
   /** Opens one of the in-page panels. */
   section?: Section;
   /** Navigates to another route instead. */
-  href?: "/account" | "/signin";
+  href?: "/account" | "/signin" | "/devices";
   /** Show the current interface language on the right, like the design. */
   showLanguage?: boolean;
 };
@@ -90,6 +91,7 @@ const generalRows: SettingsRowData[] = [
   { label: "Sign In / Create Account", icon: UserRound, href: "/signin" },
   { label: "Edit Profile", icon: UserRound, section: "profile" },
   { label: "Change Password", icon: LockKeyhole, href: "/account" },
+  { label: "Devices", icon: MonitorSmartphone, href: "/devices" },
   { label: "Notifications", icon: Bell, section: "notifications" },
   { label: "Security", icon: ShieldCheck, section: "parental" },
   { label: "Language", icon: Globe, section: "language", showLanguage: true },
@@ -833,7 +835,7 @@ function HubContent({
   signingOut: boolean;
   openSection: (section: Section) => void;
   onSwitchProfile: () => void;
-  onOpenAccount: (to: "/account" | "/signin") => void;
+  onOpenAccount: (to: "/account" | "/signin" | "/devices") => void;
   onSignOut: () => void;
 }) {
   const renderRows = (rows: SettingsRowData[]) =>

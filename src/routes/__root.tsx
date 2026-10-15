@@ -141,6 +141,7 @@ function RootShell({ children }: { children: ReactNode }) {
 import { MobileNavBar } from "../components/MobileNavBar";
 import { MusicPlayerBar } from "../components/MusicPlayerBar";
 import { PwaStatus } from "../components/PwaStatus";
+import { DeviceHeartbeat } from "../components/DeviceHeartbeat";
 import { MusicPlayerProvider } from "../lib/music-player";
 
 function RootComponent() {
@@ -185,6 +186,7 @@ function RootComponent() {
       <I18nProvider language={profileSettings.settings?.interface_language}>
         <ThemeSync />
         <PwaStatus />
+        <DeviceHeartbeat />
         <MusicPlayerProvider>
           <div className="relative min-h-screen">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
