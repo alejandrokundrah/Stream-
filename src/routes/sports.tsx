@@ -6,6 +6,7 @@ import { ArrowUpRight, CalendarDays, Play, Radio, Trophy, Tv } from "lucide-reac
 import { triggerHaptic } from "../lib/haptics";
 import { SectionBar } from "../components/browse";
 import { ChipRow, PageShell } from "../components/page";
+import { LiveScoresSection } from "../components/LiveScoresSection";
 import { SportsPlayerModal, type SportsStream } from "../components/SportsPlayerModal";
 import { useProfiles } from "../lib/profiles-supabase";
 
@@ -303,6 +304,8 @@ function SportsPage() {
             if (next) setActiveSport(next.value);
           }}
         />
+
+        <LiveScoresSection />
 
         <section className="mt-6" aria-label="Live matches">
           <SectionBar title="Live Matches" />

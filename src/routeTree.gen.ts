@@ -29,6 +29,7 @@ import { Route as SportsRouteImport } from './routes/sports'
 import { Route as TopSearchesRouteImport } from './routes/top-searches'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as ApiHistoryRouteImport } from './routes/api.history'
+import { Route as ApiLivescoresRouteImport } from './routes/api.livescores'
 import { Route as ApiMatureRouteImport } from './routes/api.mature'
 import { Route as ApiMusicRouteImport } from './routes/api.music'
 import { Route as ApiSecurityAlertRouteImport } from './routes/api.security-alert'
@@ -140,6 +141,11 @@ const ApiHistoryRoute = ApiHistoryRouteImport.update({
   path: '/api/history',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLivescoresRoute = ApiLivescoresRouteImport.update({
+  id: '/api/livescores',
+  path: '/api/livescores',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMatureRoute = ApiMatureRouteImport.update({
   id: '/api/mature',
   path: '/api/mature',
@@ -212,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/top-searches': typeof TopSearchesRoute
   '/watchlist': typeof WatchlistRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/livescores': typeof ApiLivescoresRoute
   '/api/mature': typeof ApiMatureRoute
   '/api/music': typeof ApiMusicRoute
   '/api/security-alert': typeof ApiSecurityAlertRoute
@@ -244,6 +251,7 @@ export interface FileRoutesByTo {
   '/top-searches': typeof TopSearchesRoute
   '/watchlist': typeof WatchlistRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/livescores': typeof ApiLivescoresRoute
   '/api/mature': typeof ApiMatureRoute
   '/api/music': typeof ApiMusicRoute
   '/api/security-alert': typeof ApiSecurityAlertRoute
@@ -277,6 +285,7 @@ export interface FileRoutesById {
   '/top-searches': typeof TopSearchesRoute
   '/watchlist': typeof WatchlistRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/livescores': typeof ApiLivescoresRoute
   '/api/mature': typeof ApiMatureRoute
   '/api/music': typeof ApiMusicRoute
   '/api/security-alert': typeof ApiSecurityAlertRoute
@@ -311,6 +320,7 @@ export interface FileRouteTypes {
     | '/top-searches'
     | '/watchlist'
     | '/api/history'
+    | '/api/livescores'
     | '/api/mature'
     | '/api/music'
     | '/api/security-alert'
@@ -343,6 +353,7 @@ export interface FileRouteTypes {
     | '/top-searches'
     | '/watchlist'
     | '/api/history'
+    | '/api/livescores'
     | '/api/mature'
     | '/api/music'
     | '/api/security-alert'
@@ -375,6 +386,7 @@ export interface FileRouteTypes {
     | '/top-searches'
     | '/watchlist'
     | '/api/history'
+    | '/api/livescores'
     | '/api/mature'
     | '/api/music'
     | '/api/security-alert'
@@ -408,6 +420,7 @@ export interface RootRouteChildren {
   TopSearchesRoute: typeof TopSearchesRoute
   WatchlistRoute: typeof WatchlistRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
+  ApiLivescoresRoute: typeof ApiLivescoresRoute
   ApiMatureRoute: typeof ApiMatureRoute
   ApiMusicRoute: typeof ApiMusicRoute
   ApiSecurityAlertRoute: typeof ApiSecurityAlertRoute
@@ -562,6 +575,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/livescores': {
+      id: '/api/livescores'
+      path: '/api/livescores'
+      fullPath: '/api/livescores'
+      preLoaderRoute: typeof ApiLivescoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mature': {
       id: '/api/mature'
       path: '/api/mature'
@@ -656,6 +676,7 @@ const rootRouteChildren: RootRouteChildren = {
   TopSearchesRoute: TopSearchesRoute,
   WatchlistRoute: WatchlistRoute,
   ApiHistoryRoute: ApiHistoryRoute,
+  ApiLivescoresRoute: ApiLivescoresRoute,
   ApiMatureRoute: ApiMatureRoute,
   ApiMusicRoute: ApiMusicRoute,
   ApiSecurityAlertRoute: ApiSecurityAlertRoute,
