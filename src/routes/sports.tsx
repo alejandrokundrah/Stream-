@@ -7,6 +7,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { SectionBar } from "../components/browse";
 import { ChipRow, PageShell } from "../components/page";
 import { LiveScoresSection } from "../components/LiveScoresSection";
+import { DesktopSportsHero } from "../components/desktop/DesktopSportsHero";
 import { SportsPlayerModal, type SportsStream } from "../components/SportsPlayerModal";
 import { useProfiles } from "../lib/profiles-supabase";
 
@@ -199,6 +200,11 @@ const SPORT_FILTERS = [
   { label: "MMA", value: "mma" },
 ];
 
+/** Desktop and TV card treatment: roomier, lifts on hover, and scales when a remote focuses it. */
+const DESK_CARD =
+  "tv-lift desk:rounded-[1.5rem] desk:p-6 desk:hover:-translate-y-1 desk:hover:shadow-[0_0_0_2px_color-mix(in_oklab,var(--primary)_50%,transparent)]";
+const DESK_GRID = "desk:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] desk:gap-5";
+
 function ResourceCard({ resource }: { resource: Resource }) {
   return (
     <a
@@ -206,20 +212,22 @@ function ResourceCard({ resource }: { resource: Resource }) {
       target="_blank"
       rel="noreferrer"
       onClick={() => triggerHaptic("light")}
-      className="card-soft group flex flex-col justify-between p-4 transition active:scale-[0.99]"
+      className={`card-soft group flex flex-col justify-between p-4 transition active:scale-[0.99] ${DESK_CARD}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-primary desk:text-xs">
             {resource.tag}
           </span>
-          <h3 className="mt-1 font-display text-base font-bold group-hover:text-primary">
+          <h3 className="mt-1 font-display text-base font-bold group-hover:text-primary desk:text-xl">
             {resource.name}
           </h3>
         </div>
-        <ArrowUpRight className="size-5 text-muted-foreground transition-transform group-hover:text-primary" />
+        <ArrowUpRight className="size-5 text-muted-foreground transition-transform group-hover:text-primary desk:size-6" />
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">{resource.description}</p>
+      <p className="mt-2 text-sm text-muted-foreground desk:mt-3 desk:text-[0.9375rem]">
+        {resource.description}
+      </p>
     </a>
   );
 }
@@ -264,9 +272,22 @@ function SportsPage() {
   return (
     <>
       <PageShell title="Sports">
+        {/* Desktop and TV banner; phones use the red banner below */}
+        <DesktopSportsHero
+          matchLabel={
+            isLoading || error
+              ? null
+              : `${matches.length} ${activeSport === "live" ? "live" : activeLabel} matches`
+          }
+          onJumpToMatches={() =>
+            document
+              .getElementById("live-matches")
+              ?.scrollIntoView({ behavior: "smooth", block: "start" })
+          }
+        />
         <section
           aria-label="Sports desk"
-          className="relative mx-5 mt-2 overflow-hidden rounded-[28px] bg-primary p-6 text-primary-foreground shadow-[0_18px_40px_-20px_var(--primary)]"
+          className="relative mx-5 mt-2 overflow-hidden rounded-[28px] bg-primary p-6 text-primary-foreground shadow-[0_18px_40px_-20px_var(--primary)] desk:hidden"
         >
           <div
             aria-hidden="true"
@@ -307,7 +328,11 @@ function SportsPage() {
 
         <LiveScoresSection />
 
-        <section className="mt-6" aria-label="Live matches">
+        <section
+          id="live-matches"
+          className="mt-6 scroll-mt-24 desk:mt-10"
+          aria-label="Live matches"
+        >
           <SectionBar title="Live Matches" />
           {isLoading && <p className={note}>Loading live matches…</p>}
           {error && (
@@ -316,7 +341,7 @@ function SportsPage() {
           {!isLoading && !error && matches.length === 0 && (
             <p className={note}>No live {activeSport} matches are listed right now.</p>
           )}
-          <div className="grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={`grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3 ${DESK_GRID}`}>
             {matches.map((match) => (
               <button
                 key={match.id}
@@ -325,25 +350,25 @@ function SportsPage() {
                   triggerHaptic("medium");
                   setSelectedMatch(match);
                 }}
-                className="card-soft group w-full p-4 text-left transition active:scale-[0.99]"
+                className={`card-soft group w-full p-4 text-left transition active:scale-[0.99] ${DESK_CARD}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-primary desk:text-xs">
                       {match.category}
                       {match.popular ? " · Popular" : ""}
                     </p>
-                    <h3 className="mt-1 truncate font-display text-base font-bold">
+                    <h3 className="mt-1 truncate font-display text-base font-bold desk:text-xl">
                       {match.title}
                     </h3>
                     {match.teams && (
-                      <div className="mt-2 flex items-center gap-3 text-xs font-medium text-muted-foreground">
+                      <div className="mt-2 flex items-center gap-3 text-xs font-medium text-muted-foreground desk:mt-3 desk:text-sm">
                         {match.teams.home && (
                           <span className="flex min-w-0 items-center gap-1.5">
                             <img
                               src={streamedImage(match.teams.home.badge) ?? ""}
                               alt=""
-                              className="size-5 rounded-full object-contain"
+                              className="size-5 rounded-full object-contain desk:size-7"
                             />
                             <span className="truncate">{match.teams.home.name}</span>
                           </span>
@@ -353,7 +378,7 @@ function SportsPage() {
                             <img
                               src={streamedImage(match.teams.away.badge) ?? ""}
                               alt=""
-                              className="size-5 rounded-full object-contain"
+                              className="size-5 rounded-full object-contain desk:size-7"
                             />
                             <span className="truncate">{match.teams.away.name}</span>
                           </span>
@@ -361,11 +386,11 @@ function SportsPage() {
                       </div>
                     )}
                   </div>
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Play className="size-4 fill-current" />
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground desk:size-12">
+                    <Play className="size-4 fill-current desk:size-5" />
                   </span>
                 </div>
-                <p className="mt-3 text-xs text-muted-foreground">
+                <p className="mt-3 text-xs text-muted-foreground desk:mt-4 desk:text-sm">
                   {match.date
                     ? new Date(match.date).toLocaleString()
                     : `${match.sources.length} stream source${match.sources.length === 1 ? "" : "s"}`}
@@ -375,18 +400,18 @@ function SportsPage() {
           </div>
         </section>
 
-        <section className="mt-8" aria-label="Live broadcasters and streams">
+        <section className="mt-8 desk:mt-10" aria-label="Live broadcasters and streams">
           <SectionBar title="Live Broadcasters & Streams" />
-          <div className="grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={`grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3 ${DESK_GRID}`}>
             {liveCoverage.map((r) => (
               <ResourceCard key={r.name} resource={r} />
             ))}
           </div>
         </section>
 
-        <section className="mt-8" aria-label="Official league hubs">
+        <section className="mt-8 desk:mt-10" aria-label="Official league hubs">
           <SectionBar title="Official League Hubs" />
-          <div className="grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={`grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-4 ${DESK_GRID}`}>
             {officialHubs.map((r) => (
               <ResourceCard key={r.name} resource={r} />
             ))}

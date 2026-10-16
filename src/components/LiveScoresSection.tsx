@@ -46,13 +46,15 @@ function TeamRow({
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"
-          className="size-6 shrink-0 object-contain"
+          className="size-6 shrink-0 object-contain desk:size-8"
         />
       ) : (
-        <span className="size-6 shrink-0 rounded-full bg-foreground/10" />
+        <span className="size-6 shrink-0 rounded-full bg-foreground/10 desk:size-8" />
       )}
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</span>
-      <span className="w-6 text-right text-base font-bold tabular-nums">{goals ?? "–"}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold desk:text-base">{name}</span>
+      <span className="w-6 text-right text-base font-bold tabular-nums desk:w-8 desk:text-2xl">
+        {goals ?? "–"}
+      </span>
     </div>
   );
 }
@@ -81,7 +83,7 @@ export function LiveScoresSection() {
   const liveCount = (data ?? []).filter((match) => match.live).length;
 
   return (
-    <section className="mt-6" aria-label="Football live scores">
+    <section className="mt-6 desk:mt-10" aria-label="Football live scores">
       <SectionBar
         title={liveCount > 0 ? `Football Scores · ${liveCount} live` : "Football Scores"}
       />
@@ -92,23 +94,31 @@ export function LiveScoresSection() {
       {!isLoading && !error && leagues.size === 0 && (
         <p className={note}>No football matches are on right now.</p>
       )}
-      <div className="space-y-4 px-5">
+      <div className="space-y-4 px-5 desk:space-y-7">
         {[...leagues.values()].map((league) => (
           <div key={league.name}>
-            <div className="mb-2 flex items-center gap-2">
+            <div className="mb-2 flex items-center gap-2 desk:mb-3 desk:gap-3">
               {league.logo && (
-                <img src={league.logo} alt="" className="size-5 object-contain" loading="lazy" />
+                <img
+                  src={league.logo}
+                  alt=""
+                  className="size-5 object-contain desk:size-7"
+                  loading="lazy"
+                />
               )}
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground desk:text-sm">
                 {league.name}
               </h3>
             </div>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 desk:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] desk:gap-5">
               {league.matches.map((match) => (
-                <li key={match.id} className="card-soft flex items-center gap-4 rounded-2xl p-4">
-                  <div className="w-14 shrink-0 text-center">
+                <li
+                  key={match.id}
+                  className="card-soft flex items-center gap-4 rounded-2xl p-4 desk:gap-5 desk:rounded-[1.5rem] desk:p-6"
+                >
+                  <div className="w-14 shrink-0 text-center desk:w-16">
                     <p
-                      className={`text-xs font-bold ${match.live ? "text-primary" : "text-muted-foreground"}`}
+                      className={`text-xs font-bold desk:text-sm ${match.live ? "text-primary" : "text-muted-foreground"}`}
                     >
                       {statusLabel(match)}
                     </p>
@@ -116,7 +126,7 @@ export function LiveScoresSection() {
                       <span className="mx-auto mt-1 block size-1.5 animate-pulse rounded-full bg-primary" />
                     )}
                   </div>
-                  <div className="min-w-0 flex-1 space-y-2">
+                  <div className="min-w-0 flex-1 space-y-2 desk:space-y-3">
                     <TeamRow
                       {...match.home}
                       goals={match.status === "NS" ? null : match.home.goals}
