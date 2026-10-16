@@ -192,17 +192,33 @@ export async function fetchPopular(
   region: string,
 ): Promise<YtPage> {
   const categoryId = YT_CATEGORIES.find((entry) => entry.id === category)?.categoryId;
-  const data = await ytFetch<{ items?: VideoItem[]; nextPageToken?: string }>("videos", {
-    chart: "mostPopular",
-    maxResults: 24,
-    regionCode: region,
-    ...(categoryId ? { videoCategoryId: categoryId } : {}),
-    ...(pageToken ? { pageToken } : {}),
-  });
-  return {
-    videos: (data.items ?? []).map(toVideo).filter(isRegularVideo),
-    nextPageToken: data.nextPageToken,
-  };
+  try {
+    const data = await ytFetch<{ items?: VideoItem[]; nextPageToken?: string }>("videos", {
+      chart: "mostPopular",
+      maxResults: 24,
+      regionCode: region,
+      ...(categoryId ? { videoCategoryId: categoryId } : {}),
+      ...(pageToken ? { pageToken } : {}),
+    });
+    return {
+      videos: (data.items ?? []).map(toVideo).filter(isRegularVideo),
+      nextPageToken: data.nextPageToken,
+    };
+  } catch (error) {
+    // YouTube has no "most popular" chart for some categories in some regions (Learning, for
+    // one) and answers with an error. Fall back to the most viewed recent videos in the category.
+    if (categoryId && error instanceof YoutubeError && error.code === "failed") {
+      return searchVideos("", {
+        sort: "viewCount",
+        date: "month",
+        pageToken,
+        region,
+        kids: false,
+        category,
+      });
+    }
+    throw error;
+  }
 }
 
 /** Search, then load full details for the hits (search results alone carry no view counts). */
