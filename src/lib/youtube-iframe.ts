@@ -12,6 +12,10 @@ export type YtPlayer = {
   getCurrentTime(): number;
   getDuration(): number;
   setPlaybackRate(rate: number): void;
+  /** YouTube treats this as a request: it may keep a different quality if it can't serve it. */
+  setPlaybackQuality(quality: string): void;
+  getPlaybackQuality(): string;
+  getAvailableQualityLevels(): string[];
   loadVideoById(videoId: string): void;
   destroy(): void;
 };

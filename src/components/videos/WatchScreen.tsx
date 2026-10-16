@@ -4,7 +4,10 @@ import {
   BookmarkCheck,
   Check,
   ChevronDown,
+  ChevronRight,
   ExternalLink,
+  LockKeyhole,
+  LockKeyholeOpen,
   Maximize2,
   Minimize2,
   Pause,
@@ -37,6 +40,25 @@ import { ChannelAvatar, VideoRow } from "./VideoCards";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
+/** YouTube's quality ids, best first, with the labels people expect. */
+const QUALITY_LABELS: Record<string, string> = {
+  highres: "4320p",
+  hd2880: "2880p",
+  hd2160: "2160p (4K)",
+  hd1440: "1440p",
+  hd1080: "1080p",
+  hd720: "720p",
+  large: "480p",
+  medium: "360p",
+  small: "240p",
+  tiny: "144p",
+  auto: "Auto",
+};
+
+const qualityLabel = (id: string) => QUALITY_LABELS[id] ?? id;
+
+type MenuView = "root" | "speed" | "quality";
+
 type Library = ReturnType<typeof useVideoLibrary>;
 
 export function WatchScreen({
@@ -60,7 +82,12 @@ export function WatchScreen({
   const [controlsVisible, setControlsVisible] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
   const [speedOpen, setSpeedOpen] = useState(false);
+  const [menuView, setMenuView] = useState<MenuView>("root");
   const [rate, setRate] = useState(1);
+  const [quality, setQuality] = useState("auto");
+  const [qualityOptions, setQualityOptions] = useState<string[]>([]);
+  const [locked, setLocked] = useState(false);
+  const [unlockVisible, setUnlockVisible] = useState(false);
   const [descOpen, setDescOpen] = useState(false);
   const [progress, setProgress] = useState({ current: 0, duration: 0 });
 
@@ -72,6 +99,9 @@ export function WatchScreen({
   const recordRef = useRef(library.recordWatch);
   recordRef.current = library.recordWatch;
   const usedFullscreen = useRef(false);
+  const qualityRef = useRef("auto");
+  const lockedRef = useRef(false);
+  lockedRef.current = locked;
 
   const { data: related = [] } = useQuery({
     queryKey: ["yt-related", video.id, region],
@@ -116,6 +146,10 @@ export function WatchScreen({
             onStateChange: (event) => {
               if (event.data === YT_ENDED) nextRef.current();
               setPlaying(event.data === YT_PLAYING);
+              // A new video starts at YouTube's own choice, so ask for the chosen quality again.
+              if (event.data === YT_PLAYING && qualityRef.current !== "auto") {
+                event.target.setPlaybackQuality(qualityRef.current);
+              }
             },
             // 101 / 150: the owner doesn't allow this video to play outside YouTube.
             onError: () => setFailed(true),
@@ -170,6 +204,13 @@ export function WatchScreen({
     return () => window.clearTimeout(timer);
   }, [controlsVisible, playing, speedOpen]);
 
+  // The unlock button shows after a tap on the locked screen, then hides again.
+  useEffect(() => {
+    if (!unlockVisible) return;
+    const timer = window.setTimeout(() => setUnlockVisible(false), 2800);
+    return () => window.clearTimeout(timer);
+  }, [unlockVisible]);
+
   /* ----------------------------- Navigation ---------------------------- */
 
   const nextCandidate = related.find(
@@ -222,6 +263,10 @@ export function WatchScreen({
   // Android's back button: leave fullscreen first, then close the player.
   useEffect(() => {
     registerOverlayClose(() => {
+      if (lockedRef.current) {
+        setUnlockVisible(true);
+        return;
+      }
       if (fullscreen) void exitFullscreen();
       else onClose();
     });
@@ -263,7 +308,48 @@ export function WatchScreen({
     triggerHaptic("selection");
     setRate(next);
     playerRef.current?.setPlaybackRate(next);
+    closeMenu();
+  };
+
+  const closeMenu = () => {
     setSpeedOpen(false);
+    setMenuView("root");
+  };
+
+  const toggleMenu = () => {
+    if (speedOpen) {
+      closeMenu();
+      return;
+    }
+    // YouTube only lists the qualities it can serve once the video is loaded.
+    const levels = playerRef.current?.getAvailableQualityLevels() ?? [];
+    setQualityOptions(levels.filter((level) => level !== "auto" && level in QUALITY_LABELS));
+    setMenuView("root");
+    setSpeedOpen(true);
+  };
+
+  const chooseQuality = (next: string) => {
+    triggerHaptic("selection");
+    qualityRef.current = next;
+    setQuality(next);
+    // "default" hands the choice back to YouTube (Auto).
+    playerRef.current?.setPlaybackQuality(next === "auto" ? "default" : next);
+    closeMenu();
+  };
+
+  const lockScreen = () => {
+    triggerHaptic("medium");
+    closeMenu();
+    setControlsVisible(false);
+    setUnlockVisible(false);
+    setLocked(true);
+  };
+
+  const unlockScreen = () => {
+    triggerHaptic("medium");
+    setLocked(false);
+    setUnlockVisible(false);
+    setControlsVisible(true);
   };
 
   const ratio = progress.duration > 0 ? Math.min(1, progress.current / progress.duration) : 0;
@@ -311,7 +397,7 @@ export function WatchScreen({
               type="button"
               aria-label="Show or hide controls"
               onClick={() => {
-                setSpeedOpen(false);
+                closeMenu();
                 setControlsVisible((visible) => !visible);
               }}
               className="absolute inset-0 size-full cursor-pointer"
@@ -339,8 +425,16 @@ export function WatchScreen({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSpeedOpen((open) => !open)}
-                  aria-label="Playback speed"
+                  onClick={lockScreen}
+                  aria-label="Lock screen"
+                  className={`${controlButton} absolute right-[3.75rem] top-3 size-11`}
+                >
+                  <LockKeyhole className="size-6" strokeWidth={1.8} />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleMenu}
+                  aria-label="Settings"
                   aria-expanded={speedOpen}
                   className={`${controlButton} absolute right-3 top-3 size-11`}
                 >
@@ -350,22 +444,86 @@ export function WatchScreen({
                 {speedOpen && (
                   <div
                     role="menu"
-                    className="pointer-events-auto absolute right-3 top-16 rounded-2xl bg-black/85 p-1.5 text-sm text-white backdrop-blur"
+                    className="pointer-events-auto absolute right-3 top-16 max-h-[min(20rem,70%)] w-48 overflow-y-auto rounded-2xl bg-black/85 p-1.5 text-sm text-white backdrop-blur"
                   >
-                    <p className="px-3 pb-1 pt-1.5 text-xs text-white/60">Playback speed</p>
-                    {SPEEDS.map((speed) => (
-                      <button
-                        key={speed}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={rate === speed}
-                        onClick={() => chooseSpeed(speed)}
-                        className="flex h-10 w-36 items-center justify-between rounded-xl px-3 hover:bg-white/10"
-                      >
-                        {speed === 1 ? "Normal" : `${speed}×`}
-                        {rate === speed && <Check className="size-4" />}
-                      </button>
-                    ))}
+                    {menuView === "root" && (
+                      <>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => setMenuView("quality")}
+                          className="flex h-11 w-full items-center justify-between rounded-xl px-3 hover:bg-white/10"
+                        >
+                          Quality
+                          <span className="flex items-center gap-1 text-white/60">
+                            {qualityLabel(quality)}
+                            <ChevronRight className="size-4" />
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => setMenuView("speed")}
+                          className="flex h-11 w-full items-center justify-between rounded-xl px-3 hover:bg-white/10"
+                        >
+                          Playback speed
+                          <span className="flex items-center gap-1 text-white/60">
+                            {rate === 1 ? "Normal" : `${rate}×`}
+                            <ChevronRight className="size-4" />
+                          </span>
+                        </button>
+                      </>
+                    )}
+
+                    {menuView === "quality" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setMenuView("root")}
+                          className="flex w-full items-center gap-1 px-2 pb-1 pt-1.5 text-xs text-white/60"
+                        >
+                          <ChevronDown className="size-4 rotate-90" /> Quality
+                        </button>
+                        {["auto", ...qualityOptions].map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={quality === option}
+                            onClick={() => chooseQuality(option)}
+                            className="flex h-10 w-full items-center justify-between rounded-xl px-3 hover:bg-white/10"
+                          >
+                            {qualityLabel(option)}
+                            {quality === option && <Check className="size-4" />}
+                          </button>
+                        ))}
+                      </>
+                    )}
+
+                    {menuView === "speed" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setMenuView("root")}
+                          className="flex w-full items-center gap-1 px-2 pb-1 pt-1.5 text-xs text-white/60"
+                        >
+                          <ChevronDown className="size-4 rotate-90" /> Playback speed
+                        </button>
+                        {SPEEDS.map((speed) => (
+                          <button
+                            key={speed}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={rate === speed}
+                            onClick={() => chooseSpeed(speed)}
+                            className="flex h-10 w-full items-center justify-between rounded-xl px-3 hover:bg-white/10"
+                          >
+                            {speed === 1 ? "Normal" : `${speed}×`}
+                            {rate === speed && <Check className="size-4" />}
+                          </button>
+                        ))}
+                      </>
+                    )}
                   </div>
                 )}
 
@@ -560,6 +718,29 @@ export function WatchScreen({
           </section>
         </div>
       </div>
+
+      {/* Locked: swallow every touch so nothing is hit by accident; a tap shows the unlock button */}
+      {locked && (
+        <div
+          className="fixed inset-0 z-[100]"
+          onClick={() => setUnlockVisible(true)}
+          role="presentation"
+        >
+          {unlockVisible && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                unlockScreen();
+              }}
+              aria-label="Unlock screen"
+              className="absolute left-1/2 top-1/2 flex h-12 -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-black/80 px-5 text-sm font-semibold text-white shadow-lg backdrop-blur animate-in fade-in zoom-in-95 duration-150 active:scale-95"
+            >
+              <LockKeyholeOpen className="size-5" /> Tap to unlock
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
