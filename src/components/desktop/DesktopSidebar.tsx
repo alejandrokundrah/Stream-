@@ -1,6 +1,9 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { AudioLines, Compass, House, Settings, Trophy, Tv } from "lucide-react";
+import { AudioLines, Settings, Trophy } from "lucide-react";
 import { ClipsIcon } from "../ClipsIcon";
+import { DiscoveryIcon } from "../DiscoveryIcon";
+import { HomeGridIcon } from "../HomeGridIcon";
+import { LiveTvIcon } from "../LiveTvIcon";
 import { ProfileAvatar } from "../ProfileAvatar";
 import { WatchlistIcon } from "../WatchlistIcon";
 import { triggerHaptic } from "../../lib/haptics";
@@ -16,15 +19,15 @@ type NavItem = {
 };
 
 const ITEMS: NavItem[] = [
-  { label: "Home", href: "/", icon: House, match: (path) => path === "/" },
+  { label: "Home", href: "/", icon: HomeGridIcon, match: (path) => path === "/" },
   {
     label: "Discovery",
     href: "/explore",
-    icon: Compass,
+    icon: DiscoveryIcon,
     match: (path) =>
       path.startsWith("/explore") || path.startsWith("/search") || path.startsWith("/top-searches"),
   },
-  { label: "Live TV", href: "/live", icon: Tv, match: (path) => path.startsWith("/live") },
+  { label: "Live TV", href: "/live", icon: LiveTvIcon, match: (path) => path.startsWith("/live") },
   {
     label: "Sports",
     href: "/sports",
