@@ -656,9 +656,8 @@ function ExploreTab({
 
   return (
     <>
-      <header className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <span aria-hidden="true" />
-        <h1 className="text-center font-display text-xl font-bold">Explore</h1>
+      <header className="flex min-h-11 items-center justify-end px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <h1 className="sr-only">Explore</h1>
         {changed ? (
           <RoundIconButton
             label="Reset search and filters"
@@ -669,9 +668,7 @@ function ExploreTab({
           >
             <RotateCcw className="size-5" strokeWidth={1.8} />
           </RoundIconButton>
-        ) : (
-          <span aria-hidden="true" />
-        )}
+        ) : null}
       </header>
 
       <div className="mt-4 flex gap-3 px-5">
