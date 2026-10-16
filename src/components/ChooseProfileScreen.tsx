@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, Pencil, Plus } from "lucide-react";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { KidsIntro } from "./KidsIntro";
 import { ProfilePinSheet } from "./ProfilePinSheet";
 import { hasProfilePin } from "../lib/profile-pin";
 import { triggerHaptic } from "../lib/haptics";
@@ -122,6 +123,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
   } | null>(null);
   const [entering, setEntering] = useState(false);
   const [exiting, setExiting] = useState(false);
+  const [kidsIntro, setKidsIntro] = useState<StreamProfile | null>(null);
   const [error, setError] = useState("");
   const [canGoBack, setCanGoBack] = useState(false);
   const [heroReady, setHeroReady] = useState(false);
@@ -163,6 +165,11 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
         return;
       }
       triggerHaptic("medium");
+      if (profile.isKids) {
+        // The Kids welcome animation plays first and then takes the child to the home screen.
+        setKidsIntro(profile);
+        return;
+      }
       setExiting(true);
       window.setTimeout(() => {
         void navigate({ to: "/" });
@@ -341,6 +348,10 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
             void enter(profile);
           }}
         />
+      )}
+
+      {kidsIntro && (
+        <KidsIntro profile={kidsIntro} onDone={() => void navigate({ to: "/", replace: true })} />
       )}
     </main>
   );
