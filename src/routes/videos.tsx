@@ -350,16 +350,18 @@ function BottomBar({
             triggerHaptic("selection");
             onTab(entry.id);
           }}
-          className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium transition active:scale-90 ${
-            active ? "text-foreground" : "text-foreground/40"
+          aria-label={entry.label}
+          className={`group relative mx-auto flex h-12 w-16 items-center justify-center rounded-2xl transition-colors active:scale-90 ${
+            active ? "text-primary" : "text-foreground/45 hover:text-foreground/70"
           }`}
         >
+          <Icon className="size-[26px]" strokeWidth={active ? 2.1 : 1.7} />
           <span
-            className={`flex size-9 items-center justify-center rounded-2xl ${active ? "bg-foreground/10" : ""}`}
-          >
-            <Icon className="size-6" strokeWidth={active ? 2 : 1.6} />
-          </span>
-          {entry.label}
+            aria-hidden="true"
+            className={`absolute bottom-0 h-[3px] w-7 rounded-full bg-primary transition-all duration-200 ${
+              active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
+            }`}
+          />
         </button>
       </li>
     );
@@ -368,9 +370,9 @@ function BottomBar({
   return (
     <nav
       aria-label="Videos navigation"
-      className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl"
     >
-      <div className="relative mx-auto max-w-xl rounded-[2rem] border border-border bg-surface/95 px-2 pt-1 shadow-[0_-8px_24px_-16px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+      <div className="relative mx-auto max-w-md px-4 pt-2">
         <ul className="grid grid-cols-5 items-center">
           {item(TABS[0]!)}
           {item(TABS[1]!)}
@@ -382,7 +384,7 @@ function BottomBar({
           type="button"
           aria-label="Start a search"
           onClick={onPlus}
-          className="absolute left-1/2 top-0 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/40 transition active:scale-90"
+          className="absolute left-1/2 top-0 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/40 ring-4 ring-surface transition active:scale-90"
         >
           <PlusNavIcon className="size-8" />
         </button>
