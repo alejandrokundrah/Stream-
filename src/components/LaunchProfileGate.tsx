@@ -30,12 +30,23 @@ export function LaunchProfileGate() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  // Choosing a profile marks the launch in sessionStorage just before the page changes, so read it
+  // fresh rather than trusting `picked`, which is a render behind at that moment. Trusting the stale
+  // value covered the page and sent people straight back to the chooser right after they had picked
+  // a profile and entered its PIN.
+  const pickedNow = picked === false && hasPickedProfileThisLaunch() ? true : picked;
+
   const exempt = isProfileFlowPath(pathname) || OPEN_PATHS.includes(pathname);
   // Signed out (no profiles) or only one profile: nothing to choose.
   const nothingToChoose = !loading && profiles.length < 2;
 
   useEffect(() => {
-    if (picked !== false || loading) return;
+    if (picked !== false) return;
+    if (hasPickedProfileThisLaunch()) {
+      setPicked(true);
+      return;
+    }
+    if (loading) return;
     if (nothingToChoose) {
       if (profiles.length === 1) markProfilePickedThisLaunch();
       setPicked(profiles.length === 1 ? true : false);
@@ -51,8 +62,8 @@ export function LaunchProfileGate() {
   }, [picked, pathname]);
 
   // Hide the page behind the redirect so the active profile's content never flashes.
-  const covering = picked === false && !exempt && !nothingToChoose;
-  const loadingCover = picked === false && !exempt && loading && !gaveUp;
+  const covering = pickedNow === false && !exempt && !nothingToChoose;
+  const loadingCover = pickedNow === false && !exempt && loading && !gaveUp;
   if (!covering && !loadingCover) return null;
   return <div aria-hidden="true" className="app-canvas fixed inset-0 z-[300]" />;
 }
