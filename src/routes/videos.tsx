@@ -6,7 +6,6 @@ import {
   Compass,
   Flame,
   Gamepad2,
-  House,
   Lightbulb,
   Library,
   Music,
@@ -21,9 +20,23 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type FormEvent,
+} from "react";
 import { MobileHeader } from "../components/MobileHeader";
 import { ProfileAvatar } from "../components/ProfileAvatar";
+import {
+  ChannelsNavIcon,
+  HomeNavIcon,
+  LibraryNavIcon,
+  PlusNavIcon,
+} from "../components/videos/NavIcons";
 import {
   ChannelAvatar,
   VideoActionSheet,
@@ -309,11 +322,13 @@ function VideosPage() {
 
 /* --------------------------------- Bottom bar ------------------------------ */
 
-const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
-  { id: "home", label: "Home", icon: House },
+type NavIcon = ComponentType<{ className?: string; strokeWidth?: number }>;
+
+const TABS: { id: Tab; label: string; icon: NavIcon }[] = [
+  { id: "home", label: "Home", icon: HomeNavIcon },
   { id: "explore", label: "Explore", icon: Compass },
-  { id: "channels", label: "Channels", icon: Users },
-  { id: "library", label: "Library", icon: Library },
+  { id: "channels", label: "Channels", icon: ChannelsNavIcon },
+  { id: "library", label: "Library", icon: LibraryNavIcon },
 ];
 
 function BottomBar({
@@ -371,7 +386,7 @@ function BottomBar({
           onClick={onPlus}
           className="absolute left-1/2 top-0 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/40 transition active:scale-90"
         >
-          <Plus className="size-8" strokeWidth={2.2} />
+          <PlusNavIcon className="size-8" />
         </button>
       </div>
     </nav>
