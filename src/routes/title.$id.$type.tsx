@@ -19,12 +19,18 @@ import {
   recordWatch,
   type LibraryEntry,
 } from "../lib/library-supabase";
-import { canAccessAdultContent, isMatureTitle, toMediaKind, usesDeviceLibrary } from "../lib/library";
+import {
+  canAccessAdultContent,
+  isMatureTitle,
+  toMediaKind,
+  usesDeviceLibrary,
+} from "../lib/library";
 import { registerOverlayClose } from "../lib/overlay";
 import { triggerHaptic } from "../lib/haptics";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { PinGateSheet } from "../components/PinGateSheet";
 import { PosterRail, SectionBar } from "../components/browse";
+import { DesktopTitleView } from "../components/desktop/DesktopTitleView";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
 import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings-supabase";
@@ -311,34 +317,68 @@ function TitleDetailsPage() {
 
   const episodes = seasonData?.episodes ?? [];
 
-  const handleShare = async () => {
+  const handleShare = async (): Promise<"shared" | "copied" | "none"> => {
     triggerHaptic("light");
-    if (navigator.share && data) {
+    if (!data) return "none";
+    if (navigator.share) {
       try {
         await navigator.share({
           title: data.title ?? data.name ?? "Untitled",
           text: `Check out ${data.title ?? data.name ?? "Untitled"} on STREAM+`,
           url: window.location.href,
         });
+        return "shared";
       } catch {
         // User cancelled or unsupported
+        return "none";
       }
+    }
+    // Desktop browsers without the share sheet: copy the link instead.
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      return "copied";
+    } catch {
+      return "none";
     }
   };
 
   if (isLoading) {
     return (
-      <div className="app-canvas min-h-screen pb-28 text-foreground">
+      <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
+        {/* Desktop and TV skeleton: hero card, tabs, episode cards */}
+        <div className="hidden desk:block" aria-hidden="true">
+          <div className="skeleton mx-5 mt-5 h-[36rem] rounded-[2rem]" />
+          <div className="mx-5 mt-8 space-y-6">
+            <div className="flex gap-2">
+              <div className="skeleton h-11 w-28 rounded-full" />
+              <div className="skeleton h-11 w-24 rounded-full" />
+              <div className="skeleton h-11 w-24 rounded-full" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="card-soft flex gap-4 rounded-[1.5rem] p-3">
+                  <div className="skeleton aspect-video w-52 shrink-0 rounded-2xl" />
+                  <div className="flex-1 space-y-3 py-2">
+                    <div className="skeleton h-3 w-1/3 rounded" />
+                    <div className="skeleton h-4 w-3/4 rounded" />
+                    <div className="skeleton h-3 w-full rounded" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
         {/* Floating buttons skeleton */}
-        <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] desk:hidden">
           <div className="skeleton size-11 rounded-full" />
           <div className="skeleton size-11 rounded-full" />
         </div>
 
         {/* Hero skeleton */}
-        <div className="skeleton aspect-[16/11] max-h-[460px] w-full sm:aspect-[21/9]" />
+        <div className="skeleton aspect-[16/11] max-h-[460px] w-full sm:aspect-[21/9] desk:hidden" />
 
-        <div className="relative z-10 mx-auto -mt-10 max-w-3xl space-y-5 px-4">
+        <div className="relative z-10 mx-auto -mt-10 max-w-3xl space-y-5 px-4 desk:hidden">
           <div className="card-soft space-y-4 rounded-3xl p-5">
             <div className="skeleton h-8 w-3/4 rounded-xl" />
             <div className="flex gap-2">
@@ -430,7 +470,8 @@ function TitleDetailsPage() {
           />
         ) : null}
 
-        <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        {/* On desktop and TV the sidebar sits above this bar, so start the button right of it. */}
+        <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))] desk:pl-[calc(var(--desk-sidebar-w)+1.5rem)] desk:pt-6">
           <FloatingButton label="Back" onClick={goBack}>
             <ArrowLeft className="size-5" strokeWidth={1.8} />
           </FloatingButton>
@@ -523,10 +564,80 @@ function TitleDetailsPage() {
     { id: "details", label: "Details" },
   ];
 
+  const releaseLabel = formatDate(data.release_date ?? data.first_air_date);
+  const detailRows: { label: string; value: string }[] = [
+    ...(releaseLabel ? [{ label: "Release date", value: releaseLabel }] : []),
+    ...(mediaType === "tv" && data.number_of_seasons
+      ? [
+          {
+            label: "Seasons",
+            value: `${data.number_of_seasons} ${data.number_of_seasons === 1 ? "season" : "seasons"}${
+              data.number_of_episodes ? ` · ${data.number_of_episodes} episodes` : ""
+            }`,
+          },
+        ]
+      : []),
+    ...(runtime ? [{ label: "Runtime", value: formatRuntime(runtime) }] : []),
+    ...(data.genres && data.genres.length > 0
+      ? [{ label: "Genres", value: data.genres.map((genre) => genre.name).join(", ") }]
+      : []),
+    {
+      label: "Directors / Creators",
+      value: directors.map((d) => d.name).join(", ") || "Information not available",
+    },
+    ...(hasRating ? [{ label: "Rating", value: `${rating} / 10 on TMDB` }] : []),
+  ];
+
   return (
     <main className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
+      {/* Desktop and TV layout; phones use the layout below */}
+      <DesktopTitleView
+        name={name}
+        mediaType={mediaType}
+        imageBase={IMAGE_BASE}
+        heroPath={heroPath}
+        posterPath={data.poster_path}
+        overview={overview}
+        genres={(data.genres ?? []).map((genre) => genre.name)}
+        year={year}
+        rating={rating}
+        maturityRating={data.maturity_rating}
+        lengthLabel={lengthLabel}
+        saved={saved}
+        playLabel={type === "tv" ? `Play S${selectedSeason} E${selectedEpisode}` : "Play now"}
+        onPlay={() => play(type === "tv" ? selectedEpisode : undefined)}
+        onToggleSaved={() => void toggleSaved()}
+        onBack={goBack}
+        onShare={handleShare}
+        tabs={tabs}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        seasons={seasons.map((season) => season.season_number)}
+        selectedSeason={selectedSeason}
+        onSelectSeason={(season) => {
+          setSelectedSeason(season);
+          setSelectedEpisode(1);
+        }}
+        episodes={episodes}
+        episodesLoading={episodesLoading}
+        selectedEpisode={selectedEpisode}
+        onPlayEpisode={(episode) => {
+          setSelectedEpisode(episode);
+          play(episode);
+        }}
+        cast={cast}
+        details={detailRows}
+      >
+        {moreLikeThis.length > 0 && (
+          <section className="pt-8" aria-label="More like this">
+            <SectionBar title="More like this" />
+            <PosterRail titles={moreLikeThis} />
+          </section>
+        )}
+      </DesktopTitleView>
+
       {/* Floating controls over the artwork */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] desk:hidden">
         <FloatingButton label="Back" onClick={goBack}>
           <ArrowLeft className="size-5" strokeWidth={1.8} />
         </FloatingButton>
@@ -536,7 +647,7 @@ function TitleDetailsPage() {
       </div>
 
       {/* Hero artwork */}
-      <section className="relative aspect-[16/11] max-h-[460px] w-full overflow-hidden bg-surface sm:aspect-[21/9]">
+      <section className="relative aspect-[16/11] max-h-[460px] w-full overflow-hidden bg-surface sm:aspect-[21/9] desk:hidden">
         {heroPath && (
           <img
             src={`${IMAGE_BASE}/w1280${heroPath}`}
@@ -558,7 +669,7 @@ function TitleDetailsPage() {
         </div>
       </section>
 
-      <div className="relative z-10 mx-auto -mt-10 max-w-3xl space-y-5 px-4">
+      <div className="relative z-10 mx-auto -mt-10 max-w-3xl space-y-5 px-4 desk:hidden">
         {/* Title card */}
         <section className="card-soft rounded-3xl p-5">
           <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">

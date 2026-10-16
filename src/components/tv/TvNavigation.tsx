@@ -136,7 +136,10 @@ export function TvNavigation() {
   useEffect(() => {
     if (!document.documentElement.hasAttribute("data-tv")) return;
     const timer = window.setTimeout(() => {
-      const first = document.querySelector<HTMLElement>("main a[href], main button");
+      // Skip anything hidden at this screen size (phone-only controls inside the page).
+      const first = [...document.querySelectorAll<HTMLElement>("main a[href], main button")].find(
+        (element) => visible(element) !== null,
+      );
       first?.focus({ preventScroll: true });
     }, 400);
     return () => window.clearTimeout(timer);
