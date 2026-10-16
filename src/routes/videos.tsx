@@ -267,7 +267,7 @@ function VideosPage() {
         <MobileHeader />
       </div>
 
-      <main className="mx-auto max-w-2xl">
+      <main className="mx-auto max-w-2xl desk:max-w-none desk:px-3">
         {tab === "home" && (
           <HomeTab
             region={region}
@@ -371,7 +371,7 @@ function BottomBar({
   return (
     <nav
       aria-label="Videos navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:inset-x-auto desk:bottom-6 desk:left-[calc(50%+var(--desk-sidebar-w)/2)] desk:w-[28rem] desk:-translate-x-1/2 desk:rounded-full desk:border desk:pb-2 desk:shadow-2xl"
     >
       <div className="relative mx-auto max-w-md px-4 pt-2">
         <ul className="grid grid-cols-5 items-center">
@@ -410,7 +410,7 @@ function VideosHomeButton() {
         setGlowing(true);
         window.setTimeout(() => void navigate({ to: "/" }), 280);
       }}
-      className={`rounded-lg px-1 font-display text-2xl font-extrabold tracking-tight transition active:scale-95 ${
+      className={`rounded-lg px-1 font-display text-2xl font-extrabold tracking-tight transition active:scale-95 desk:text-4xl ${
         glowing ? "title-glow" : ""
       }`}
     >
@@ -463,14 +463,16 @@ function HomeTab({
 
   return (
     <>
-      <header className="flex items-center gap-1 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <h1 className="flex-1 pl-2">
+      <header className="flex items-center gap-1 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] desk:px-3 desk:pt-6">
+        <h1 className="flex-1 pl-2 desk:pl-0">
           <VideosHomeButton />
         </h1>
-        <RoundIconButton label="Search videos" onClick={onSearch}>
-          <Search className="size-6" strokeWidth={1.8} />
-        </RoundIconButton>
-        <Link to="/profile" aria-label="Profile" className="ml-1 mr-1 active:scale-90">
+        <span className="contents desk:hidden">
+          <RoundIconButton label="Search videos" onClick={onSearch}>
+            <Search className="size-6" strokeWidth={1.8} />
+          </RoundIconButton>
+        </span>
+        <Link to="/profile" aria-label="Profile" className="ml-1 mr-1 active:scale-90 desk:hidden">
           <ProfileAvatar profile={profile} className="size-10 rounded-full" />
         </Link>
       </header>
@@ -523,10 +525,10 @@ function HomeTab({
               triggerHaptic("selection");
               setCategory(entry.id);
             }}
-            className={`shrink-0 rounded-xl px-4 py-2.5 text-[15px] font-semibold transition active:scale-95 ${
+            className={`shrink-0 rounded-xl px-4 py-2.5 text-[15px] font-semibold transition active:scale-95 desk:rounded-full desk:px-6 desk:text-base ${
               category === entry.id
-                ? "bg-foreground/10 text-foreground"
-                : "text-foreground/55 hover:text-foreground"
+                ? "bg-foreground/10 text-foreground desk:bg-primary desk:text-primary-foreground"
+                : "text-foreground/55 hover:text-foreground desk:bg-foreground/[0.08] desk:text-foreground/80 desk:hover:bg-foreground/[0.14]"
             }`}
           >
             {entry.id === "trending" ? "All" : entry.label}
@@ -542,7 +544,7 @@ function HomeTab({
         {!query.isLoading && !query.isError && videos.length === 0 && (
           <EmptyState icon={Video} title="No videos here yet" text="Try another category." />
         )}
-        <div className="space-y-8">
+        <div className="space-y-8 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] desk:gap-x-5 desk:gap-y-9 desk:space-y-0">
           {videos.map((video) => (
             <VideoCard
               key={video.id}
@@ -820,7 +822,7 @@ function ExploreTab({
             text="Try a different search, date or category."
           />
         )}
-        <div className="space-y-5">
+        <div className="space-y-5 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] desk:gap-x-5 desk:gap-y-9 desk:space-y-0">
           {videos.map((video) => (
             <VideoRow key={video.id} video={video} onOpen={onOpen} onMenu={onMenu} />
           ))}
@@ -844,7 +846,9 @@ function ChannelsTab({
   return (
     <>
       <header className="px-5 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h1 className="font-display text-2xl font-extrabold tracking-tight">Channels</h1>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight desk:text-4xl">
+          Channels
+        </h1>
       </header>
       <div className="mt-4 px-4">
         {library.channels.length === 0 ? (
@@ -854,7 +858,7 @@ function ChannelsTab({
             text="Follow a channel from a video and it will show up here."
           />
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-2 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] desk:gap-4 desk:space-y-0">
             {library.channels.map((channel) => (
               <li key={channel.id} className="card-soft flex items-center gap-3 rounded-2xl p-3">
                 <button
@@ -917,7 +921,9 @@ function LibraryTab({
   return (
     <>
       <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h1 className="font-display text-2xl font-extrabold tracking-tight">Library</h1>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight desk:text-4xl">
+          Library
+        </h1>
         {section === "history" && items.length > 0 && (
           <button
             type="button"
@@ -971,7 +977,7 @@ function LibraryTab({
             }
           />
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-5 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] desk:gap-x-5 desk:gap-y-9 desk:space-y-0">
             {items.map((video) => (
               <VideoRow
                 key={video.id}

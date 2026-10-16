@@ -101,7 +101,7 @@ function ExplorePage() {
   );
 
   const chip =
-    "shrink-0 rounded-xl px-5 py-2.5 text-[15px] font-semibold transition active:scale-95";
+    "shrink-0 rounded-xl px-5 py-2.5 text-[15px] font-semibold transition active:scale-95 desk:rounded-full desk:px-6 desk:text-base";
 
   return (
     <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
@@ -110,14 +110,14 @@ function ExplorePage() {
       </div>
       <ScreenHeader title="Explore" />
 
-      <main className="mx-auto max-w-7xl">
+      <main className="mx-auto max-w-7xl desk:max-w-none desk:px-3">
         <div className="px-5 pt-1 desk:pt-6">
           <SearchPillLink />
         </div>
 
         <div className="mt-4">
           {featured.isLoading ? (
-            <div className="mx-auto my-3 aspect-[16/10] w-[82%] max-w-[420px] animate-pulse rounded-3xl bg-foreground/5" />
+            <div className="mx-auto my-3 aspect-[16/10] w-[82%] max-w-[420px] animate-pulse rounded-3xl bg-foreground/5 desk:mx-5 desk:w-[34rem] desk:max-w-none desk:rounded-[2rem]" />
           ) : (
             <FeaturedCarousel titles={featuredTitles} />
           )}
@@ -125,7 +125,10 @@ function ExplorePage() {
 
         {!kidsOnly && (
           <section className="mt-6" aria-labelledby="explore-categories">
-            <h2 id="explore-categories" className="mb-3 px-5 font-display text-lg font-bold">
+            <h2
+              id="explore-categories"
+              className="mb-3 px-5 font-display text-lg font-bold desk:text-3xl"
+            >
               Categories
             </h2>
             <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
@@ -133,7 +136,7 @@ function ExplorePage() {
                 type="button"
                 aria-pressed={genre === null}
                 onClick={() => setGenre(null)}
-                className={`${chip} ${genre === null ? "bg-primary text-primary-foreground" : "text-foreground/80"}`}
+                className={`${chip} ${genre === null ? "bg-primary text-primary-foreground" : "text-foreground/80 desk:bg-foreground/[0.08] desk:hover:bg-foreground/[0.14]"}`}
               >
                 All
               </button>
@@ -143,7 +146,7 @@ function ExplorePage() {
                   type="button"
                   aria-pressed={genre === category.id}
                   onClick={() => setGenre(category.id)}
-                  className={`${chip} ${genre === category.id ? "bg-primary text-primary-foreground" : "text-foreground/80"}`}
+                  className={`${chip} ${genre === category.id ? "bg-primary text-primary-foreground" : "text-foreground/80 desk:bg-foreground/[0.08] desk:hover:bg-foreground/[0.14]"}`}
                 >
                   {category.label}
                 </button>

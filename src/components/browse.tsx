@@ -169,7 +169,7 @@ export function FeaturedCarousel({ titles }: { titles: BrowseTitle[] }) {
       <div
         ref={trackRef}
         onScroll={onScroll}
-        className="touch-rail no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-[9%] py-3 [scrollbar-width:none] sm:px-[calc(50%-210px)]"
+        className="touch-rail no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-[9%] py-3 [scrollbar-width:none] sm:px-[calc(50%-210px)] desk:px-5"
       >
         {titles.map((title) => (
           <Link

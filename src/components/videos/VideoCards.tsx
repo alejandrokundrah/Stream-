@@ -162,12 +162,12 @@ export function VideoRow({
   detail?: ReactNode;
 }) {
   return (
-    <article className="flex items-start gap-3">
+    <article className="flex items-start gap-3 desk:flex-col desk:gap-0">
       <button
         type="button"
         onClick={() => onOpen(video)}
         aria-label={`Play ${video.title}`}
-        className="relative block w-[42%] shrink-0 text-left transition active:scale-[0.98]"
+        className="relative block w-[42%] shrink-0 text-left transition active:scale-[0.98] desk:w-full"
       >
         <Thumbnail video={video} rounded="rounded-2xl" />
         <PlayNotch size="size-7" />
@@ -175,7 +175,7 @@ export function VideoRow({
       <button
         type="button"
         onClick={() => onOpen(video)}
-        className="min-w-0 flex-1 pt-0.5 text-left"
+        className="min-w-0 flex-1 pt-0.5 text-left desk:mt-3 desk:w-full desk:px-1"
       >
         <h3 className="line-clamp-3 text-[15px] font-semibold leading-snug">{video.title}</h3>
         <p className="mt-1.5 line-clamp-2 text-[13px] text-muted-foreground">
@@ -198,11 +198,14 @@ export function VideoRow({
 
 export function VideoSkeleton({ rows = false, count = 4 }: { rows?: boolean; count?: number }) {
   return (
-    <div className={rows ? "space-y-5" : "space-y-8"} aria-hidden="true">
+    <div
+      className={`${rows ? "space-y-5" : "space-y-8"} desk:grid desk:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] desk:gap-x-5 desk:gap-y-9 desk:space-y-0`}
+      aria-hidden="true"
+    >
       {Array.from({ length: count }).map((_, index) =>
         rows ? (
-          <div key={index} className="flex gap-3">
-            <div className="skeleton aspect-video w-[42%] shrink-0 rounded-2xl" />
+          <div key={index} className="flex gap-3 desk:flex-col">
+            <div className="skeleton aspect-video w-[42%] shrink-0 rounded-2xl desk:w-full" />
             <div className="flex-1 space-y-2 pt-1">
               <div className="skeleton h-4 w-full rounded" />
               <div className="skeleton h-4 w-3/4 rounded" />
