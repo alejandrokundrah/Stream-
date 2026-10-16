@@ -370,7 +370,10 @@ export function WatchScreen({
           className={
             fullscreen
               ? "fixed inset-0 z-[90] bg-black"
-              : "relative aspect-video w-full overflow-hidden rounded-b-[2rem] bg-black"
+              : // On desktop and TV the screen is wide but not tall: a full-width 16:9 picture would
+                // be taller than the window and push the timeline and full screen button off the
+                // bottom. Cap the width by the height instead, and centre it on the black bar.
+                "relative aspect-video w-full overflow-hidden rounded-b-[2rem] bg-black desk:mx-auto desk:w-[min(100%,calc((100dvh_-_16rem)*1.7778))]"
           }
         >
           <div ref={mountRef} className="absolute inset-0 [&_iframe]:size-full" />
