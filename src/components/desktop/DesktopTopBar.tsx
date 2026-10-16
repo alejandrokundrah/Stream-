@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Baby, ChevronDown, MonitorSmartphone, Search, Settings, UsersRound } from "lucide-react";
+import { Baby, ChevronDown, MonitorSmartphone, RefreshCw, Search, Settings } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ProfileAvatar } from "../ProfileAvatar";
 import { triggerHaptic } from "../../lib/haptics";
@@ -164,7 +164,7 @@ export function DesktopTopBar({
                 onClick={() => account.setOpen(false)}
                 className={menuItem}
               >
-                <UsersRound className="size-4" /> {t("Switch profile")}
+                <RefreshCw className="size-4" /> {t("Switch profile")}
               </Link>
               <Link
                 to="/profile"
