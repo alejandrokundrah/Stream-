@@ -85,12 +85,14 @@ export function DesktopSidebar() {
           alt="STREAM+"
           className="desk-sidebar-label h-8 w-auto max-w-[9.5rem]"
         />
-        <span
+        {/* The collapsed rail (TV, narrow windows) shows the app icon instead of the wordmark. */}
+        <img
+          src="/icons/icon-192.png"
+          alt=""
           aria-hidden="true"
-          className="desk-sidebar-mark size-11 items-center justify-center rounded-2xl bg-primary font-display text-lg font-black text-primary-foreground"
-        >
-          S+
-        </span>
+          draggable={false}
+          className="desk-sidebar-mark size-11 rounded-xl object-contain"
+        />
       </Link>
 
       <nav aria-label="Primary" className="space-y-1.5">
