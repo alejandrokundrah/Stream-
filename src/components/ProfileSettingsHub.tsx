@@ -168,7 +168,7 @@ function SettingsRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="card-soft group flex min-h-16 w-full items-center gap-4 px-5 py-3 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60"
+      className="card-soft group flex min-h-16 w-full items-center gap-4 px-5 py-3 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60 desk:min-h-[4.5rem] desk:rounded-2xl desk:hover:bg-foreground/[0.07]"
     >
       <Icon
         className={`size-6 shrink-0 ${danger ? "text-destructive" : "text-foreground"}`}
@@ -249,32 +249,19 @@ function Choice<T extends string | number>({
 }
 
 function Panel({
-  title,
   description,
-  onBack,
   children,
 }: {
-  title: string;
+  title?: string;
   description: string;
-  onBack: () => void;
+  onBack?: () => void;
   children: React.ReactNode;
 }) {
   return (
     <section className="animate-in fade-in slide-in-from-right-2 duration-200">
-      {/* On phones the app bar above carries the back button and the title. */}
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-5 hidden min-h-11 items-center gap-2 text-xs font-bold text-muted-foreground hover:text-foreground desk:flex"
-      >
-        <ChevronRight className="size-4 rotate-180" />
-        All settings
-      </button>
+      {/* The app bar (phones) or the page title and side menu (desktop) carry the title and the way back. */}
       <div className="mb-5">
-        <h2 className="font-display hidden text-2xl font-extrabold text-foreground desk:block">
-          {title}
-        </h2>
-        <p className="text-sm text-muted-foreground desk:mt-1">{description}</p>
+        <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       {children}
     </section>
@@ -733,13 +720,16 @@ export function ProfileSettingsHub() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-5 desk:px-6 desk:py-8 desk:lg:px-8">
-        <div className="grid gap-6 desk:grid-cols-[260px_minmax(0,1fr)]">
+      <main className="mx-auto max-w-6xl px-5 py-5 desk:max-w-none desk:px-3 desk:py-6">
+        <div className="grid gap-6 desk:grid-cols-[19rem_minmax(0,1fr)] desk:gap-8">
           <aside className="desk:sticky desk:top-24 desk:self-start">
             <div
-              className={`card-soft items-center gap-4 p-4 ${section === "hub" ? "flex" : "hidden desk:flex"}`}
+              className={`card-soft items-center gap-4 p-4 desk:rounded-[1.75rem] desk:p-5 ${section === "hub" ? "flex" : "hidden desk:flex"}`}
             >
-              <ProfileAvatar profile={profile} className="size-14 rounded-full text-xl" />
+              <ProfileAvatar
+                profile={profile}
+                className="size-14 rounded-full text-xl desk:size-16"
+              />
               <div className="min-w-0">
                 <p className="truncate font-display text-lg font-bold">
                   {settings?.display_name || profile.name}
@@ -758,13 +748,13 @@ export function ProfileSettingsHub() {
                     key={row.label}
                     type="button"
                     onClick={() => openSection(target)}
-                    className={`flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-sm font-medium transition ${
+                    className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold transition ${
                       section === target
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
+                        ? "bg-foreground/[0.12] text-foreground"
+                        : "text-foreground/70 hover:bg-foreground/[0.07] hover:text-foreground"
                     }`}
                   >
-                    <Icon className="size-4" strokeWidth={1.8} />
+                    <Icon className="size-5" strokeWidth={1.8} />
                     {row.label}
                   </button>
                 );
@@ -773,7 +763,7 @@ export function ProfileSettingsHub() {
           </aside>
 
           <div className="min-w-0">
-            <h1 className="mb-5 hidden font-display text-3xl font-extrabold tracking-tight desk:block">
+            <h1 className="mb-5 hidden font-display text-3xl font-extrabold tracking-tight desk:block desk:text-4xl">
               {title}
             </h1>
             {section === "hub" ? (
@@ -862,22 +852,22 @@ function HubContent({
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="mb-3 font-display text-xl font-bold">General</h2>
-        <div className="space-y-3">
+        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">General</h2>
+        <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(
             isAuthenticated ? generalRows.filter((row) => row.href !== "/signin") : generalRows,
           )}
         </div>
       </section>
       <section>
-        <h2 className="mb-3 font-display text-xl font-bold">App Settings</h2>
-        <div className="space-y-3">
+        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">App Settings</h2>
+        <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(isKids ? appRows.filter((row) => row.href !== "/videos") : appRows)}
         </div>
       </section>
       <section>
-        <h2 className="mb-3 font-display text-xl font-bold">Preferences</h2>
-        <div className="space-y-3">
+        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">Preferences</h2>
+        <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(preferenceRows)}
           <SettingsRow label="Switch Profile" icon={RefreshCw} onClick={onSwitchProfile} />
           {isAuthenticated && (
@@ -902,6 +892,12 @@ function HubContent({
     </div>
   );
 }
+
+type SectionContentProps = {
+  update: (
+    patch: Partial<Omit<ProfileSettings, "id" | "profile_id" | "updated_at">>,
+  ) => Promise<void>;
+};
 
 function SectionContent({
   section,
@@ -1678,12 +1674,53 @@ function MyListPanel({ onBack }: { onBack: () => void }) {
   );
 }
 
+function LegalPanel({ onBack }: { onBack: () => void }) {
+  const sections = [
+    [
+      "What STREAM+ is",
+      "STREAM+ is a catalog and player that brings together titles, live channels, sports, videos and music from third-party services. It does not host the media itself.",
+    ],
+    [
+      "Your account and data",
+      "Your profiles, preferences, viewing history, My List and the devices signed in to your account are saved to your STREAM+ account so they follow you between devices. Profile PINs are stored as a hash, never as the PIN itself.",
+    ],
+    [
+      "Third-party content",
+      "Artwork and listings come from TMDB, videos and music play through their original providers, and streams are embedded from external servers. Each provider's own terms and availability apply, and content can change or disappear without notice.",
+    ],
+    [
+      "Kids profiles and parental controls",
+      "Kids profiles filter the catalog and block restricted sections. Filters are a convenience, not a guarantee, so keep the parental PIN private.",
+    ],
+    [
+      "Your choices",
+      "You can edit or delete profiles, remove devices from the Devices page, and change your password from Edit Profile. Use Help & Support if you need anything else.",
+    ],
+  ];
+  return (
+    <Panel
+      title="Legal and Policies"
+      description="A plain-language summary of how STREAM+ works with your data."
+      onBack={onBack}
+    >
+      <Group>
+        {sections.map(([heading, text]) => (
+          <div key={heading} className="border-b border-foreground/[0.06] px-4 py-4 last:border-0">
+            <h3 className="text-sm font-bold text-foreground">{heading}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{text}</p>
+          </div>
+        ))}
+      </Group>
+    </Panel>
+  );
+}
+
 function HelpPanel({ onBack }: { onBack: () => void }) {
   const [open, setOpen] = useState<number | null>(null);
   const faqs = [
     [
       "Is my data stored online?",
-      "No. Profiles, preferences, history and My List stay in this device's local storage.",
+      "Your profiles, preferences, history and My List are saved to your account, so they follow you to any device you sign in on.",
     ],
     [
       "How do Kids profiles work?",
