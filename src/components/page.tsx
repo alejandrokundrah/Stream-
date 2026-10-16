@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Search, X, type LucideIcon } from "lucide-react";
+import { Play, Search, X, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "./MobileHeader";
@@ -24,8 +24,8 @@ export function PageShell({
         <MobileHeader />
       </div>
       <ScreenHeader title={translatedTitle} />
-      <main className={`mx-auto ${width}`}>
-        <h1 className="hidden px-5 pb-1 pt-6 font-display text-3xl font-extrabold tracking-tight desk:block">
+      <main className={`mx-auto ${width} desk:max-w-none desk:px-3`}>
+        <h1 className="hidden px-5 pb-1 pt-6 font-display text-3xl font-extrabold tracking-tight desk:block desk:pb-2 desk:text-4xl">
           {translatedTitle}
         </h1>
         {children}
@@ -94,8 +94,10 @@ export function ChipRow({
             triggerHaptic("selection");
             onChange(option);
           }}
-          className={`shrink-0 rounded-xl px-5 py-2.5 text-[15px] font-semibold transition active:scale-95 ${
-            value === option ? "bg-primary text-primary-foreground" : "text-foreground/80"
+          className={`shrink-0 rounded-xl px-5 py-2.5 text-[15px] font-semibold transition active:scale-95 desk:rounded-full desk:px-6 desk:text-base ${
+            value === option
+              ? "bg-primary text-primary-foreground"
+              : "text-foreground/80 desk:bg-foreground/[0.08] desk:hover:bg-foreground/[0.14]"
           }`}
         >
           {option}
@@ -106,7 +108,7 @@ export function ChipRow({
 }
 
 const GRID =
-  "grid grid-cols-3 gap-3 px-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8";
+  "grid grid-cols-3 gap-3 px-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 desk:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] desk:gap-5";
 
 export function PosterGrid({ children }: { children: ReactNode }) {
   return <div className={`mt-5 ${GRID}`}>{children}</div>;
@@ -117,7 +119,7 @@ export function GridSkeleton({ count = 12 }: { count?: number }) {
     <div className={`mt-5 ${GRID}`} aria-hidden="true">
       {Array.from({ length: count }).map((_, index) => (
         <div key={index} className="space-y-2">
-          <div className="aspect-[2/3] animate-pulse rounded-2xl bg-foreground/5" />
+          <div className="aspect-[2/3] animate-pulse rounded-2xl bg-foreground/5 desk:aspect-[3/4] desk:rounded-[1.75rem]" />
           <div className="h-3 w-4/5 animate-pulse rounded bg-foreground/5" />
         </div>
       ))}
@@ -153,7 +155,7 @@ export function PosterTile({
         onClick={() => triggerHaptic("light")}
         className="block text-left transition-transform active:scale-95"
       >
-        <div className="poster-card aspect-[2/3] bg-surface">
+        <div className="poster-card aspect-[2/3] bg-surface desk:aspect-[3/4] desk:rounded-[1.75rem]">
           {image ? (
             <img
               src={image}
@@ -166,14 +168,30 @@ export function PosterTile({
               No image
             </div>
           )}
+          {/* Desktop and TV: details sit on the artwork, like the Home cards */}
+          <div
+            aria-hidden="true"
+            className="force-dark absolute inset-0 hidden bg-gradient-to-t from-black/90 via-black/20 to-black/30 desk:block"
+          />
+          <div className="force-dark absolute inset-x-4 bottom-4 hidden items-end justify-between gap-3 desk:flex">
+            <div className="min-w-0">
+              <p className="line-clamp-2 break-words font-display text-base font-bold leading-tight text-white">
+                {name}
+              </p>
+              <p className="mt-1 truncate text-xs text-white/70">{detail}</p>
+            </div>
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black">
+              <Play className="size-4 fill-current" />
+            </span>
+          </div>
           {badge && (
-            <span className="absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+            <span className="absolute right-1.5 top-1.5 desk:right-3.5 desk:top-3.5 flex items-center gap-0.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
               {badge}
             </span>
           )}
         </div>
-        <p className="mt-2 truncate text-sm font-bold">{name}</p>
-        {detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
+        <p className="mt-2 truncate text-sm font-bold desk:hidden">{name}</p>
+        {detail && <p className="truncate text-xs text-muted-foreground desk:hidden">{detail}</p>}
       </Link>
       {action}
     </div>

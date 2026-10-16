@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CirclePlay } from "lucide-react";
+import { CirclePlay, Play } from "lucide-react";
 import { useRef, useState } from "react";
 import { triggerHaptic } from "../lib/haptics";
 import { genreLine, titleLinkProps, type BrowseTitle } from "../lib/tmdb-browse";
@@ -18,10 +18,13 @@ export function SectionBar({
   onAction?: () => void;
 }) {
   const { t } = useTranslation();
-  const action = "text-sm font-medium text-primary transition hover:opacity-80";
+  const action =
+    "text-sm font-medium text-primary transition hover:opacity-80 desk:rounded-full desk:bg-foreground/[0.08] desk:px-5 desk:py-2.5 desk:text-foreground desk:hover:bg-foreground/[0.14] desk:hover:opacity-100";
   return (
     <div className="mb-3 flex items-center justify-between gap-3 px-5">
-      <h2 className="min-w-0 truncate font-display text-xl font-bold tracking-tight">{t(title)}</h2>
+      <h2 className="min-w-0 truncate font-display text-xl font-bold tracking-tight desk:text-3xl">
+        {t(title)}
+      </h2>
       {href ? (
         <Link to={href} className={action}>
           {t(actionLabel)}
@@ -51,9 +54,9 @@ export function PosterCard({ title, className = "" }: { title: BrowseTitle; clas
     <Link
       {...titleLinkProps(title)}
       onClick={() => triggerHaptic("light")}
-      className={`group block w-[34vw] min-w-[120px] max-w-[160px] shrink-0 snap-start text-left sm:w-[170px] sm:max-w-none ${className}`}
+      className={`group block w-[34vw] min-w-[120px] max-w-[160px] shrink-0 snap-start text-left sm:w-[170px] sm:max-w-none desk:w-[15rem]! desk:max-w-none ${className}`}
     >
-      <div className="poster-card aspect-[2/3] w-full bg-surface">
+      <div className="poster-card relative aspect-[2/3] w-full bg-surface desk:aspect-[3/4] desk:rounded-[1.75rem]">
         {title.poster && (
           <img
             src={title.poster}
@@ -62,9 +65,27 @@ export function PosterCard({ title, className = "" }: { title: BrowseTitle; clas
             className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         )}
+        {/* Desktop and TV: details sit on the artwork, like the Home cards */}
+        <div
+          aria-hidden="true"
+          className="force-dark absolute inset-0 hidden bg-gradient-to-t from-black/90 via-black/20 to-black/30 desk:block"
+        />
+        <div className="force-dark absolute inset-x-4 bottom-4 hidden items-end justify-between gap-3 desk:flex">
+          <div className="min-w-0">
+            <p className="line-clamp-2 break-words font-display text-base font-bold leading-tight text-white">
+              {title.name}
+            </p>
+            <p className="mt-1 truncate text-xs text-white/70">{genreLine(title)}</p>
+          </div>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black">
+            <Play className="size-4 fill-current" />
+          </span>
+        </div>
       </div>
-      <p className="mt-2.5 truncate text-[15px] font-bold">{title.name}</p>
-      <p className="mt-0.5 truncate text-xs text-muted-foreground">{genreLine(title)}</p>
+      <p className="mt-2.5 truncate text-[15px] font-bold desk:hidden">{title.name}</p>
+      <p className="mt-0.5 truncate text-xs text-muted-foreground desk:hidden">
+        {genreLine(title)}
+      </p>
     </Link>
   );
 }
@@ -75,7 +96,7 @@ export function PosterRailSkeleton() {
       {Array.from({ length: 4 }).map((_, index) => (
         <div
           key={index}
-          className="aspect-[2/3] w-[34vw] min-w-[120px] max-w-[160px] shrink-0 animate-pulse rounded-2xl bg-foreground/5"
+          className="aspect-[2/3] w-[34vw] min-w-[120px] max-w-[160px] shrink-0 animate-pulse rounded-2xl bg-foreground/5 desk:aspect-[3/4] desk:w-[15rem] desk:max-w-none desk:rounded-[1.75rem]"
         />
       ))}
     </div>
@@ -155,7 +176,7 @@ export function FeaturedCarousel({ titles }: { titles: BrowseTitle[] }) {
             key={`${title.type}-${title.id}`}
             {...titleLinkProps(title)}
             onClick={() => triggerHaptic("light")}
-            className="relative block aspect-[16/10] w-[82%] max-w-[420px] shrink-0 snap-center overflow-hidden rounded-3xl bg-surface shadow-[0_18px_36px_-18px_rgba(0,0,0,0.6)] transition-transform active:scale-[0.98] sm:w-[420px]"
+            className="relative block aspect-[16/10] w-[82%] max-w-[420px] shrink-0 snap-center overflow-hidden rounded-3xl bg-surface shadow-[0_18px_36px_-18px_rgba(0,0,0,0.6)] transition-transform active:scale-[0.98] sm:w-[420px] desk:w-[34rem] desk:max-w-none desk:rounded-[2rem]"
           >
             {title.backdrop && (
               <img
