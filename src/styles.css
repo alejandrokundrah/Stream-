@@ -783,7 +783,8 @@ html[data-tv] {
   border-radius: 1rem;
 }
 :root[data-tv] .poster-card:focus-within,
-:root[data-tv] a:focus-visible .poster-card {
+:root[data-tv] a:focus-visible .poster-card,
+:root[data-tv] .channel-tile:focus-visible .poster-card {
   transform: scale(1.06);
 }
 

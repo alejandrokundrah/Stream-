@@ -21,6 +21,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { SectionBar } from "../components/browse";
 import { ChipRow, LoadMore, PageShell, SearchField, StateMessage } from "../components/page";
 import { LivePlayerModal } from "../components/LivePlayerModal";
+import { DesktopLiveHero } from "../components/desktop/DesktopLiveHero";
 import { useProfiles } from "../lib/profiles-supabase";
 import {
   addToLiveFavorites,
@@ -65,6 +66,8 @@ const ALL = "All";
 const FAVORITES = "Favorites";
 const ALL_COUNTRIES = "";
 const MIN_CATEGORY_CHANNELS = 3;
+const CHANNEL_GRID =
+  "grid grid-cols-2 gap-3 px-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 desk:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] desk:gap-5";
 
 function ChannelTile({
   channel,
@@ -92,9 +95,9 @@ function ChannelTile({
           onSelect();
         }
       }}
-      className="group relative min-w-0 text-left transition-transform active:scale-95 cursor-pointer"
+      className="channel-tile group relative min-w-0 text-left transition-transform active:scale-95 cursor-pointer"
     >
-      <div className="poster-card relative flex aspect-video items-center justify-center bg-white p-4">
+      <div className="poster-card relative flex aspect-video items-center justify-center bg-white p-4 desk:rounded-[1.75rem] desk:p-8">
         {channel.logo ? (
           <img
             src={channel.logo}
@@ -110,11 +113,11 @@ function ChannelTile({
           <Tv className="size-8 text-black/25" strokeWidth={1.5} />
         )}
         {channel.quality && (
-          <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+          <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md desk:right-4 desk:top-4 desk:px-3 desk:py-1 desk:text-xs">
             {channel.quality}
           </span>
         )}
-        <div className="absolute left-1 top-1">
+        <div className="absolute left-1 top-1 desk:left-2.5 desk:top-2.5">
           <button
             type="button"
             onClick={(e) => {
@@ -124,39 +127,48 @@ function ChannelTile({
             onKeyDown={(e) => e.stopPropagation()}
             aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
             aria-pressed={isFavorite}
-            className="flex size-10 items-center justify-center rounded-full text-white transition active:scale-90"
+            className="flex size-10 items-center justify-center rounded-full text-white transition active:scale-90 desk:size-12"
           >
-            <span className="flex size-8 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm transition hover:bg-black/75">
+            <span className="flex size-8 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm transition hover:bg-black/75 desk:size-10">
               <Heart
-                className={`size-[18px] ${isFavorite ? "fill-primary text-primary" : "text-white"}`}
+                className={`size-[18px] desk:size-5 ${isFavorite ? "fill-primary text-primary" : "text-white"}`}
                 strokeWidth={2.2}
               />
             </span>
           </button>
         </div>
-        <span className="absolute bottom-1.5 right-1.5 flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100">
+        {/* Desktop and TV: say what the card does before it is hovered or focused */}
+        <span className="absolute bottom-4 left-4 hidden items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 text-xs font-bold text-white backdrop-blur-md desk:flex">
           {channel.kind === "external" ? (
-            <ExternalLink className="size-3.5" />
+            <>
+              <ExternalLink className="size-3" /> Web
+            </>
           ) : (
-            <Play className="size-3.5 fill-current" />
+            <>
+              <span className="size-2 rounded-full bg-red-500" /> LIVE
+            </>
+          )}
+        </span>
+        <span className="absolute bottom-1.5 right-1.5 flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100 desk:bottom-3.5 desk:right-3.5 desk:size-11">
+          {channel.kind === "external" ? (
+            <ExternalLink className="size-3.5 desk:size-4" />
+          ) : (
+            <Play className="size-3.5 fill-current desk:size-4" />
           )}
         </span>
       </div>
-      <p className="mt-2 truncate text-sm font-bold">{channel.name}</p>
-      {detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
+      <p className="mt-2 truncate text-sm font-bold desk:mt-3 desk:text-base">{channel.name}</p>
+      {detail && <p className="truncate text-xs text-muted-foreground desk:text-sm">{detail}</p>}
     </div>
   );
 }
 
 function TileSkeleton({ count = 12 }: { count?: number }) {
   return (
-    <div
-      className="grid grid-cols-2 gap-3 px-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
-      aria-hidden="true"
-    >
+    <div className={`${CHANNEL_GRID} desk:mt-1`} aria-hidden="true">
       {Array.from({ length: count }).map((_, index) => (
         <div key={index} className="space-y-2">
-          <div className="aspect-video animate-pulse rounded-2xl bg-foreground/5" />
+          <div className="aspect-video animate-pulse rounded-2xl bg-foreground/5 desk:rounded-[1.75rem]" />
           <div className="h-3 w-4/5 animate-pulse rounded bg-foreground/5" />
         </div>
       ))}
@@ -187,7 +199,10 @@ function ImportPlaylistButton({
   };
 
   return (
-    <label className="flex size-10 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-surface transition hover:border-primary/50 hover:bg-surface/80 cursor-pointer active:scale-95">
+    <label
+      title="Import an M3U playlist file"
+      className="flex size-10 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-surface transition hover:border-primary/50 hover:bg-surface/80 cursor-pointer active:scale-95 desk:size-14 focus-within:border-primary"
+    >
       <input
         ref={inputRef}
         type="file"
@@ -204,14 +219,17 @@ function ImportPlaylistButton({
 function ImportPlaylistUrl({
   onImport,
   isImporting,
+  className = "mt-2 flex gap-2 px-5",
 }: {
   onImport: (url: string) => void;
   isImporting: boolean;
+  /** Replaces the default phone wrapper, e.g. to sit inside the desktop toolbar. */
+  className?: string;
 }) {
   const [url, setUrl] = useState("");
   return (
     <form
-      className="mt-2 flex gap-2 px-5"
+      className={className}
       onSubmit={(event) => {
         event.preventDefault();
         if (url.trim()) onImport(url.trim());
@@ -225,14 +243,14 @@ function ImportPlaylistUrl({
           placeholder="Paste an M3U playlist URL"
           type="url"
           inputMode="url"
-          className="h-10 w-full rounded-full border border-foreground/15 bg-surface pl-9 pr-4 text-sm outline-none focus:border-primary"
+          className="h-10 w-full rounded-full border border-foreground/15 bg-surface pl-9 pr-4 text-sm outline-none focus:border-primary desk:h-14 desk:pl-11 desk:text-base"
           aria-label="M3U playlist URL"
         />
       </div>
       <button
         type="submit"
         disabled={isImporting || !url.trim()}
-        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50 desk:h-14 desk:px-6 desk:text-base"
       >
         {isImporting ? (
           <LoaderCircle className="size-4 animate-spin" />
@@ -242,6 +260,63 @@ function ImportPlaylistUrl({
         Add
       </button>
     </form>
+  );
+}
+
+function CountryFilter({
+  country,
+  options,
+  onChange,
+}: {
+  country: string;
+  options: { code: string; name: string }[];
+  onChange: (country: string) => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={`relative inline-flex h-11 items-center gap-2 rounded-full border bg-surface pl-4 pr-10 text-sm font-semibold desk:h-14 desk:pl-5 desk:pr-12 desk:text-base ${
+            country !== ALL_COUNTRIES ? "border-primary text-primary" : "border-foreground/15"
+          }`}
+          aria-label="Filter by country"
+        >
+          <Globe className="size-4 shrink-0" />
+          <span className="max-w-[60vw] truncate desk:max-w-[14rem]">
+            {country === ALL_COUNTRIES
+              ? "All countries"
+              : (options.find((c) => c.code === country)?.name ?? "All countries")}
+          </span>
+          <ChevronDown className="pointer-events-none absolute right-3.5 hidden size-4 desk:block" />
+          <ChevronRight className="pointer-events-none absolute right-3.5 size-4 desk:hidden" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-[220px] max-h-80">
+        <DropdownMenuItem
+          onSelect={() => {
+            triggerHaptic("selection");
+            onChange(ALL_COUNTRIES);
+          }}
+          className={country === ALL_COUNTRIES ? "bg-accent" : ""}
+        >
+          All countries
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {options.map(({ code, name }) => (
+          <DropdownMenuItem
+            key={code}
+            onSelect={() => {
+              triggerHaptic("selection");
+              onChange(code);
+            }}
+            className={country === code ? "bg-accent" : ""}
+          >
+            {name}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -516,9 +591,17 @@ function LiveTvPage() {
   return (
     <>
       <PageShell title="Live TV">
+        {/* Desktop and TV banner; phones use the red banner below */}
+        <DesktopLiveHero
+          channelCount={allChannels.length}
+          countryCount={countryOptions.length}
+          favoriteCount={favoriteChannelIds.size}
+          favoritesActive={category === FAVORITES}
+          onToggleFavorites={() => setCategory(category === FAVORITES ? ALL : FAVORITES)}
+        />
         <section
           aria-label="Live TV"
-          className="relative mx-5 mt-2 overflow-hidden rounded-[28px] bg-primary p-6 text-primary-foreground shadow-[0_18px_40px_-20px_var(--primary)]"
+          className="relative mx-5 mt-2 overflow-hidden rounded-[28px] bg-primary p-6 text-primary-foreground shadow-[0_18px_40px_-20px_var(--primary)] desk:hidden"
         >
           <div
             aria-hidden="true"
@@ -545,7 +628,26 @@ function LiveTvPage() {
           </div>
         </section>
 
-        <div className="px-5 pt-3 flex items-center gap-2">
+        {/* Desktop and TV toolbar: search, country, and playlist import on one row */}
+        <div className="mx-5 mt-5 hidden items-center gap-3 desk:flex">
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="Search live channels…"
+            className="min-w-0 flex-1"
+          />
+          {countryOptions.length > 1 && (
+            <CountryFilter country={country} options={countryOptions} onChange={setCountry} />
+          )}
+          <ImportPlaylistUrl
+            onImport={handleImportUrl}
+            isImporting={isImporting}
+            className="flex w-[24rem] shrink-0 gap-2"
+          />
+          <ImportPlaylistButton onImport={handleImport} isImporting={isImporting} />
+        </div>
+
+        <div className="px-5 pt-3 flex items-center gap-2 desk:hidden">
           <SearchField
             value={query}
             onChange={setQuery}
@@ -554,11 +656,17 @@ function LiveTvPage() {
           />
           <ImportPlaylistButton onImport={handleImport} isImporting={isImporting} />
         </div>
-        <ImportPlaylistUrl onImport={handleImportUrl} isImporting={isImporting} />
+        <ImportPlaylistUrl
+          onImport={handleImportUrl}
+          isImporting={isImporting}
+          className="mt-2 flex gap-2 px-5 desk:hidden"
+        />
         {importMessage && (
-          <p className="px-6 pt-2 text-xs text-muted-foreground">{importMessage}</p>
+          <p className="px-6 pt-2 text-xs text-muted-foreground desk:px-8 desk:text-sm">
+            {importMessage}
+          </p>
         )}
-        <div className="px-5 pt-3">
+        <div className="px-5 pt-3 desk:hidden">
           <button
             type="button"
             aria-pressed={category === FAVORITES}
@@ -590,56 +698,12 @@ function LiveTvPage() {
         )}
 
         {countryOptions.length > 1 && (
-          <div className="px-5 pt-3">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className={`relative inline-flex h-11 items-center gap-2 rounded-full border bg-surface pl-4 pr-10 text-sm font-semibold ${
-                    country !== ALL_COUNTRIES
-                      ? "border-primary text-primary"
-                      : "border-foreground/15"
-                  }`}
-                  aria-label="Filter by country"
-                >
-                  <Globe className="size-4 shrink-0" />
-                  <span className="truncate max-w-[60vw]">
-                    {country === ALL_COUNTRIES
-                      ? "All countries"
-                      : (countryOptions.find((c) => c.code === country)?.name ?? "All countries")}
-                  </span>
-                  <ChevronRight className="pointer-events-none absolute right-3.5 size-4" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-[220px] max-h-80">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    triggerHaptic("selection");
-                    setCountry(ALL_COUNTRIES);
-                  }}
-                  className={country === ALL_COUNTRIES ? "bg-accent" : ""}
-                >
-                  All countries
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                {countryOptions.map(({ code, name }) => (
-                  <DropdownMenuItem
-                    key={code}
-                    onSelect={() => {
-                      triggerHaptic("selection");
-                      setCountry(code);
-                    }}
-                    className={country === code ? "bg-accent" : ""}
-                  >
-                    {name}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+          <div className="px-5 pt-3 desk:hidden">
+            <CountryFilter country={country} options={countryOptions} onChange={setCountry} />
           </div>
         )}
 
-        <section className="mt-6" aria-label="Channels">
+        <section className="mt-6 desk:mt-8" aria-label="Channels">
           <SectionBar title={category === ALL ? "All Channels" : category} />
 
           {remoteLoading && !localLoading && (
@@ -680,7 +744,7 @@ function LiveTvPage() {
 
           {filtered.length > 0 && (
             <>
-              <div className="grid grid-cols-2 gap-3 px-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              <div className={CHANNEL_GRID}>
                 {filtered.slice(0, visible).map((channel) => (
                   <ChannelTile
                     key={channel.id}
@@ -700,7 +764,7 @@ function LiveTvPage() {
       {favoriteNotice && (
         <div
           role="status"
-          className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-5"
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-5 desk:bottom-8 desk:pl-[var(--desk-sidebar-w)]"
         >
           <p className="rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-lg">
             {favoriteNotice}
