@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { getDisplayMode, setDisplayMode, type DisplayMode } from "../lib/display-mode";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { supabase } from "../lib/supabase";
 import {
@@ -265,6 +266,26 @@ function Panel({
       </div>
       {children}
     </section>
+  );
+}
+
+function DisplayModeField() {
+  const [mode, setMode] = useState<DisplayMode>("auto");
+  useEffect(() => setMode(getDisplayMode()), []);
+  return (
+    <SelectField
+      label="Layout"
+      value={mode}
+      options={[
+        { value: "auto", label: "Automatic" },
+        { value: "tv", label: "TV" },
+        { value: "standard", label: "Phone / computer" },
+      ]}
+      onChange={(value) => {
+        setMode(value as DisplayMode);
+        setDisplayMode(value as DisplayMode);
+      }}
+    />
   );
 }
 
@@ -1033,6 +1054,9 @@ function SectionContent({
               checked={settings.reduce_motion}
               onChange={(value) => void update({ reduce_motion: value })}
             />
+          </Group>
+          <Group title="Screen">
+            <DisplayModeField />
           </Group>
           <Group title="Home layout">
             <SelectField

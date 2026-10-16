@@ -141,6 +141,7 @@ function RootShell({ children }: { children: ReactNode }) {
 import { MobileNavBar } from "../components/MobileNavBar";
 import { DesktopFrame } from "../components/desktop/DesktopFrame";
 import { TvNavigation } from "../components/tv/TvNavigation";
+import { TvSuggestion } from "../components/tv/TvSuggestion";
 import { SignInRequiredHost } from "../lib/auth-gate";
 import { MusicPlayerBar } from "../components/MusicPlayerBar";
 import { PwaStatus } from "../components/PwaStatus";
@@ -194,6 +195,7 @@ function RootComponent() {
         <LaunchProfileGate />
         <SignInRequiredHost />
         <TvNavigation />
+        <TvSuggestion />
         <MusicPlayerProvider>
           <DesktopFrame>
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}

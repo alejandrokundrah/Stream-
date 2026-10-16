@@ -1,9 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
-
-const TV_KEY = "streamplus:tv";
-const TV_AGENT =
-  /SMART-?TV|SmartTV|Tizen|Web0S|WebOS|NetCast|HbbTV|AFTS|AFTM|AFTB|Android TV|GoogleTV|BRAVIA|Hisense|VIDAA|Roku|CrKey|PHILIPSTV|AppleTV|Xbox|PlayStation/i;
+import { DISPLAY_MODE_EVENT, isTvActive } from "../../lib/display-mode";
 
 type Direction = "left" | "right" | "up" | "down";
 
@@ -20,19 +17,6 @@ const BACK_CODES = new Set([10009, 461, 8]);
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/** Remembered choice: `?tv=1` forces TV mode on, `?tv=0` turns it off again. */
-function readTvFlag(): boolean {
-  try {
-    const param = new URLSearchParams(window.location.search).get("tv");
-    if (param === "1") localStorage.setItem(TV_KEY, "1");
-    if (param === "0") localStorage.removeItem(TV_KEY);
-    if (localStorage.getItem(TV_KEY) === "1") return true;
-  } catch {
-    // Private mode: fall back to the user agent only.
-  }
-  return TV_AGENT.test(navigator.userAgent);
-}
 
 function visible(element: HTMLElement): DOMRect | null {
   const rect = element.getBoundingClientRect();
@@ -93,9 +77,22 @@ function moveFocus(direction: Direction): boolean {
  */
 export function TvNavigation() {
   const pathname = useLocation().pathname;
+  const [tv, setTv] = useState(false);
+
+  // Decided after mount (the server cannot know), and again whenever the display mode changes.
+  useEffect(() => {
+    const decide = () => setTv(isTvActive());
+    decide();
+    window.addEventListener(DISPLAY_MODE_EVENT, decide);
+    window.addEventListener("resize", decide);
+    return () => {
+      window.removeEventListener(DISPLAY_MODE_EVENT, decide);
+      window.removeEventListener("resize", decide);
+    };
+  }, []);
 
   useEffect(() => {
-    if (!readTvFlag()) return;
+    if (!tv) return;
     const root = document.documentElement;
     root.setAttribute("data-tv", "");
 
@@ -130,11 +127,11 @@ export function TvNavigation() {
       window.removeEventListener("keydown", onKey);
       root.removeAttribute("data-tv");
     };
-  }, []);
+  }, [tv]);
 
   // After each page change put focus on the first thing in the page, not back in the sidebar.
   useEffect(() => {
-    if (!document.documentElement.hasAttribute("data-tv")) return;
+    if (!tv) return;
     const timer = window.setTimeout(() => {
       // Skip anything hidden at this screen size (phone-only controls inside the page).
       const first = [...document.querySelectorAll<HTMLElement>("main a[href], main button")].find(
@@ -143,7 +140,7 @@ export function TvNavigation() {
       first?.focus({ preventScroll: true });
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [pathname]);
+  }, [pathname, tv]);
 
   return null;
 }

@@ -9,7 +9,15 @@
    an iPad in portrait is 768px+ and an iPhone Pro Max in landscape is 900px+, and both
    must keep the phone design. A mouse-style primary pointer (`hover: hover` +
    `pointer: fine`) is only true on laptops/desktops; touch devices report coarse. */
-@custom-variant desk (@media (min-width: 1600px) or ((min-width: 768px) and (hover: hover) and (pointer: fine)));
+@custom-variant desk {
+  @media (min-width: 1600px) or ((min-width: 768px) and (hover: hover) and (pointer: fine)) {
+    @slot;
+  }
+  /* A TV reports a small, mouse-less screen (often 960 or 1280 px wide), so it opts in by flag. */
+  &:where([data-tv], [data-tv] *) {
+    @slot;
+  }
+}
 
 /* `tv:` is the television layout: a device that identified itself as a TV (`data-tv` on <html>, set
    by TvNavigation). Very large screens are scaled up separately, by root font size. */
@@ -689,6 +697,9 @@ body[data-music-active] .app-canvas {
     padding-bottom: 8rem;
   }
 }
+:root[data-tv] body[data-music-active] .app-canvas {
+  padding-bottom: 8rem;
+}
 
 /* ═══ Desktop + TV (large screens only; nothing below touches phone layouts) ═══════════════ */
 
@@ -722,18 +733,10 @@ body[data-music-active] .app-canvas {
     font-size: 250%;
   }
 }
+/* A TV reports anything from 960 to 3840 px; scale the whole interface to the screen width so it
+   reads from the sofa (1280 px wide = the normal 16 px). */
 html[data-tv] {
-  font-size: max(112.5%, 100%);
-}
-@media (min-width: 1920px) {
-  html[data-tv] {
-    font-size: 150%;
-  }
-}
-@media (min-width: 2560px) {
-  html[data-tv] {
-    font-size: 200%;
-  }
+  font-size: clamp(14px, calc(100vw / 80), 64px);
 }
 
 .desk-sidebar-mark {
@@ -797,4 +800,7 @@ html[data-tv] {
   .stream-header.scrolled {
     background: var(--background) !important;
   }
+}
+:root[data-tv] .stream-header.scrolled {
+  background: var(--background) !important;
 }
