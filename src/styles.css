@@ -587,6 +587,24 @@ button {
   transform: scale(0.97);
 }
 
+/* ── Videos title: short glow pulse when tapped to go back home ─────────── */
+@keyframes titleGlow {
+  0% {
+    text-shadow: 0 0 0 transparent;
+  }
+  45% {
+    text-shadow:
+      0 0 10px color-mix(in oklab, var(--primary) 90%, transparent),
+      0 0 26px color-mix(in oklab, var(--primary) 70%, transparent);
+  }
+  100% {
+    text-shadow: 0 0 0 transparent;
+  }
+}
+.title-glow {
+  animation: titleGlow 320ms ease-out;
+}
+
 /* ── Stream category chips ───────────────────────────────────────────────── */
 .category-chip {
   position: relative;

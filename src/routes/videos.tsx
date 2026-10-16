@@ -1,7 +1,6 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery, type InfiniteData } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   ChevronDown,
   Compass,
   Flame,
@@ -285,7 +284,6 @@ function VideosPage() {
             state={explore}
             setState={setExplore}
             focusSignal={focusSearch}
-            onBack={() => setTab("home")}
             onOpen={openVideo}
             onMenu={setMenuVideo}
           />
@@ -395,6 +393,29 @@ function BottomBar({
 
 /* ------------------------------------ Home --------------------------------- */
 
+/** The "Videos" title: tapping it glows briefly, then returns to the main homepage. */
+function VideosHomeButton() {
+  const navigate = useNavigate();
+  const [glowing, setGlowing] = useState(false);
+
+  return (
+    <button
+      type="button"
+      aria-label="Videos, back to home"
+      onClick={() => {
+        triggerHaptic("light");
+        setGlowing(true);
+        window.setTimeout(() => void navigate({ to: "/" }), 280);
+      }}
+      className={`rounded-lg px-1 font-display text-2xl font-extrabold tracking-tight transition active:scale-95 ${
+        glowing ? "title-glow" : ""
+      }`}
+    >
+      Videos
+    </button>
+  );
+}
+
 function HomeTab({
   region,
   profile,
@@ -440,15 +461,9 @@ function HomeTab({
   return (
     <>
       <header className="flex items-center gap-1 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <Link
-          to="/profile"
-          aria-label="Back to profile settings"
-          onClick={() => triggerHaptic("light")}
-          className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
-        >
-          <ArrowLeft className="size-6" strokeWidth={1.8} />
-        </Link>
-        <h1 className="flex-1 font-display text-2xl font-extrabold tracking-tight">Videos</h1>
+        <h1 className="flex-1 pl-2">
+          <VideosHomeButton />
+        </h1>
         <RoundIconButton label="Search videos" onClick={onSearch}>
           <Search className="size-6" strokeWidth={1.8} />
         </RoundIconButton>
@@ -551,7 +566,6 @@ function ExploreTab({
   state,
   setState,
   focusSignal,
-  onBack,
   onOpen,
   onMenu,
 }: {
@@ -559,7 +573,6 @@ function ExploreTab({
   state: ExploreState;
   setState: (next: ExploreState) => void;
   focusSignal: number;
-  onBack: () => void;
   onOpen: (video: YtVideo) => void;
   onMenu: (video: YtVideo) => void;
 }) {
@@ -644,9 +657,7 @@ function ExploreTab({
   return (
     <>
       <header className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <RoundIconButton label="Back to Home" onClick={onBack}>
-          <ArrowLeft className="size-6" strokeWidth={1.8} />
-        </RoundIconButton>
+        <span aria-hidden="true" />
         <h1 className="text-center font-display text-xl font-bold">Explore</h1>
         {changed ? (
           <RoundIconButton
@@ -663,18 +674,18 @@ function ExploreTab({
         )}
       </header>
 
-      <div className="mt-4 flex gap-3 px-4">
+      <div className="mt-4 flex gap-3 px-5">
         <form
           onSubmit={submit}
           role="search"
-          className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl border border-foreground/15 bg-surface px-4 focus-within:border-primary"
+          className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full border border-foreground/15 bg-surface px-5 focus-within:border-primary"
         >
           <Search className="size-6 shrink-0 text-foreground/70" strokeWidth={1.7} />
           <input
             ref={inputRef}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Search"
+            placeholder="Search videos…"
             aria-label="Search videos"
             enterKeyHint="search"
             maxLength={100}
@@ -703,7 +714,7 @@ function ExploreTab({
             triggerHaptic("selection");
             setFiltersOpen((open) => !open);
           }}
-          className={`flex size-14 shrink-0 items-center justify-center rounded-2xl border transition active:scale-95 ${
+          className={`flex size-14 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${
             filtersOpen ? "border-primary text-primary" : "border-foreground/15"
           }`}
         >
