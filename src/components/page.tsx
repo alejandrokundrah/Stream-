@@ -10,10 +10,13 @@ import { useTranslation } from "../lib/i18n";
 export function PageShell({
   title,
   width = "max-w-7xl",
+  hideDesktopTitle = false,
   children,
 }: {
   title: string;
   width?: string;
+  /** The page opens with its own desktop banner, so the plain title stays for screen readers only. */
+  hideDesktopTitle?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -25,7 +28,13 @@ export function PageShell({
       </div>
       <ScreenHeader title={translatedTitle} />
       <main className={`mx-auto ${width} desk:max-w-none desk:px-3`}>
-        <h1 className="hidden px-5 pb-1 pt-6 font-display text-3xl font-extrabold tracking-tight desk:block desk:pb-2 desk:text-4xl">
+        <h1
+          className={
+            hideDesktopTitle
+              ? "sr-only"
+              : "hidden px-5 pb-1 pt-6 font-display text-3xl font-extrabold tracking-tight desk:block desk:pb-2 desk:text-4xl"
+          }
+        >
           {translatedTitle}
         </h1>
         {children}

@@ -9,6 +9,7 @@ import {
   Plus,
   Shuffle,
   Trash2,
+  TrendingUp,
   Pencil,
   GripVertical,
   ChevronDown,
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { SectionBar } from "../components/browse";
+import { BannerChip, DesktopBanner } from "../components/desktop/DesktopBanner";
 import { CoverArt } from "../components/MusicPlayerBar";
 import { ChipRow, PageShell, SearchField, StateMessage } from "../components/page";
 import { formatDuration, MusicUnavailableError, musicApi } from "../lib/music-client";
@@ -84,7 +86,7 @@ function shuffled<T>(items: T[]): T[] {
 
 function Rail({ children }: { children: ReactNode }) {
   return (
-    <div className="no-scrollbar flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+    <div className="no-scrollbar flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] desk:gap-5 desk:pb-3">
       {children}
     </div>
   );
@@ -103,21 +105,21 @@ function TrackTile({
     <button
       type="button"
       onClick={onPlay}
-      className="group w-36 shrink-0 text-left transition-transform active:scale-95"
+      className="tv-lift group w-36 shrink-0 rounded-xl text-left transition-transform active:scale-95 desk:w-52"
     >
       <div className="relative">
         <CoverArt
           src={track.image}
-          className={`aspect-square w-full ${active ? "ring-2 ring-primary" : ""}`}
+          className={`aspect-square w-full desk:rounded-[1.5rem]! ${active ? "ring-2 ring-primary" : ""}`}
         />
         <span className="absolute bottom-2 right-2 flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100">
           <Play className="size-4 fill-current" />
         </span>
       </div>
-      <p className={`mt-2 truncate text-sm font-bold ${active ? "text-primary" : ""}`}>
+      <p className={`mt-2 truncate text-sm font-bold desk:mt-3 desk:text-base ${active ? "text-primary" : ""}`}>
         {track.title}
       </p>
-      <p className="truncate text-xs text-muted-foreground">{track.artists}</p>
+      <p className="truncate text-xs text-muted-foreground desk:text-sm">{track.artists}</p>
     </button>
   );
 }
@@ -138,13 +140,17 @@ function CardTile({
       to="/music"
       search={cardSearch(card, q)}
       onClick={() => triggerHaptic("light")}
-      className="w-36 shrink-0 transition-transform active:scale-95"
+      className="tv-lift w-36 shrink-0 rounded-xl transition-transform active:scale-95 desk:w-52"
     >
       <div className="relative">
-        <CoverArt src={card.image} round={round} className="aspect-square w-full" />
+        <CoverArt
+          src={card.image}
+          round={round}
+          className="aspect-square w-full desk:rounded-[1.5rem]!"
+        />
         {rank !== undefined && (
           <span
-            className={`absolute flex size-7 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground shadow-md ring-2 ring-background ${
+            className={`absolute flex size-7 items-center justify-center rounded-full bg-primary text-xs font-extrabold desk:size-9 desk:text-sm text-primary-foreground shadow-md ring-2 ring-background ${
               round ? "left-1 top-1" : "left-2 top-2"
             }`}
             aria-label={`Number ${rank}`}
@@ -153,11 +159,15 @@ function CardTile({
           </span>
         )}
       </div>
-      <p className={`mt-2 truncate text-sm font-bold ${round ? "text-center" : ""}`}>
+      <p
+        className={`mt-2 truncate text-sm font-bold desk:mt-3 desk:text-base ${round ? "text-center" : ""}`}
+      >
         {card.title}
       </p>
       {card.subtitle && (
-        <p className={`truncate text-xs text-muted-foreground ${round ? "text-center" : ""}`}>
+        <p
+          className={`truncate text-xs text-muted-foreground desk:text-sm ${round ? "text-center" : ""}`}
+        >
           {card.subtitle}
         </p>
       )}
@@ -178,20 +188,22 @@ function TrackRow({
     <button
       type="button"
       onClick={onPlay}
-      className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition active:scale-[0.99] ${
+      className={`tv-lift flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition active:scale-[0.99] desk:gap-4 desk:rounded-2xl desk:px-3 desk:py-3 ${
         active ? "bg-primary/10" : "hover:bg-foreground/5"
       }`}
     >
-      <CoverArt src={track.image} className="size-12" />
+      <CoverArt src={track.image} className="size-12 desk:size-16 desk:rounded-xl!" />
       <span className="min-w-0 flex-1">
-        <span className={`block truncate text-sm font-bold ${active ? "text-primary" : ""}`}>
+        <span
+          className={`block truncate text-sm font-bold desk:text-base ${active ? "text-primary" : ""}`}
+        >
           {track.title}
         </span>
-        <span className="block truncate text-xs text-muted-foreground">
+        <span className="block truncate text-xs text-muted-foreground desk:text-sm">
           {[track.artists, track.album].filter(Boolean).join(" · ")}
         </span>
       </span>
-      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+      <span className="shrink-0 text-xs tabular-nums text-muted-foreground desk:text-sm">
         {formatDuration(track.duration)}
       </span>
     </button>
@@ -202,7 +214,7 @@ function TrackList({ tracks, limit }: { tracks: MusicTrack[]; limit?: number }) 
   const player = useMusicPlayer();
   const shown = limit ? tracks.slice(0, limit) : tracks;
   return (
-    <ul className="space-y-0.5 px-3">
+    <ul className="space-y-0.5 px-3 desk:grid desk:grid-cols-2 desk:gap-x-6 desk:space-y-0 desk:px-5 2xl:desk:grid-cols-3">
       {shown.map((track, index) => (
         <li key={`${track.id}-${index}`}>
           <TrackRow
@@ -227,7 +239,7 @@ function RailSkeleton({ rows = 2 }: { rows?: number }) {
           <div className="mx-5 mb-3 h-6 w-40 animate-pulse rounded bg-foreground/5" />
           <div className="no-scrollbar flex gap-3 overflow-hidden px-5">
             {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="w-36 shrink-0 space-y-2">
+              <div key={index} className="w-36 shrink-0 space-y-2 desk:w-52">
                 <div className="aspect-square animate-pulse rounded-xl bg-foreground/5" />
                 <div className="h-3 w-4/5 animate-pulse rounded bg-foreground/5" />
               </div>
@@ -494,10 +506,10 @@ function DetailView({ detail, q }: { detail: Detail; q: string | undefined }) {
   return (
     <>
       <section className="mt-6 flex items-end gap-4 px-5" aria-label={title}>
-        <CoverArt src={image} round={round} className="size-32 shadow-xl sm:size-44" />
+        <CoverArt src={image} round={round} className="size-32 shadow-xl sm:size-44 desk:size-60" />
         <div className="min-w-0 pb-1">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">{label}</p>
-          <h2 className="mt-1 line-clamp-2 font-display text-2xl font-extrabold leading-tight sm:text-4xl">
+          <h2 className="mt-1 line-clamp-2 font-display text-2xl font-extrabold leading-tight sm:text-4xl desk:text-6xl">
             {title}
           </h2>
           {subtitle && (
@@ -511,14 +523,14 @@ function DetailView({ detail, q }: { detail: Detail; q: string | undefined }) {
           <button
             type="button"
             onClick={() => start(tracks)}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition active:scale-95"
+            className="tv-lift inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition active:scale-95 desk:min-h-14 desk:px-8 desk:text-base"
           >
             <Play className="size-4 fill-current" /> Play
           </button>
           <button
             type="button"
             onClick={() => start(shuffled(tracks))}
-            className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-6 py-3 text-sm font-semibold transition active:scale-95"
+            className="tv-lift inline-flex items-center gap-2 rounded-full border border-foreground/15 px-6 py-3 text-sm font-semibold transition active:scale-95 desk:min-h-14 desk:px-8 desk:text-base"
           >
             <Shuffle className="size-4" /> Shuffle
           </button>
@@ -781,16 +793,19 @@ function MyPlaylistsSection({
             to="/music"
             search={{ myPlaylist: pl.id }}
             onClick={() => triggerHaptic("light")}
-            className="w-36 shrink-0 transition-transform active:scale-95"
+            className="tv-lift w-36 shrink-0 rounded-xl transition-transform active:scale-95 desk:w-52"
           >
             <div className="relative">
-              <CoverArt src={pl.coverUrl ?? pl.tracks[0]?.image} className="aspect-square w-full" />
+              <CoverArt
+                src={pl.coverUrl ?? pl.tracks[0]?.image}
+                className="aspect-square w-full desk:rounded-[1.5rem]!"
+              />
               <span className="absolute bottom-2 right-2 flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-lg transition group-hover:opacity-100">
                 <Play className="size-4 fill-current" />
               </span>
             </div>
-            <p className="mt-2 truncate text-sm font-bold">{pl.name}</p>
-            <p className="truncate text-xs text-muted-foreground">
+            <p className="mt-2 truncate text-sm font-bold desk:mt-3 desk:text-base">{pl.name}</p>
+            <p className="truncate text-xs text-muted-foreground desk:text-sm">
               {pl.tracks.length} {pl.tracks.length === 1 ? "song" : "songs"}
             </p>
           </Link>
@@ -1176,6 +1191,65 @@ function SearchViewWithPlaylists({
   );
 }
 
+/** Desktop and TV banner that opens the Music home, with a one-tap way to start playing. */
+function MusicBanner() {
+  const player = useMusicPlayer();
+  const discover = useQuery({
+    queryKey: ["music", "discover"],
+    queryFn: ({ signal }) => musicApi.discover(signal),
+    staleTime: STALE,
+    retry: 1,
+  });
+  const tracks =
+    discover.data?.sections.find((section) => section.tracks.length > 0)?.tracks ?? [];
+
+  return (
+    <DesktopBanner
+      ariaLabel="Music"
+      icon={Music2}
+      tag={
+        <>
+          <Music2 className="size-4 text-amber-400" />
+          Music
+        </>
+      }
+      title="Your Music"
+      subtitle="Charts, new releases, playlists and your favourite artists, streamed on STREAM+."
+    >
+      <BannerChip>
+        <TrendingUp className="size-4" /> Charts
+      </BannerChip>
+      <BannerChip>
+        <ListMusic className="size-4" /> Playlists
+      </BannerChip>
+      {tracks.length > 0 && (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic("medium");
+              player.play(tracks, 0);
+            }}
+            className="tv-lift flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-white px-6 text-sm font-bold text-black transition hover:bg-white/90 active:scale-95"
+          >
+            <Play className="size-4 fill-current" /> Play top picks
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic("medium");
+              player.play(shuffled(tracks), 0);
+            }}
+            className="tv-lift flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border-2 border-white/80 px-6 text-sm font-bold text-white transition hover:bg-white/15 active:scale-95"
+          >
+            <Shuffle className="size-4" /> Shuffle
+          </button>
+        </>
+      )}
+    </DesktopBanner>
+  );
+}
+
 function MusicPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/music" });
@@ -1240,7 +1314,8 @@ function MusicPage() {
   };
 
   return (
-    <PageShell title="Music">
+    <PageShell title="Music" hideDesktopTitle={!detail && !q && !myPlaylist}>
+      {!detail && !q && !myPlaylist && <MusicBanner />}
       <SearchField value={text} onChange={setText} placeholder="Search songs, artists, albums…" />
       {!detail && !q && !myPlaylist && (
         <ChipRow
