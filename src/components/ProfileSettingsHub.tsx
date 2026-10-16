@@ -32,6 +32,7 @@ import {
   Star,
   Sun,
   Trash2,
+  Video,
   Tv,
   UserCog,
   UserRound,
@@ -82,7 +83,7 @@ type SettingsRowData = {
   /** Opens one of the in-page panels. */
   section?: Section;
   /** Navigates to another route instead. */
-  href?: "/account" | "/signin" | "/devices" | "/delete-account";
+  href?: "/account" | "/signin" | "/devices" | "/delete-account" | "/videos";
   /** Show the current interface language on the right, like the design. */
   showLanguage?: boolean;
 };
@@ -98,6 +99,7 @@ const generalRows: SettingsRowData[] = [
 ];
 
 const appRows: SettingsRowData[] = [
+  { label: "Videos", icon: Video, href: "/videos" },
   { label: "Playback", icon: Play, section: "playback" },
   { label: "Subtitles & Audio", icon: Languages, section: "subtitles" },
   { label: "Appearance", icon: Palette, section: "appearance" },
@@ -778,6 +780,7 @@ export function ProfileSettingsHub() {
               <HubContent
                 interface_language={settings.interface_language}
                 isAuthenticated={isAuthenticated}
+                isKids={profile?.isKids === true}
                 signingOut={signingOut}
                 openSection={openSection}
                 onSwitchProfile={() => {
@@ -824,6 +827,7 @@ export function ProfileSettingsHub() {
 function HubContent({
   interface_language,
   isAuthenticated,
+  isKids,
   signingOut,
   openSection,
   onSwitchProfile,
@@ -832,10 +836,12 @@ function HubContent({
 }: {
   interface_language: string;
   isAuthenticated: boolean;
+  /** Kids profiles don't get the YouTube-powered Videos page. */
+  isKids: boolean;
   signingOut: boolean;
   openSection: (section: Section) => void;
   onSwitchProfile: () => void;
-  onOpenAccount: (to: "/account" | "/signin" | "/devices" | "/delete-account") => void;
+  onOpenAccount: (to: "/account" | "/signin" | "/devices" | "/delete-account" | "/videos") => void;
   onSignOut: () => void;
 }) {
   const renderRows = (rows: SettingsRowData[]) =>
@@ -865,7 +871,9 @@ function HubContent({
       </section>
       <section>
         <h2 className="mb-3 font-display text-xl font-bold">App Settings</h2>
-        <div className="space-y-3">{renderRows(appRows)}</div>
+        <div className="space-y-3">
+          {renderRows(isKids ? appRows.filter((row) => row.href !== "/videos") : appRows)}
+        </div>
       </section>
       <section>
         <h2 className="mb-3 font-display text-xl font-bold">Preferences</h2>

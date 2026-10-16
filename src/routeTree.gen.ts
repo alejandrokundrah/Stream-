@@ -29,6 +29,7 @@ import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SportsRouteImport } from './routes/sports'
 import { Route as TopSearchesRouteImport } from './routes/top-searches'
+import { Route as VideosRouteImport } from './routes/videos'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as ApiAccountRouteImport } from './routes/api.account'
 import { Route as ApiHistoryRouteImport } from './routes/api.history'
@@ -39,6 +40,7 @@ import { Route as ApiSecurityAlertRouteImport } from './routes/api.security-aler
 import { Route as ApiSportsRouteImport } from './routes/api.sports'
 import { Route as ApiTmdbRouteImport } from './routes/api.tmdb'
 import { Route as ApiWatchlistRouteImport } from './routes/api.watchlist'
+import { Route as ApiYoutubeRouteImport } from './routes/api.youtube'
 import { Route as ProfilesIndexRouteImport } from './routes/profiles.index'
 import { Route as ProfilesNewRouteImport } from './routes/profiles.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
@@ -144,6 +146,11 @@ const TopSearchesRoute = TopSearchesRouteImport.update({
   path: '/top-searches',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VideosRoute = VideosRouteImport.update({
+  id: '/videos',
+  path: '/videos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WatchlistRoute = WatchlistRouteImport.update({
   id: '/watchlist',
   path: '/watchlist',
@@ -194,6 +201,11 @@ const ApiWatchlistRoute = ApiWatchlistRouteImport.update({
   path: '/api/watchlist',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiYoutubeRoute = ApiYoutubeRouteImport.update({
+  id: '/api/youtube',
+  path: '/api/youtube',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfilesIndexRoute = ProfilesIndexRouteImport.update({
   id: '/profiles/',
   path: '/profiles/',
@@ -236,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/sports': typeof SportsRoute
   '/top-searches': typeof TopSearchesRoute
+  '/videos': typeof VideosRoute
   '/watchlist': typeof WatchlistRoute
   '/api/account': typeof ApiAccountRoute
   '/api/history': typeof ApiHistoryRoute
@@ -246,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
+  '/api/youtube': typeof ApiYoutubeRoute
   '/profiles/new': typeof ProfilesNewRoute
   '/profiles/': typeof ProfilesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -272,6 +286,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/sports': typeof SportsRoute
   '/top-searches': typeof TopSearchesRoute
+  '/videos': typeof VideosRoute
   '/watchlist': typeof WatchlistRoute
   '/api/account': typeof ApiAccountRoute
   '/api/history': typeof ApiHistoryRoute
@@ -282,6 +297,7 @@ export interface FileRoutesByTo {
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
+  '/api/youtube': typeof ApiYoutubeRoute
   '/profiles/new': typeof ProfilesNewRoute
   '/profiles': typeof ProfilesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -309,6 +325,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/sports': typeof SportsRoute
   '/top-searches': typeof TopSearchesRoute
+  '/videos': typeof VideosRoute
   '/watchlist': typeof WatchlistRoute
   '/api/account': typeof ApiAccountRoute
   '/api/history': typeof ApiHistoryRoute
@@ -319,6 +336,7 @@ export interface FileRoutesById {
   '/api/sports': typeof ApiSportsRoute
   '/api/tmdb': typeof ApiTmdbRoute
   '/api/watchlist': typeof ApiWatchlistRoute
+  '/api/youtube': typeof ApiYoutubeRoute
   '/profiles/new': typeof ProfilesNewRoute
   '/profiles/': typeof ProfilesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -347,6 +365,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/sports'
     | '/top-searches'
+    | '/videos'
     | '/watchlist'
     | '/api/account'
     | '/api/history'
@@ -357,6 +376,7 @@ export interface FileRouteTypes {
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
+    | '/api/youtube'
     | '/profiles/new'
     | '/profiles/'
     | '/api/auth/$'
@@ -383,6 +403,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/sports'
     | '/top-searches'
+    | '/videos'
     | '/watchlist'
     | '/api/account'
     | '/api/history'
@@ -393,6 +414,7 @@ export interface FileRouteTypes {
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
+    | '/api/youtube'
     | '/profiles/new'
     | '/profiles'
     | '/api/auth/$'
@@ -419,6 +441,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/sports'
     | '/top-searches'
+    | '/videos'
     | '/watchlist'
     | '/api/account'
     | '/api/history'
@@ -429,6 +452,7 @@ export interface FileRouteTypes {
     | '/api/sports'
     | '/api/tmdb'
     | '/api/watchlist'
+    | '/api/youtube'
     | '/profiles/new'
     | '/profiles/'
     | '/api/auth/$'
@@ -456,6 +480,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   SportsRoute: typeof SportsRoute
   TopSearchesRoute: typeof TopSearchesRoute
+  VideosRoute: typeof VideosRoute
   WatchlistRoute: typeof WatchlistRoute
   ApiAccountRoute: typeof ApiAccountRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
@@ -466,6 +491,7 @@ export interface RootRouteChildren {
   ApiSportsRoute: typeof ApiSportsRoute
   ApiTmdbRoute: typeof ApiTmdbRoute
   ApiWatchlistRoute: typeof ApiWatchlistRoute
+  ApiYoutubeRoute: typeof ApiYoutubeRoute
   ProfilesNewRoute: typeof ProfilesNewRoute
   ProfilesIndexRoute: typeof ProfilesIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -614,6 +640,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TopSearchesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/videos': {
+      id: '/videos'
+      path: '/videos'
+      fullPath: '/videos'
+      preLoaderRoute: typeof VideosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/watchlist': {
       id: '/watchlist'
       path: '/watchlist'
@@ -684,6 +717,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWatchlistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/youtube': {
+      id: '/api/youtube'
+      path: '/api/youtube'
+      fullPath: '/api/youtube'
+      preLoaderRoute: typeof ApiYoutubeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profiles/': {
       id: '/profiles/'
       path: '/profiles'
@@ -736,6 +776,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   SportsRoute: SportsRoute,
   TopSearchesRoute: TopSearchesRoute,
+  VideosRoute: VideosRoute,
   WatchlistRoute: WatchlistRoute,
   ApiAccountRoute: ApiAccountRoute,
   ApiHistoryRoute: ApiHistoryRoute,
@@ -746,6 +787,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSportsRoute: ApiSportsRoute,
   ApiTmdbRoute: ApiTmdbRoute,
   ApiWatchlistRoute: ApiWatchlistRoute,
+  ApiYoutubeRoute: ApiYoutubeRoute,
   ProfilesNewRoute: ProfilesNewRoute,
   ProfilesIndexRoute: ProfilesIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

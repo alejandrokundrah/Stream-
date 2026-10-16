@@ -11,6 +11,13 @@ import {
   type ClipCategory,
 } from "../lib/clips";
 import { triggerHaptic } from "../lib/haptics";
+import {
+  loadYouTubeApi,
+  YT_ENDED,
+  YT_PAUSED,
+  YT_PLAYING,
+  type YtPlayer,
+} from "../lib/youtube-iframe";
 import { useTranslation } from "../lib/i18n";
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from "../lib/library-supabase";
 import { useAllowMature } from "../lib/mature";
@@ -27,67 +34,6 @@ export const Route = createFileRoute("/clips")({
   }),
   component: ClipsPage,
 });
-
-/* ---------- YouTube IFrame player (loaded once, shared with the music player) ---------- */
-
-type YtPlayer = {
-  playVideo(): void;
-  pauseVideo(): void;
-  mute(): void;
-  unMute(): void;
-  seekTo(seconds: number, allowSeekAhead: boolean): void;
-  getCurrentTime(): number;
-  getDuration(): number;
-  destroy(): void;
-};
-
-type YtApi = {
-  Player: new (
-    element: HTMLElement,
-    options: {
-      videoId: string;
-      playerVars: Record<string, string | number>;
-      events: {
-        onReady?: (event: { target: YtPlayer }) => void;
-        onStateChange?: (event: { data: number; target: YtPlayer }) => void;
-        onError?: () => void;
-      };
-    },
-  ) => YtPlayer;
-};
-
-type YtWindow = Window & { YT?: YtApi; onYouTubeIframeAPIReady?: () => void };
-
-const YT_ENDED = 0;
-const YT_PLAYING = 1;
-const YT_PAUSED = 2;
-
-let youtubeApi: Promise<YtApi> | null = null;
-
-function loadYouTubeApi(): Promise<YtApi> {
-  const ytWindow = window as unknown as YtWindow;
-  if (ytWindow.YT?.Player) return Promise.resolve(ytWindow.YT);
-  if (youtubeApi) return youtubeApi;
-  youtubeApi = new Promise<YtApi>((resolve, reject) => {
-    const previous = ytWindow.onYouTubeIframeAPIReady;
-    ytWindow.onYouTubeIframeAPIReady = () => {
-      previous?.();
-      if (ytWindow.YT?.Player) resolve(ytWindow.YT);
-      else reject(new Error("The YouTube player could not be loaded."));
-    };
-    if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
-      const script = document.createElement("script");
-      script.src = "https://www.youtube.com/iframe_api";
-      script.async = true;
-      script.onerror = () => reject(new Error("The YouTube player could not be loaded."));
-      document.head.appendChild(script);
-    }
-  });
-  youtubeApi.catch(() => {
-    youtubeApi = null;
-  });
-  return youtubeApi;
-}
 
 /* ---------------------------------- Clip card ---------------------------------- */
 

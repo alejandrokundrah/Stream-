@@ -51,6 +51,8 @@ export function MobileNavBar() {
 
   // The profile screens are full-screen, with their own buttons at the bottom.
   if (isProfileFlowPath(pathname)) return null;
+  // The Videos page has its own bottom bar.
+  if (pathname.startsWith("/videos")) return null;
 
   return (
     <nav
