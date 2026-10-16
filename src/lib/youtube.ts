@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { isRegularVideo } from "./youtube-shorts";
 
 /* ----------------------------- Types ----------------------------- */
 
@@ -127,9 +128,6 @@ function toVideo(item: VideoItem): YtVideo {
     live,
   };
 }
-
-/** YouTube Shorts are up to 3 minutes; the Videos feed leaves them out. */
-const isRegularVideo = (video: YtVideo) => video.live || video.durationSeconds > 180;
 
 /* ---------------------------- Queries ---------------------------- */
 
