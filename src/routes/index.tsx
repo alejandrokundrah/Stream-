@@ -29,6 +29,7 @@ import {
 } from "../lib/library-supabase";
 import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "../components/MobileHeader";
+import { DesktopHero } from "../components/desktop/DesktopHero";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { useProfiles } from "../lib/profiles-supabase";
 import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings-supabase";
@@ -455,7 +456,18 @@ function StreamApp() {
     <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12 fade-up">
       <MobileHeader />
 
-      <main id="top" className="mx-auto max-w-7xl">
+      <main id="top" className="mx-auto max-w-7xl desk:max-w-none desk:px-3">
+        <DesktopHero
+          titles={heroList}
+          index={heroIndex}
+          onSelect={setHeroIndex}
+          onWatch={(title) => {
+            triggerHaptic("medium");
+            setActiveTitle(title);
+          }}
+          isSaved={(title) => savedTitles.has(`${title.mediaType}-${title.id}`)}
+          onToggleWatchlist={toggleWatchlist}
+        />
         <HeroBanner
           titles={heroList}
           index={heroIndex}
@@ -683,7 +695,7 @@ function HeroBanner({
   };
 
   return (
-    <section aria-label="Featured titles" className="px-5">
+    <section aria-label="Featured titles" className="px-5 desk:hidden">
       <div
         className="relative isolate h-[188px] overflow-hidden rounded-[28px] bg-primary text-primary-foreground shadow-[0_18px_40px_-20px_var(--primary)] sm:h-[260px] md:h-[340px]"
         onTouchStart={(event) => {
@@ -776,7 +788,7 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3 px-5">
-      <h2 className="min-w-0 truncate font-display text-xl font-bold tracking-tight text-foreground">
+      <h2 className="min-w-0 truncate font-display text-xl font-bold tracking-tight text-foreground desk:text-3xl">
         {title}
       </h2>
       <div className="flex shrink-0 items-center gap-3">
@@ -784,7 +796,7 @@ function SectionHeading({
         {seeMoreHref && (
           <Link
             to={seeMoreHref}
-            className="text-sm font-medium text-primary transition hover:opacity-80"
+            className="text-sm font-medium text-primary transition hover:opacity-80 desk:rounded-full desk:bg-foreground/[0.08] desk:px-5 desk:py-2.5 desk:text-foreground desk:hover:bg-foreground/[0.14] desk:hover:opacity-100"
           >
             See All
           </Link>
@@ -873,8 +885,8 @@ function TitleCard({
   const mediaKind = title.mediaType === "tv" ? "tv" : "movie";
 
   return (
-    <div className="stream-title-card group relative w-[34vw] min-w-[120px] max-w-[160px] shrink-0 snap-start text-left sm:w-[170px] sm:max-w-none">
-      <div className="poster-card relative aspect-[2/3] w-full overflow-hidden bg-surface">
+    <div className="stream-title-card group relative w-[34vw] min-w-[120px] max-w-[160px] shrink-0 snap-start text-left sm:w-[170px] sm:max-w-none desk:w-[15rem]! desk:max-w-none">
+      <div className="poster-card relative aspect-[2/3] w-full overflow-hidden bg-surface desk:aspect-[3/4] desk:rounded-[1.75rem]">
         <Link
           to="/title/$id/$type"
           params={{ id: String(title.id), type: mediaKind }}
@@ -887,11 +899,34 @@ function TitleCard({
             loading="lazy"
             className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
+          {/* Desktop and TV: details sit on the artwork, like the featured card */}
+          <div
+            aria-hidden="true"
+            className="force-dark absolute inset-0 hidden bg-gradient-to-t from-black/90 via-black/25 to-black/35 desk:block"
+          />
+          <span className="force-dark absolute left-3.5 top-3.5 hidden rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md desk:block">
+            {title.genres[0] ?? (title.mediaType === "tv" ? "Series" : "Movie")}
+          </span>
+          <div className="force-dark absolute inset-x-4 bottom-4 hidden items-end justify-between gap-3 desk:flex">
+            <div className="min-w-0">
+              <p className="line-clamp-2 break-words font-display text-base font-bold leading-tight text-white">
+                {title.name}
+              </p>
+              <p className="mt-1 truncate text-xs text-white/70">
+                {[title.year, title.rating ? `★ ${title.rating}` : null]
+                  .filter(Boolean)
+                  .join("  •  ")}
+              </p>
+            </div>
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black">
+              <Play className="size-4 fill-current" />
+            </span>
+          </div>
         </Link>
 
         {/* Quick add on hover */}
         {onToggleWatchlist && (
-          <div className="absolute bottom-2 right-2 flex items-center gap-1.5 opacity-0 transition-all duration-200 group-hover:opacity-100">
+          <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1.5 opacity-0 transition-all duration-200 focus-within:opacity-100 group-hover:opacity-100 desk:bottom-auto desk:right-3 desk:top-3">
             <button
               type="button"
               onClick={(e) => {
@@ -917,7 +952,7 @@ function TitleCard({
         )}
       </div>
 
-      <div className="mt-2.5">
+      <div className="mt-2.5 desk:hidden">
         <Link
           to="/title/$id/$type"
           params={{ id: String(title.id), type: mediaKind }}

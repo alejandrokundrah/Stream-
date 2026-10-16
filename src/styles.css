@@ -9,7 +9,11 @@
    an iPad in portrait is 768px+ and an iPhone Pro Max in landscape is 900px+, and both
    must keep the phone design. A mouse-style primary pointer (`hover: hover` +
    `pointer: fine`) is only true on laptops/desktops; touch devices report coarse. */
-@custom-variant desk (@media (min-width: 768px) and (hover: hover) and (pointer: fine));
+@custom-variant desk (@media (min-width: 1600px) or ((min-width: 768px) and (hover: hover) and (pointer: fine)));
+
+/* `tv:` is the television layout: a device that identified itself as a TV (`data-tv` on <html>, set
+   by TvNavigation). Very large screens are scaled up separately, by root font size. */
+@custom-variant tv (&:where([data-tv], [data-tv] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -680,8 +684,112 @@ select,
 body[data-music-active] .app-canvas {
   padding-bottom: calc(10.5rem + env(safe-area-inset-bottom));
 }
-@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 1600px) or ((min-width: 768px) and (hover: hover) and (pointer: fine)) {
   body[data-music-active] .app-canvas {
     padding-bottom: 8rem;
+  }
+}
+
+/* ═══ Desktop + TV (large screens only; nothing below touches phone layouts) ═══════════════ */
+
+:root {
+  --desk-sidebar-w: 17rem;
+}
+:root[data-tv] {
+  /* On a TV the sidebar is an icon rail that opens while it has focus. */
+  --desk-sidebar-w: 6.5rem;
+}
+@media (max-width: 1099px) {
+  /* Narrow desktop windows get the same icon rail so the content keeps its room. */
+  :root {
+    --desk-sidebar-w: 6.5rem;
+  }
+}
+
+/* Everything is sized in rem, so scaling the root makes the whole interface TV-sized. */
+@media (min-width: 1920px) {
+  html {
+    font-size: 125%;
+  }
+}
+@media (min-width: 2560px) {
+  html {
+    font-size: 166%;
+  }
+}
+@media (min-width: 3400px) {
+  html {
+    font-size: 250%;
+  }
+}
+html[data-tv] {
+  font-size: max(112.5%, 100%);
+}
+@media (min-width: 1920px) {
+  html[data-tv] {
+    font-size: 150%;
+  }
+}
+@media (min-width: 2560px) {
+  html[data-tv] {
+    font-size: 200%;
+  }
+}
+
+.desk-sidebar-mark {
+  display: none;
+}
+.desk-sidebar {
+  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  border-right: 1px solid var(--border);
+}
+/* Icon rail (TV, or a narrow window): opens while it has focus or the pointer is over it. */
+:root[data-tv] .desk-sidebar {
+  width: var(--desk-sidebar-w);
+  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+:root[data-tv] .desk-sidebar:focus-within {
+  width: 19rem;
+  box-shadow: 24px 0 60px -20px rgba(0, 0, 0, 0.8);
+}
+:root[data-tv] .desk-sidebar:not(:focus-within) .desk-sidebar-label {
+  display: none;
+}
+:root[data-tv] .desk-sidebar:not(:focus-within) .desk-sidebar-mark {
+  display: flex;
+}
+@media (max-width: 1099px) {
+  .desk-sidebar:not(:focus-within):not(:hover) .desk-sidebar-label {
+    display: none;
+  }
+  .desk-sidebar:not(:focus-within):not(:hover) .desk-sidebar-mark {
+    display: flex;
+  }
+  .desk-sidebar {
+    width: var(--desk-sidebar-w);
+    transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .desk-sidebar:focus-within,
+  .desk-sidebar:hover {
+    width: 17rem;
+    box-shadow: 24px 0 60px -20px rgba(0, 0, 0, 0.8);
+  }
+}
+
+/* Remote-control focus: unmistakable, and cards lift so the selection reads from the sofa. */
+:root[data-tv] :focus-visible {
+  outline: 0.25rem solid #fff;
+  outline-offset: 0.25rem;
+  border-radius: 1rem;
+}
+:root[data-tv] .poster-card:focus-within,
+:root[data-tv] a:focus-visible .poster-card {
+  transform: scale(1.06);
+}
+
+/* Desktop and TV: once the page scrolls, the top bar turns solid so content never ghosts through it. */
+@media (min-width: 1600px) or ((min-width: 768px) and (hover: hover) and (pointer: fine)) {
+  .stream-header.scrolled {
+    background: color-mix(in oklab, var(--background) !important;
   }
 }

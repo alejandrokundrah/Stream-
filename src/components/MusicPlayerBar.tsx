@@ -310,7 +310,7 @@ export function MusicPlayerBar() {
   return (
     <>
       <div
-        className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 h-[5.05rem] border-t border-border bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:bottom-0 desk:h-[5.75rem]"
+        className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 h-[5.05rem] border-t border-border bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:bottom-0 desk:left-[var(--desk-sidebar-w)] desk:h-[5.75rem]"
         role="region"
         aria-label="Music player"
       >

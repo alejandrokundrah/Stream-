@@ -15,6 +15,7 @@ import {
 import { triggerHaptic } from "../lib/haptics";
 import { useProfileSettings } from "../lib/settings-supabase";
 import { useProfiles } from "../lib/profiles-supabase";
+import { DesktopTopBar } from "./desktop/DesktopTopBar";
 import { NotificationsSheet } from "./NotificationsSheet";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { useNotifications } from "../lib/use-notifications";
@@ -180,94 +181,20 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
           </div>
         </div>
 
-        {/* Desktop: logo, primary navigation, search */}
-        <div className="hidden items-center justify-between gap-6 px-6 pb-2 desk:flex lg:px-8">
-          <Link
-            to="/"
-            onClick={() => triggerHaptic("light")}
-            className="flex items-center transition-transform active:scale-95"
-            aria-label="STREAM+ Home"
-          >
-            <img
-              src="/stream-logo.svg"
-              alt="STREAM+"
-              className="h-7 w-auto max-w-[150px] object-contain"
-            />
-          </Link>
-
-          <nav className="flex items-center gap-6" aria-label="Primary navigation">
-            {categories.map((cat) => {
-              const isSelected =
-                cat.href === "/" ? pathname === "/" : pathname.startsWith(cat.href);
-              return (
-                <Link
-                  key={`desktop-${cat.label}`}
-                  to={cat.href}
-                  onClick={() => triggerHaptic("selection")}
-                  className={`relative py-2 text-sm font-semibold transition-colors ${
-                    isSelected ? "text-foreground" : "text-foreground/50 hover:text-foreground"
-                  }`}
-                >
-                  {cat.label}
-                  {isSelected && (
-                    <span className="absolute -bottom-0.5 left-0 right-0 h-0.5 rounded-full bg-primary" />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="ml-auto flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleSearchClick}
-              aria-label="Search"
-              className="flex items-center gap-2.5 rounded-full bg-foreground/[0.06] py-2 pl-3.5 pr-2.5 text-xs text-foreground/50 transition-all hover:bg-foreground/[0.1] hover:text-foreground/80"
-            >
-              <Search className="size-3.5" />
-              <span>{t("Search titles, actors, genres…")}</span>
-              <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[10px] font-semibold text-foreground/50">
-                ⌘K
-              </kbd>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleModeToggle}
-              className={`group flex items-center gap-2 rounded-full p-1 pr-3 text-xs font-bold transition-all active:scale-95 ${
-                isKids
-                  ? "bg-amber-400/15 text-amber-600 hover:bg-amber-400/25 dark:text-amber-300"
-                  : "bg-foreground/[0.06] text-foreground hover:bg-foreground/[0.1]"
-              }`}
-              title={isKids ? "Exit Kids Mode" : "Switch to Kids Mode"}
-              aria-label={isKids ? "Exit Kids Mode" : "Switch to Kids Mode"}
-            >
-              <div className="relative">
-                <Avatar className="size-7">
-                  <AvatarFallback
-                    className={`text-[10px] font-black ${
-                      isKids
-                        ? "bg-gradient-to-br from-amber-400 to-pink-500 text-white"
-                        : "bg-primary/15 text-primary"
-                    }`}
-                  >
-                    {isKids ? <Baby className="size-3.5" /> : <ShieldCheck className="size-3.5" />}
-                  </AvatarFallback>
-                </Avatar>
-                <span
-                  className={`absolute bottom-0 right-0 size-2 rounded-full ring-2 ring-background ${
-                    isKids ? "bg-amber-400" : "bg-emerald-500"
-                  }`}
-                />
-              </div>
-              <span className="max-w-20 truncate text-[11px] font-bold tracking-tight">
-                {isKids ? "Kids" : "Normal"}
-              </span>
-            </button>
-
-            {bellButton}
-          </div>
-        </div>
+        {/* Desktop and TV: section pills, search, alerts and profile (the logo lives in the sidebar) */}
+        <DesktopTopBar
+          pathname={pathname}
+          links={categories.filter((cat) => !["/", "/kids", "/mature"].includes(cat.href))}
+          moreLinks={categories.filter((cat) => ["/kids", "/mature"].includes(cat.href))}
+          profile={activeProfile}
+          displayName={
+            isKids ? "Kids" : profileSettings.settings?.display_name || activeProfile?.name || ""
+          }
+          isKids={isKids}
+          bell={bellButton}
+          onSearch={handleSearchClick}
+          onToggleKids={() => void handleModeToggle()}
+        />
 
         {/* Mobile horizontal category rail */}
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto px-5 pb-2 desk:hidden [scrollbar-width:none]">
