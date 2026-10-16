@@ -21,8 +21,33 @@ import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { useProfiles } from "../lib/profiles-supabase";
 import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings-supabase";
 
+/** How long the router may wait for the first batch of titles before showing Home without them. */
+const HOME_LOADER_TIMEOUT_MS = 3500;
+
+/**
+ * Home can render without this data (it fetches the titles itself and shows a skeleton), so a slow
+ * or failed request must never hold up navigation. The router keeps the previous screen up until a
+ * loader finishes; right after the app starts the network can be slow to wake, and the profile
+ * screen used to sit there blank until the page was reloaded.
+ */
+async function loadHomeTitles(): Promise<Title[] | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      fetchTmdbTitles(),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), HOME_LOADER_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const Route = createFileRoute("/")({
-  loader: () => fetchTmdbTitles(),
+  loader: loadHomeTitles,
   head: ({ loaderData }) => ({
     meta: [
       { title: "STREAM+ — Mobile Streaming" },
@@ -194,7 +219,8 @@ function StreamApp() {
   } = useQuery({
     queryKey: ["tmdb-trending", kidsOnly],
     queryFn: () => fetchTmdbTitles(kidsOnly),
-    initialData: kidsOnly ? undefined : initialTitles,
+    // `null` means the loader gave up; the query then fetches the titles itself.
+    initialData: kidsOnly ? undefined : (initialTitles ?? undefined),
     staleTime: 1000 * 60 * 30,
   });
 

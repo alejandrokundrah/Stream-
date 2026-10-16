@@ -170,10 +170,14 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
         setKidsIntro(profile);
         return;
       }
+      // Stay visible ("Opening…") until Home has really replaced this screen. Fading out first
+      // left a blank page whenever the navigation was slow or did not complete.
       setExiting(true);
-      window.setTimeout(() => {
-        void navigate({ to: "/" });
-      }, 240);
+      try {
+        await navigate({ to: "/" });
+      } finally {
+        setExiting(false);
+      }
     } catch (error) {
       console.error("Could not open the selected profile:", error);
       setError("That profile could not be opened. Please try again.");
@@ -216,7 +220,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
     <main
       aria-busy={entering}
       className={`force-dark relative flex min-h-[100dvh] flex-col overflow-x-hidden bg-background text-foreground transition-[opacity,transform] duration-300 ease-out ${
-        exiting ? "pointer-events-none scale-[0.99] opacity-0" : "scale-100 opacity-100"
+        exiting ? "pointer-events-none scale-[0.99]" : "scale-100"
       }`}
     >
       {/* Artwork: a trending poster, or a soft glow when it cannot be loaded. */}
