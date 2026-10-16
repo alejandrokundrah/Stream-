@@ -790,6 +790,6 @@ html[data-tv] {
 /* Desktop and TV: once the page scrolls, the top bar turns solid so content never ghosts through it. */
 @media (min-width: 1600px) or ((min-width: 768px) and (hover: hover) and (pointer: fine)) {
   .stream-header.scrolled {
-    background: color-mix(in oklab, var(--background) !important;
+    background: var(--background) !important;
   }
 }
