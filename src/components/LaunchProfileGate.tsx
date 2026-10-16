@@ -1,0 +1,58 @@
+import { useNavigate, useLocation } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import {
+  hasPickedProfileThisLaunch,
+  isProfileFlowPath,
+  markProfilePickedThisLaunch,
+  useProfiles,
+} from "../lib/profiles-supabase";
+
+/** Screens that must stay reachable without picking a profile first. */
+const OPEN_PATHS = ["/reset-password", "/delete-account"];
+
+/**
+ * Every time the app is opened (not when it is only switched back to), asks "Who's watching?"
+ * before showing anything, so a child who picks the phone up can't land in a standard profile
+ * that was left active. Accounts with a single profile have nothing to choose and skip it.
+ */
+export function LaunchProfileGate() {
+  const navigate = useNavigate();
+  const pathname = useLocation().pathname;
+  const { profiles, loading } = useProfiles();
+  // null until we have read sessionStorage on the client.
+  const [picked, setPicked] = useState<boolean | null>(null);
+  // If the profiles never load, stop hiding the page rather than leave a blank screen.
+  const [gaveUp, setGaveUp] = useState(false);
+
+  useEffect(() => {
+    setPicked(hasPickedProfileThisLaunch());
+    const timer = window.setTimeout(() => setGaveUp(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const exempt = isProfileFlowPath(pathname) || OPEN_PATHS.includes(pathname);
+  // Signed out (no profiles) or only one profile: nothing to choose.
+  const nothingToChoose = !loading && profiles.length < 2;
+
+  useEffect(() => {
+    if (picked !== false || loading) return;
+    if (nothingToChoose) {
+      if (profiles.length === 1) markProfilePickedThisLaunch();
+      setPicked(profiles.length === 1 ? true : false);
+      return;
+    }
+    if (exempt) return;
+    void navigate({ to: "/profiles", replace: true });
+  }, [picked, loading, nothingToChoose, exempt, profiles.length, navigate]);
+
+  // Picking a profile on the chooser marks this launch as done.
+  useEffect(() => {
+    if (picked === false && hasPickedProfileThisLaunch()) setPicked(true);
+  }, [picked, pathname]);
+
+  // Hide the page behind the redirect so the active profile's content never flashes.
+  const covering = picked === false && !exempt && !nothingToChoose;
+  const loadingCover = picked === false && !exempt && loading && !gaveUp;
+  if (!covering && !loadingCover) return null;
+  return <div aria-hidden="true" className="app-canvas fixed inset-0 z-[300]" />;
+}

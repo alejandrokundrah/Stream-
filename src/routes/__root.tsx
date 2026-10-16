@@ -144,6 +144,7 @@ import { TvNavigation } from "../components/tv/TvNavigation";
 import { SignInRequiredHost } from "../lib/auth-gate";
 import { MusicPlayerBar } from "../components/MusicPlayerBar";
 import { PwaStatus } from "../components/PwaStatus";
+import { LaunchProfileGate } from "../components/LaunchProfileGate";
 import { DeviceHeartbeat } from "../components/DeviceHeartbeat";
 import { MusicPlayerProvider } from "../lib/music-player";
 
@@ -190,6 +191,7 @@ function RootComponent() {
         <ThemeSync />
         <PwaStatus />
         <DeviceHeartbeat />
+        <LaunchProfileGate />
         <SignInRequiredHost />
         <TvNavigation />
         <MusicPlayerProvider>

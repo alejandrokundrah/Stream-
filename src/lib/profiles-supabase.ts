@@ -37,6 +37,28 @@ export const MAX_NAME_LENGTH = 20;
 
 const PROFILE_EVENT = "streamplus:profiles-changed";
 const ACTIVE_PROFILE_KEY = "streamplus:active-profile";
+/**
+ * Per app launch (sessionStorage is cleared when the app is closed), not per device: once a profile
+ * has been picked, the "Who's watching?" screen stays out of the way until the app is reopened.
+ */
+const PROFILE_PICKED_KEY = "streamplus:profile-picked-this-launch";
+
+export function hasPickedProfileThisLaunch(): boolean {
+  try {
+    return window.sessionStorage.getItem(PROFILE_PICKED_KEY) === "1";
+  } catch {
+    // Storage blocked: never trap the person on the picker.
+    return true;
+  }
+}
+
+export function markProfilePickedThisLaunch() {
+  try {
+    window.sessionStorage.setItem(PROFILE_PICKED_KEY, "1");
+  } catch {
+    // Storage unavailable
+  }
+}
 
 /** Shown until the saved profiles have loaded (and on the server), so the first render is stable. */
 export const STANDARD_PROFILE: StreamProfile = {
@@ -341,6 +363,7 @@ export async function switchProfile(id: string, options?: { skipPin?: boolean })
     }
   }
 
+  markProfilePickedThisLaunch();
   if (id === snapshot.activeId) return true;
   setLocalActiveProfileId(id);
   await updateProfileLastActive(id);
