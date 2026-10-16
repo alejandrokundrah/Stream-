@@ -107,7 +107,8 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
     { label: t("Home"), href: "/" },
     { label: t("Movies"), href: "/movies" },
     { label: t("Series"), href: "/series" },
-    { label: t("Clips"), href: "/clips" },
+    // Videos is YouTube-powered and not shown on Kids profiles.
+    ...(!isKids ? [{ label: t("Videos"), href: "/videos" }] : []),
     { label: t("Live TV"), href: "/live" },
     ...(!isKids ? [{ label: t("Sports"), href: "/sports" }] : []),
     { label: t("Kids"), href: "/kids" },
