@@ -32,6 +32,7 @@ import { MobileHeader } from "../components/MobileHeader";
 import { ProfileAvatar } from "../components/ProfileAvatar";
 import {
   ChannelsNavIcon,
+  FollowingIcon,
   HomeNavIcon,
   LibraryNavIcon,
   PlusNavIcon,
@@ -484,7 +485,7 @@ function HomeTab({
           className="flex w-[72px] shrink-0 flex-col items-center gap-2 active:scale-95"
         >
           <span className="relative flex size-[72px] items-center justify-center rounded-full bg-foreground/[0.07] text-foreground/60">
-            <Users className="size-8" strokeWidth={1.5} />
+            <FollowingIcon className="size-8" strokeWidth={2} />
             <span className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
               <Plus className="size-4" strokeWidth={2.6} />
             </span>
