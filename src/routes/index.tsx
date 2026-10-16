@@ -1,20 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  CirclePlay,
-  Flame,
-  Orbit,
-  Play,
-  Skull,
-  Sparkles,
-  Trophy,
-  X,
-  Zap,
-} from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CirclePlay, Play, X } from "lucide-react";
 import { WatchlistIcon as WatchlistIconComp } from "@/components/WatchlistIcon";
 
 import { Button } from "@/components/ui/button";
@@ -389,23 +376,6 @@ function StreamApp() {
     return () => window.clearInterval(interval);
   }, [heroList.length]);
 
-  const quickFilters = [
-    { label: "Trending", icon: Flame, color: "text-amber-500", targetId: "trending-section" },
-    { label: "Top 10", icon: Trophy, color: "text-yellow-400", targetId: "top10-section" },
-    { label: "Action", icon: Zap, color: "text-rose-500", targetId: "action-section" },
-    { label: "Sci-Fi", icon: Orbit, color: "text-cyan-400", targetId: "scifi-section" },
-    { label: "Anime", icon: Sparkles, color: "text-purple-400", targetId: "anime-section" },
-    { label: "Horror", icon: Skull, color: "text-red-400", targetId: "horror-section" },
-  ];
-
-  const scrollToSection = (id: string) => {
-    triggerHaptic("selection");
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  };
-
   if (!hero && isLoading) {
     return (
       <div className="app-canvas min-h-screen pb-28 text-foreground fade-up">
@@ -527,24 +497,6 @@ function StreamApp() {
               setActiveTitle(title);
             }}
           />
-
-          {/* Jump chips for the genre rails below */}
-          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
-            {quickFilters.map((filter) => {
-              const Icon = filter.icon;
-              return (
-                <button
-                  key={filter.label}
-                  type="button"
-                  onClick={() => scrollToSection(filter.targetId)}
-                  className="flex shrink-0 items-center gap-1.5 rounded-full bg-surface px-4 py-2 text-sm font-medium text-foreground/70 shadow-[0_0_0_1px_var(--border)] transition-all hover:text-foreground active:scale-95"
-                >
-                  <Icon className={`size-4 ${filter.color}`} />
-                  {filter.label}
-                </button>
-              );
-            })}
-          </div>
 
           {/* Trending Now */}
           <div id="trending-section">
