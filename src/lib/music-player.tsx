@@ -145,6 +145,13 @@ export function useMusicPlayer(): MusicPlayerContextValue {
   return value;
 }
 
+/**
+ * Width of the video on desktop and TV when Now Playing is open. The sheet's left column
+ * (MusicPlayerBar) and the floating video box below must agree on it, so both use this class.
+ * It is capped by the window height so the controls under the video always fit.
+ */
+export const DESK_NOW_PLAYING_WIDTH = "desk:w-[min(46rem,52vw,calc((100dvh_-_22rem)*1.7778))]";
+
 export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<MusicTrack[]>([]);
   const [index, setIndex] = useState(0);
@@ -468,8 +475,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           "fixed z-[41] overflow-hidden bg-black [&_iframe]:size-full",
           current ? "" : "invisible pointer-events-none",
           expanded
-            ? "inset-x-0 top-[calc(env(safe-area-inset-top)+3.5rem)] z-[71] mx-auto aspect-video w-full max-w-2xl"
-            : "bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.4rem)] left-3 h-[4.25rem] w-[7.5rem] rounded-xl shadow-lg desk:bottom-3 desk:left-[calc(var(--desk-sidebar-w)+0.75rem)]",
+            ? `left-0 right-0 top-[calc(env(safe-area-inset-top)+3.5rem)] z-[71] mx-auto aspect-video w-full max-w-2xl desk:left-8 desk:right-auto desk:top-[calc(env(safe-area-inset-top)+5rem)] desk:mx-0 desk:max-w-none desk:rounded-[2rem] ${DESK_NOW_PLAYING_WIDTH}`
+            : "bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.4rem)] left-3 h-[4.25rem] w-[7.5rem] rounded-xl shadow-lg desk:bottom-[1.625rem] desk:left-[calc(var(--desk-sidebar-w)+1.625rem)] desk:rounded-2xl",
         ].join(" ")}
       />
     </MusicPlayerContext.Provider>

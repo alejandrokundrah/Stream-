@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
-import { ChevronDown, Music, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import { ChevronDown, Maximize2, Music, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { Slider } from "./ui/slider";
 import { formatDuration, musicApi } from "../lib/music-client";
-import { useMusicPlayer } from "../lib/music-player";
+import { DESK_NOW_PLAYING_WIDTH, useMusicPlayer } from "../lib/music-player";
 import { registerOverlayClose } from "../lib/overlay";
 import { isProfileFlowPath } from "../lib/profiles";
 import { triggerHaptic } from "../lib/haptics";
@@ -76,18 +76,24 @@ function QueueRow({
     <button
       type="button"
       onClick={onSelect}
-      className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition active:scale-[0.99] ${
+      className={`tv-lift flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition active:scale-[0.99] desk:gap-4 desk:rounded-2xl desk:px-3 desk:py-2.5 ${
         active ? "bg-primary/10" : "hover:bg-foreground/5"
       }`}
     >
-      <CoverArt src={track.image} className="size-11" />
+      <CoverArt src={track.image} className="size-11 desk:size-14" />
       <span className="min-w-0 flex-1">
-        <span className={`block truncate text-sm font-semibold ${active ? "text-primary" : ""}`}>
+        <span
+          className={`block truncate text-sm font-semibold desk:text-base ${active ? "text-primary" : ""}`}
+        >
           {track.title}
         </span>
-        <span className="block truncate text-xs text-muted-foreground">{track.artists}</span>
+        <span className="block truncate text-xs text-muted-foreground desk:text-sm">
+          {track.artists}
+        </span>
       </span>
-      <span className="text-xs text-muted-foreground">{formatDuration(track.duration)}</span>
+      <span className="text-xs text-muted-foreground desk:text-sm">
+        {formatDuration(track.duration)}
+      </span>
     </button>
   );
 }
@@ -128,9 +134,34 @@ function NowPlayingSheet() {
   const upNext = queue.slice(index + 1);
 
   const tabClass = (value: typeof tab) =>
-    `rounded-full px-4 py-2 text-sm font-semibold transition ${
-      tab === value ? "bg-primary text-primary-foreground" : "text-foreground/70"
+    `tv-lift rounded-full px-4 py-2 text-sm font-semibold transition desk:px-6 desk:py-2.5 desk:text-base ${
+      tab === value
+        ? "bg-primary text-primary-foreground"
+        : "text-foreground/70 desk:bg-foreground/[0.08] desk:hover:bg-foreground/[0.14]"
     }`;
+
+  const tabs = (className: string) => (
+    <div className={className} role="tablist">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={tab === "queue"}
+        className={tabClass("queue")}
+        onClick={() => setTab("queue")}
+      >
+        Up next
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={tab === "lyrics"}
+        className={tabClass("lyrics")}
+        onClick={() => setTab("lyrics")}
+      >
+        Lyrics
+      </button>
+    </div>
+  );
 
   return (
     <div
@@ -139,12 +170,12 @@ function NowPlayingSheet() {
       aria-modal="true"
       aria-label="Now playing"
     >
-      <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center justify-between px-3 pt-[env(safe-area-inset-top)]">
+      <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center justify-between px-3 pt-[env(safe-area-inset-top)] desk:px-8">
         <button
           type="button"
           onClick={() => setExpanded(false)}
           aria-label="Close now playing"
-          className="flex size-10 items-center justify-center rounded-full bg-foreground/10 active:scale-90"
+          className="tv-lift flex size-10 items-center justify-center rounded-full bg-foreground/10 active:scale-90 desk:size-12"
         >
           <ChevronDown className="size-5" />
         </button>
@@ -158,18 +189,24 @@ function NowPlayingSheet() {
             player.close();
           }}
           aria-label="Stop and close player"
-          className="flex size-10 items-center justify-center rounded-full bg-foreground/10 active:scale-90"
+          className="tv-lift flex size-10 items-center justify-center rounded-full bg-foreground/10 active:scale-90 desk:size-12"
         >
           <X className="size-4" />
         </button>
       </header>
 
+      {/* Phones: one column. Desktop and TV: video and controls on the left, the queue on the right. */}
+      <div className="contents desk:flex desk:min-h-0 desk:flex-1 desk:gap-8 desk:px-8 desk:pb-8 desk:pt-6">
+      <div className={`contents desk:flex desk:shrink-0 desk:flex-col ${DESK_NOW_PLAYING_WIDTH}`}>
       {/* The persistent video sits fixed over this spacer (see MusicPlayerProvider). */}
-      <div className="mx-auto aspect-video w-full max-w-2xl shrink-0" aria-hidden="true" />
+      <div
+        className="mx-auto aspect-video w-full max-w-2xl shrink-0 desk:mx-0 desk:max-w-none"
+        aria-hidden="true"
+      />
 
-      <div className="mx-auto w-full max-w-2xl shrink-0 px-5 pt-4">
-        <h2 className="truncate font-display text-xl font-bold">{current.title}</h2>
-        <p className="truncate text-sm text-foreground/70">
+      <div className="mx-auto w-full max-w-2xl shrink-0 px-5 pt-4 desk:mx-0 desk:max-w-none desk:px-0 desk:pt-6">
+        <h2 className="truncate font-display text-xl font-bold desk:text-4xl">{current.title}</h2>
+        <p className="truncate text-sm text-foreground/70 desk:mt-1 desk:text-lg">
           {[current.artists, current.album].filter(Boolean).join(" · ")}
         </p>
         {error && <p className="mt-1 text-xs font-medium text-primary">{error}</p>}
@@ -187,13 +224,13 @@ function NowPlayingSheet() {
               setScrub(null);
             }}
           />
-          <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-foreground/60">
+          <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-foreground/60 desk:text-sm">
             <span>{formatDuration(position) || "0:00"}</span>
             <span>{formatDuration(duration)}</span>
           </div>
         </div>
 
-        <div className="mt-2 flex items-center justify-center gap-6">
+        <div className="mt-2 flex items-center justify-center gap-6 desk:mt-4 desk:gap-10">
           <button
             type="button"
             onClick={() => {
@@ -201,9 +238,9 @@ function NowPlayingSheet() {
               player.previous();
             }}
             aria-label="Previous track"
-            className="flex size-12 items-center justify-center rounded-full active:scale-90"
+            className="tv-lift flex size-12 items-center justify-center rounded-full active:scale-90 desk:size-16 desk:hover:bg-foreground/10"
           >
-            <SkipBack className="size-7 fill-current" />
+            <SkipBack className="size-7 fill-current desk:size-9" />
           </button>
           <button
             type="button"
@@ -212,12 +249,12 @@ function NowPlayingSheet() {
               player.toggle();
             }}
             aria-label={playing ? "Pause" : "Play"}
-            className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-95"
+            className="tv-lift flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-95 desk:size-20"
           >
             {playing ? (
-              <Pause className="size-8 fill-current" />
+              <Pause className="size-8 fill-current desk:size-10" />
             ) : (
-              <Play className="size-8 fill-current" />
+              <Play className="size-8 fill-current desk:size-10" />
             )}
           </button>
           <button
@@ -227,35 +264,19 @@ function NowPlayingSheet() {
               player.next();
             }}
             aria-label="Next track"
-            className="flex size-12 items-center justify-center rounded-full active:scale-90"
+            className="tv-lift flex size-12 items-center justify-center rounded-full active:scale-90 desk:size-16 desk:hover:bg-foreground/10"
           >
-            <SkipForward className="size-7 fill-current" />
+            <SkipForward className="size-7 fill-current desk:size-9" />
           </button>
         </div>
 
-        <div className="mt-3 flex justify-center gap-2" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "queue"}
-            className={tabClass("queue")}
-            onClick={() => setTab("queue")}
-          >
-            Up next
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "lyrics"}
-            className={tabClass("lyrics")}
-            onClick={() => setTab("lyrics")}
-          >
-            Lyrics
-          </button>
-        </div>
+        {tabs("mt-3 flex justify-center gap-2 desk:hidden")}
+      </div>
       </div>
 
-      <div className="mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+      <div className="contents desk:flex desk:min-w-0 desk:flex-1 desk:flex-col desk:rounded-[2rem] desk:border desk:border-border desk:bg-surface desk:p-5">
+        {tabs("hidden desk:flex desk:gap-2 desk:pb-3")}
+      <div className="no-scrollbar mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 desk:mx-0 desk:max-w-none desk:px-0 desk:pb-0 desk:pt-1">
         {tab === "queue" ? (
           upNext.length > 0 ? (
             <ul className="space-y-0.5">
@@ -281,7 +302,9 @@ function NowPlayingSheet() {
           <p className="px-3 py-6 text-center text-sm text-foreground/60">Loading lyrics…</p>
         ) : lyrics.data?.text ? (
           <div className="px-3 pb-6">
-            <p className="whitespace-pre-line text-base leading-relaxed">{lyrics.data.text}</p>
+            <p className="whitespace-pre-line text-base leading-relaxed desk:text-xl desk:leading-loose">
+              {lyrics.data.text}
+            </p>
             {lyrics.data.source && (
               <p className="mt-4 text-xs text-foreground/50">{lyrics.data.source}</p>
             )}
@@ -291,6 +314,8 @@ function NowPlayingSheet() {
             Lyrics aren’t available for this track.
           </p>
         )}
+      </div>
+      </div>
       </div>
     </div>
   );
@@ -302,25 +327,28 @@ export function MusicPlayerBar() {
   const { current, playing, error, expanded, setExpanded } = player;
   const time = useTrackTime(playing);
   const pathname = useLocation().pathname;
+  // Position while the seek handle is being dragged (desktop and TV bar).
+  const [scrub, setScrub] = useState<number | null>(null);
 
   if (!current || isProfileFlowPath(pathname)) return null;
   const duration = time.duration || current.duration || 0;
   const progress = duration ? Math.min(100, (time.position / duration) * 100) : 0;
+  const position = scrub ?? Math.min(time.position, duration || time.position);
 
   return (
     <>
       <div
-        className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 h-[5.05rem] border-t border-border bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:bottom-0 desk:left-[var(--desk-sidebar-w)] desk:h-[5.75rem]"
+        className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 h-[5.05rem] border-t border-border bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:bottom-3 desk:left-[calc(var(--desk-sidebar-w)+0.75rem)] desk:right-3 desk:h-24 desk:overflow-hidden desk:rounded-[2rem] desk:border desk:shadow-[0_20px_60px_-24px_rgba(0,0,0,0.7)]"
         role="region"
         aria-label="Music player"
       >
         <div
           aria-hidden="true"
-          className="absolute left-0 top-0 h-0.5 bg-primary transition-[width] duration-500"
+          className="absolute left-0 top-0 h-0.5 bg-primary transition-[width] duration-500 desk:hidden"
           style={{ width: `${progress}%` }}
         />
         {/* The 7.5rem video box from MusicPlayerProvider floats over the left edge. */}
-        <div className="flex h-full items-center gap-2 pl-[8.5rem] pr-3 desk:gap-4 desk:pr-6">
+        <div className="flex h-full items-center gap-2 pl-[8.5rem] pr-3 desk:hidden">
           <button
             type="button"
             onClick={() => setExpanded(true)}
@@ -371,6 +399,103 @@ export function MusicPlayerBar() {
           >
             <X className="size-4" />
           </button>
+        </div>
+
+        {/* Desktop and TV: title on the left, transport and seek bar in the middle, actions right */}
+        <div className="hidden h-full items-center gap-6 pl-[9.5rem] pr-6 desk:flex">
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            aria-label="Open now playing"
+            className="tv-lift min-w-0 flex-1 rounded-xl text-left"
+          >
+            <span className="block truncate font-display text-lg font-bold">{current.title}</span>
+            <span
+              className={`block truncate text-sm ${error ? "font-medium text-primary" : "text-muted-foreground"}`}
+            >
+              {error ?? current.artists}
+            </span>
+          </button>
+
+          <div className="flex w-[min(34rem,38vw)] shrink-0 flex-col items-center gap-1">
+            <div className="flex items-center gap-5">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("selection");
+                  player.previous();
+                }}
+                aria-label="Previous track"
+                className="tv-lift flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/10 active:scale-90"
+              >
+                <SkipBack className="size-6 fill-current" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("medium");
+                  player.toggle();
+                }}
+                aria-label={playing ? "Pause" : "Play"}
+                className="tv-lift flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition active:scale-90"
+              >
+                {playing ? (
+                  <Pause className="size-7 fill-current" />
+                ) : (
+                  <Play className="size-7 fill-current" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("selection");
+                  player.next();
+                }}
+                aria-label="Next track"
+                className="tv-lift flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/10 active:scale-90"
+              >
+                <SkipForward className="size-6 fill-current" />
+              </button>
+            </div>
+            <div className="flex w-full items-center gap-3 text-xs tabular-nums text-muted-foreground">
+              <span className="w-10 text-right">{formatDuration(position) || "0:00"}</span>
+              <Slider
+                value={[position]}
+                max={duration || 1}
+                step={1}
+                disabled={!duration}
+                aria-label="Seek"
+                onValueChange={([value]) => setScrub(value ?? 0)}
+                onValueCommit={([value]) => {
+                  player.seek(value ?? 0);
+                  setScrub(null);
+                }}
+              />
+              <span className="w-10">{formatDuration(duration)}</span>
+            </div>
+          </div>
+
+          <div className="flex flex-1 items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              aria-label="Open now playing"
+              className="tv-lift flex size-11 items-center justify-center rounded-full bg-foreground/[0.08] transition hover:bg-foreground/[0.14] active:scale-90"
+            >
+              <Maximize2 className="size-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                player.close();
+              }}
+              aria-label="Close player"
+              className="tv-lift flex size-11 items-center justify-center rounded-full bg-foreground/[0.08] transition hover:bg-foreground/[0.14] active:scale-90"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
         </div>
       </div>
       {expanded && <NowPlayingSheet />}
