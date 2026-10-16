@@ -153,9 +153,9 @@ export type YtSort = "viewCount" | "date" | "relevance" | "rating";
 export type YtDate = "any" | "today" | "week" | "month" | "year";
 
 export const YT_SORTS: { id: YtSort; label: string }[] = [
-  { id: "viewCount", label: "Most views" },
-  { id: "date", label: "Newest" },
   { id: "relevance", label: "Relevance" },
+  { id: "date", label: "Newest" },
+  { id: "viewCount", label: "Most views" },
   { id: "rating", label: "Top rated" },
 ];
 

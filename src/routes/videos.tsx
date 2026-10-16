@@ -89,7 +89,8 @@ type ExploreState = {
 const DEFAULT_EXPLORE: ExploreState = {
   query: "",
   category: "trending",
-  sort: "viewCount",
+  // Relevance, not view count: a brand-new upload has few views and would sink below old hits.
+  sort: "relevance",
   date: "any",
   channel: null,
 };
