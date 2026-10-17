@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertTriangle,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -184,7 +183,7 @@ function MaturePage() {
   return (
     <>
       <PageShell title="18+" width="max-w-6xl" hideDesktopTitle>
-        <MatureBanner locked={!unlocked} />
+        <MatureBanner />
         <DesktopMatureBanner
           unlocked={unlocked}
           onLock={() => {
@@ -451,7 +450,7 @@ function MaturePage() {
 
 /* --------------------------------- banner ---------------------------------- */
 
-function MatureBanner({ locked }: { locked: boolean }) {
+function MatureBanner() {
   return (
     <section
       aria-label="Mature 18+ section"
@@ -480,17 +479,7 @@ function MatureBanner({ locked }: { locked: boolean }) {
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
             <Flame className="size-3.5" /> 3M+ titles
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
-            <TrendingUp className="size-3.5" /> Sort & search
-          </span>
         </div>
-
-        {!locked && (
-          <p className="mt-4 flex items-start gap-2 rounded-2xl bg-black/20 px-3.5 py-2.5 text-xs leading-snug">
-            <AlertTriangle className="mt-px size-4 shrink-0" />
-            All titles are for viewers aged 18 and over. Lock the section when you are done.
-          </p>
-        )}
       </div>
     </section>
   );
