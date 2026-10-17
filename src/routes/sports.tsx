@@ -159,11 +159,43 @@ function normalizeMatches(payload: unknown): SportsMatch[] {
     .filter((match): match is SportsMatch => match !== null);
 }
 
+/**
+ * The provider sends a team's badge as a short id such as "man-utd-badge"; the picture itself is
+ * served at /api/images/badge/<id>.webp. A full URL or a path on the provider is used as given.
+ */
 function streamedImage(path: string | undefined) {
   if (!path) return null;
-  return path.startsWith("http")
-    ? path
-    : `https://streamed.pk/api/images/${encodeURIComponent(path)}`;
+  if (path.startsWith("http")) return path;
+  if (path.startsWith("/")) return `https://streamed.pk${path}`;
+  const id = path.replace(/\.webp$/i, "");
+  return `https://streamed.pk/api/images/badge/${encodeURIComponent(id)}.webp`;
+}
+
+/** A team's badge, or its first letter in a circle when the picture is missing or fails to load. */
+function TeamBadge({ badge, name }: { badge: string | undefined; name: string }) {
+  const [failed, setFailed] = useState(false);
+  const src = streamedImage(badge);
+  const size = "size-5 shrink-0 rounded-full desk:size-7";
+  if (!src || failed) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`${size} flex items-center justify-center bg-foreground/10 text-[10px] font-bold uppercase text-foreground/60 desk:text-xs`}
+      >
+        {name.trim().charAt(0)}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={`${size} object-contain`}
+    />
+  );
 }
 
 async function resolveStreams(match: SportsMatch): Promise<SportsStream[]> {
@@ -365,21 +397,13 @@ function SportsPage() {
                       <div className="mt-2 flex items-center gap-3 text-xs font-medium text-muted-foreground desk:mt-3 desk:text-sm">
                         {match.teams.home && (
                           <span className="flex min-w-0 items-center gap-1.5">
-                            <img
-                              src={streamedImage(match.teams.home.badge) ?? ""}
-                              alt=""
-                              className="size-5 rounded-full object-contain desk:size-7"
-                            />
+                            <TeamBadge badge={match.teams.home.badge} name={match.teams.home.name} />
                             <span className="truncate">{match.teams.home.name}</span>
                           </span>
                         )}
                         {match.teams.away && (
                           <span className="flex min-w-0 items-center gap-1.5">
-                            <img
-                              src={streamedImage(match.teams.away.badge) ?? ""}
-                              alt=""
-                              className="size-5 rounded-full object-contain desk:size-7"
-                            />
+                            <TeamBadge badge={match.teams.away.badge} name={match.teams.away.name} />
                             <span className="truncate">{match.teams.away.name}</span>
                           </span>
                         )}
