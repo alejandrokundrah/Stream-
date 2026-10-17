@@ -805,11 +805,7 @@ html[data-tv] {
   background: var(--background) !important;
 }
 
-/* Phone intro film: never on desktop/TV layouts, and not again once played this launch.
-   `visible` keeps it showing while html.launch-pending hides the rest of the app. */
-.launch-intro {
-  visibility: visible;
-}
+/* Phone intro film: never on desktop/TV layouts, and not again once played this launch. */
 html[data-intro-done] .launch-intro,
 :root[data-tv] .launch-intro {
   display: none;
