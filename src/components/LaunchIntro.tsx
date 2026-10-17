@@ -9,11 +9,8 @@ const DESK_QUERY =
 const START_TIMEOUT_MS = 6000;
 const FADE_MS = 350;
 
-/**
- * Runs in <head> before first paint, so a reload in the same launch (or a signed-in person) never
- * sees the cover. Supabase keeps a signed-in session in localStorage under sb-<project>-auth-token.
- */
-export const introBootScript = `try{var s=0;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)&&localStorage.getItem(k)){s=1;break}}if(s||sessionStorage.getItem("${SEEN_KEY}")==="1"||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.introDone="1"}catch(e){}`;
+/** Runs in <head> before first paint so a reload in the same launch never flashes the cover. */
+export const introBootScript = `try{if(sessionStorage.getItem("${SEEN_KEY}")==="1"||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.introDone="1"}catch(e){}`;
 
 function markSeen() {
   try {
@@ -26,7 +23,7 @@ function markSeen() {
 
 /**
  * The STREAM+ intro film, played full screen once each time the app is opened on a phone or
- * tablet by someone who is not signed in, before the "Who's watching?" screen. Desktop and TV layouts never show it (CSS hides
+ * tablet, before the "Who's watching?" screen. Desktop and TV layouts never show it (CSS hides
  * the cover and this component removes itself on mount).
  *
  * Browsers only allow sound without a tap in some cases (an installed app, a returning visitor),
