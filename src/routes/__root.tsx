@@ -135,7 +135,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <style
           dangerouslySetInnerHTML={{
             __html:
-              "html.launch-pending,html.launch-pending body{background:#090a0f}html.launch-pending body>*{visibility:hidden;animation:launchReveal 0s 6s forwards}@keyframes launchReveal{to{visibility:visible}}",
+              "html.launch-pending{color-scheme:dark}html.launch-pending,html.launch-pending body{background:#090a0f}html.launch-pending body>*{visibility:hidden;animation:launchReveal 0s 6s forwards}@keyframes launchReveal{to{visibility:visible}}",
           }}
         />
         <script
