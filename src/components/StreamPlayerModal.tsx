@@ -92,6 +92,37 @@ function buildVidFastEmbedUrl({
   return url.toString();
 }
 
+/**
+ * Mapple writes the episode into the path as `{id}-{season}-{episode}`; movies are `{id}` alone.
+ * `nextButton` and `autoNext` only exist for series, and `autoNext` needs `autoPlay`.
+ */
+function buildMappleEmbedUrl({
+  id,
+  mediaType,
+  season,
+  episode,
+  startAt,
+}: {
+  id: string | number;
+  mediaType: "movie" | "tv";
+  season: number;
+  episode: number;
+  startAt: number;
+}): string {
+  const mediaId = encodeURIComponent(String(id));
+  const path =
+    mediaType === "tv" ? `/watch/tv/${mediaId}-${season}-${episode}` : `/watch/movie/${mediaId}`;
+  const url = new URL(path, "https://mapple.fun");
+  url.searchParams.set("autoPlay", "true");
+  url.searchParams.set("theme", "e50914");
+  if (mediaType === "tv") {
+    url.searchParams.set("nextButton", "true");
+    url.searchParams.set("autoNext", "true");
+  }
+  if (startAt > 10) url.searchParams.set("startAt", String(Math.floor(startAt)));
+  return url.toString();
+}
+
 // Generous idle window: users need a beat to notice a dead server and reach the
 // picker before the chrome fades out from under them.
 const CONTROLS_IDLE_MS = 8000;
@@ -383,6 +414,20 @@ function StreamPlayerModalInner({
       tag: "HD",
       url: buildVidukiApi3Url(),
       description: "Direct high-bitrate stream",
+      speed: "Fast",
+    },
+    {
+      key: "mapple",
+      name: "Mapple",
+      tag: "HD",
+      url: buildMappleEmbedUrl({
+        id,
+        mediaType,
+        season,
+        episode: currentEpisode,
+        startAt: initialProgress,
+      }),
+      description: "Mapple player • Next episode & resume",
       speed: "Fast",
     },
     ...communityEmbedServers.map((server) => ({
