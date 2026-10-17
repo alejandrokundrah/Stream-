@@ -16,6 +16,7 @@ import { closeTopOverlay } from "../lib/overlay";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ThemeSync, themeBootScript } from "../components/ThemeSync";
 import { iosSplashLinks } from "../lib/ios-splash";
+import { introBootScript } from "../components/LaunchIntro";
 import { useProfiles } from "../lib/profiles-supabase";
 import { useProfileSettings } from "../lib/settings-supabase";
 import { I18nProvider } from "../lib/i18n";
@@ -145,6 +146,7 @@ function RootShell({ children }: { children: ReactNode }) {
           }}
           suppressHydrationWarning
         />
+        <script dangerouslySetInnerHTML={{ __html: introBootScript }} suppressHydrationWarning />
         <HeadContent />
       </head>
       <body>
@@ -163,6 +165,7 @@ import { SignInRequiredHost } from "../lib/auth-gate";
 import { MusicPlayerBar } from "../components/MusicPlayerBar";
 import { PwaStatus } from "../components/PwaStatus";
 import { LaunchProfileGate } from "../components/LaunchProfileGate";
+import { LaunchIntro } from "../components/LaunchIntro";
 import { DeviceHeartbeat } from "../components/DeviceHeartbeat";
 import { MusicPlayerProvider } from "../lib/music-player";
 
@@ -210,6 +213,7 @@ function RootComponent() {
         <PwaStatus />
         <DeviceHeartbeat />
         <LaunchProfileGate />
+        <LaunchIntro />
         <SignInRequiredHost />
         <TvNavigation />
         <TvSuggestion />

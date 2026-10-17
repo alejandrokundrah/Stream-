@@ -2,7 +2,8 @@ import devices from "./ios-splash-devices.json";
 
 /**
  * iOS has no launch screen for a home-screen web app unless the page names one, so without these
- * the app opens on a blank screen while it loads. Safari picks the <link> whose media query
+ * the app opens on a blank screen while it loads. They are plain black so they flow into the
+ * LaunchIntro film. Safari picks the <link> whose media query
  * matches the device exactly, so there is one image per screen size and orientation.
  *
  * `device-width` / `device-height` stay in portrait terms on iOS whatever the orientation, which
