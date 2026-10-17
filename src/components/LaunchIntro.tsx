@@ -92,12 +92,7 @@ export function LaunchIntro() {
       role="dialog"
       aria-label="STREAM+ intro"
       className="launch-intro fixed inset-0 z-[400] bg-black"
-      style={{
-        // Stays visible while html.launch-pending hides the rest of the app.
-        visibility: "visible",
-        opacity: leaving ? 0 : 1,
-        transition: `opacity ${FADE_MS}ms ease`,
-      }}
+      style={{ opacity: leaving ? 0 : 1, transition: `opacity ${FADE_MS}ms ease` }}
       onClick={needsSound ? enableSound : undefined}
     >
       <video
