@@ -123,6 +123,26 @@ function buildMappleEmbedUrl({
   return url.toString();
 }
 
+/**
+ * MyEmbed (Portuguese audio). Portuguese path names: `/filme/{id}` for movies and
+ * `/serie/{id}/{season}/{episode}` for episodes. The id is the TMDB id. It takes no query options.
+ */
+function buildMyEmbedUrl({
+  id,
+  mediaType,
+  season,
+  episode,
+}: {
+  id: string | number;
+  mediaType: "movie" | "tv";
+  season: number;
+  episode: number;
+}): string {
+  const mediaId = encodeURIComponent(String(id));
+  const path = mediaType === "tv" ? `/serie/${mediaId}/${season}/${episode}` : `/filme/${mediaId}`;
+  return new URL(path, "https://myembed.biz").toString();
+}
+
 // Generous idle window: users need a beat to notice a dead server and reach the
 // picker before the chrome fades out from under them.
 const CONTROLS_IDLE_MS = 8000;
@@ -462,6 +482,15 @@ function StreamPlayerModalInner({
       url: buildVimeusUrl(),
       referrerPolicy: "origin",
       description: "Spanish audio & subtitles",
+      speed: "Regional",
+    },
+    {
+      key: "myembed",
+      name: "MyEmbed",
+      tag: "PORTUGUESE",
+      url: buildMyEmbedUrl({ id, mediaType, season, episode: currentEpisode }),
+      referrerPolicy: "origin",
+      description: "Portuguese audio",
       speed: "Regional",
     },
   ];
