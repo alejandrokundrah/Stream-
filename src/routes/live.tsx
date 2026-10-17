@@ -7,8 +7,6 @@ import {
   ExternalLink,
   Heart,
   Play,
-  Radio,
-  SatelliteDish,
   Tv,
   Globe,
   Plus,
@@ -591,7 +589,7 @@ function LiveTvPage() {
   return (
     <>
       <PageShell title="Live TV">
-        {/* Desktop and TV banner; phones use the red banner below */}
+        {/* Desktop and TV banner; phones have none */}
         <DesktopLiveHero
           channelCount={allChannels.length}
           countryCount={countryOptions.length}
@@ -599,35 +597,6 @@ function LiveTvPage() {
           favoritesActive={category === FAVORITES}
           onToggleFavorites={() => setCategory(category === FAVORITES ? ALL : FAVORITES)}
         />
-        <section
-          aria-label="Live TV"
-          className="relative mx-5 mt-2 overflow-hidden rounded-[28px] bg-primary p-6 text-primary-foreground shadow-[0_18px_40px_-20px_var(--primary)] desk:hidden"
-        >
-          <div
-            aria-hidden="true"
-            className="absolute -bottom-20 -right-6 size-48 rounded-full border-2 border-white/60"
-          />
-          <div className="relative">
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary-foreground/80">
-              <SatelliteDish className="size-4" /> Live TV
-            </p>
-            <h2 className="mt-2 font-display text-[26px] font-bold leading-tight sm:text-4xl">
-              Free Channels, Live Now
-            </h2>
-            <p className="mt-1.5 max-w-xs text-sm text-primary-foreground/80">
-              News, sports, kids, movies and music from around the world.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
-                <Radio className="size-3.5" /> {allChannels.length.toLocaleString()} Channels
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
-                <Globe className="size-3.5" /> {countryOptions.length || "Global"} Countries
-              </span>
-            </div>
-          </div>
-        </section>
-
         {/* Desktop and TV toolbar: search, country, and playlist import on one row */}
         <div className="mx-5 mt-5 hidden items-center gap-3 desk:flex">
           <SearchField
