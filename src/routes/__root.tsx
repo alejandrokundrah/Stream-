@@ -128,6 +128,23 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} suppressHydrationWarning />
+        {/* On a fresh launch (nothing picked yet this launch) nothing of the app may paint until
+            the launch gate has decided where to go, so Home can never show for a moment before
+            "Who's watching". This runs before the first paint; the gate lifts it. The animation is
+            a fail-safe that reveals the page after 6s if the app never starts. */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html:
+              "html.launch-pending,html.launch-pending body{background:#090a0f}html.launch-pending body>*{visibility:hidden;animation:launchReveal 0s 6s forwards}@keyframes launchReveal{to{visibility:visible}}",
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(sessionStorage.getItem('streamplus:profile-picked-this-launch')!=='1')document.documentElement.classList.add('launch-pending')}catch(e){}",
+          }}
+          suppressHydrationWarning
+        />
         <HeadContent />
       </head>
       <body>

@@ -61,9 +61,17 @@ export function LaunchProfileGate() {
     if (picked === false && hasPickedProfileThisLaunch()) setPicked(true);
   }, [picked, pathname]);
 
+  // Lift the pre-paint hiding (see the root head) as soon as it is known what to show: the chooser
+  // itself, a launch that has nothing to choose, one that already picked, or a load that gave up.
+  useEffect(() => {
+    if (picked === null && !gaveUp) return;
+    if (pickedNow === false && !exempt && !gaveUp && !(!loading && profiles.length < 2)) return;
+    document.documentElement.classList.remove("launch-pending");
+  }, [picked, pickedNow, exempt, gaveUp, loading, profiles.length]);
+
   // Hide the page behind the redirect so the active profile's content never flashes.
   const covering = pickedNow === false && !exempt && !nothingToChoose;
   const loadingCover = pickedNow === false && !exempt && loading && !gaveUp;
   if (!covering && !loadingCover) return null;
-  return <div aria-hidden="true" className="app-canvas fixed inset-0 z-[300]" />;
+  return <div aria-hidden="true" className="fixed inset-0 z-[300]" style={{ background: "#090a0f" }} />;
 }
