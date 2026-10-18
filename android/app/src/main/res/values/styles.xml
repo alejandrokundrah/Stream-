@@ -24,7 +24,10 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <!-- Every layer shown while the app starts is the app's dark colour, so nothing flashes white. -->
+        <item name="android:background">@color/stream_background</item>
+        <item name="android:windowBackground">@color/stream_background</item>
+        <item name="windowSplashScreenBackground">@color/stream_background</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
