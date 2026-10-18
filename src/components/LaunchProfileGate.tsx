@@ -26,7 +26,7 @@ export function LaunchProfileGate() {
 
   useEffect(() => {
     setPicked(hasPickedProfileThisLaunch());
-    const timer = window.setTimeout(() => setGaveUp(true), 5000);
+    const timer = window.setTimeout(() => setGaveUp(true), 2500);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -73,5 +73,7 @@ export function LaunchProfileGate() {
   const covering = pickedNow === false && !exempt && !nothingToChoose;
   const loadingCover = pickedNow === false && !exempt && loading && !gaveUp;
   if (!covering && !loadingCover) return null;
-  return <div aria-hidden="true" className="fixed inset-0 z-[300]" style={{ background: "#090a0f" }} />;
+  return (
+    <div aria-hidden="true" className="fixed inset-0 z-[300]" style={{ background: "#090a0f" }} />
+  );
 }

@@ -147,20 +147,63 @@ function subscribe(listener: () => void) {
 
 let refreshQueue: Promise<void> = Promise.resolve();
 
-/** Re-reads the profiles and the active id from Supabase. Calls run one after another. */
+const PROFILES_CACHE_KEY = "streamplus:profiles-cache";
+
+type ProfilesCache = { userId: string; profiles: Profile[] };
+
+function readProfilesCache(userId: string): StreamProfile[] | null {
+  try {
+    const raw = window.localStorage.getItem(PROFILES_CACHE_KEY);
+    if (!raw) return null;
+    const cache = JSON.parse(raw) as ProfilesCache;
+    return cache.userId === userId && Array.isArray(cache.profiles)
+      ? cache.profiles.map(toProfile).sort(byCreated)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeProfilesCache(userId: string, profiles: Profile[]) {
+  try {
+    window.localStorage.setItem(PROFILES_CACHE_KEY, JSON.stringify({ userId, profiles }));
+  } catch {
+    // Storage unavailable: the next launch simply waits for the network.
+  }
+}
+
+/**
+ * Re-reads the profiles and the active id from Supabase. Calls run one after another.
+ *
+ * The signed-in user comes from the stored session (no network round trip), and the profiles saved
+ * by the last launch are shown straight away while the fresh list loads, so "Who's watching?" no
+ * longer waits for the network on every launch.
+ */
 export function refreshProfiles(userId?: string | null): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   refreshQueue = refreshQueue
     .catch(() => undefined)
     .then(async () => {
       const resolvedUserId =
-        userId === undefined ? (await supabase.auth.getUser()).data.user?.id : userId;
+        userId === undefined ? (await supabase.auth.getSession()).data.session?.user.id : userId;
       if (!resolvedUserId) {
         setSnapshot({ profiles: [], activeId: "", loaded: true });
         return;
       }
 
+      if (!snapshot.loaded) {
+        const cached = readProfilesCache(resolvedUserId);
+        if (cached?.length) {
+          setSnapshot({
+            profiles: cached,
+            activeId: getLocalActiveProfileId() ?? cached[0]?.id ?? "",
+            loaded: true,
+          });
+        }
+      }
+
       const profiles = await getProfiles(resolvedUserId);
+      writeProfilesCache(resolvedUserId, profiles);
       const activeId = getLocalActiveProfileId() ?? profiles[0]?.id ?? "";
       setSnapshot({
         profiles: profiles.map(toProfile).sort(byCreated),
@@ -226,7 +269,9 @@ async function loadRows(): Promise<StreamProfile[]> {
 }
 
 export async function createProfile(input: ProfileInput): Promise<ProfileResult> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   console.log("createProfile: user", user?.id);
   if (!user) return { ok: false, error: "You must be signed in to create a profile." };
 
@@ -301,7 +346,10 @@ export async function updateProfile(
 
   await refreshProfiles();
   announceChange();
-  return { ok: true, profile: { ...current, name: nextName, image: patch.image ?? current.image, isKids: nextKids } };
+  return {
+    ok: true,
+    profile: { ...current, name: nextName, image: patch.image ?? current.image, isKids: nextKids },
+  };
 }
 
 export async function deleteProfile(id: string): Promise<ProfileActionResult> {

@@ -131,11 +131,11 @@ function RootShell({ children }: { children: ReactNode }) {
         {/* On a fresh launch (nothing picked yet this launch) nothing of the app may paint until
             the launch gate has decided where to go, so Home can never show for a moment before
             "Who's watching". This runs before the first paint; the gate lifts it. The animation is
-            a fail-safe that reveals the page after 6s if the app never starts. */}
+            a fail-safe that reveals the page after 3s if the app never starts. */}
         <style
           dangerouslySetInnerHTML={{
             __html:
-              "html.launch-pending{color-scheme:dark}html.launch-pending,html.launch-pending body{background:#090a0f}html.launch-pending body>*{visibility:hidden;animation:launchReveal 0s 6s forwards}@keyframes launchReveal{to{visibility:visible}}",
+              "html.launch-pending{color-scheme:dark}html.launch-pending,html.launch-pending body{background:#090a0f}html.launch-pending body>*{visibility:hidden;animation:launchReveal 0s 3s forwards}@keyframes launchReveal{to{visibility:visible}}",
           }}
         />
         <script

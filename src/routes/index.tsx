@@ -31,6 +31,9 @@ const HOME_LOADER_TIMEOUT_MS = 3500;
  * screen used to sit there blank until the page was reloaded.
  */
 async function loadHomeTitles(): Promise<Title[] | null> {
+  // On the server the page must not wait for TMDB: that held the whole HTML back for up to
+  // HOME_LOADER_TIMEOUT_MS on every launch, even when the person is sent to "Who's watching?".
+  if (typeof window === "undefined") return null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
