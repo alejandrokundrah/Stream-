@@ -263,12 +263,13 @@ function VideosPage() {
   }
 
   return (
-    <div className="app-canvas min-h-screen pb-32 text-foreground">
+    <div className="app-canvas min-h-screen pb-32 text-foreground desk:pb-12">
       <div className="hidden desk:block">
         <MobileHeader />
       </div>
 
       <main className="mx-auto max-w-2xl desk:max-w-none desk:px-3">
+        <DeskTabs tab={tab} onTab={setTab} onSearch={startSearch} />
         {tab === "home" && (
           <HomeTab
             region={region}
@@ -331,6 +332,61 @@ const TABS: { id: Tab; label: string; icon: NavIcon }[] = [
   { id: "library", label: "Library", icon: LibraryNavIcon },
 ];
 
+/* ----------------------------- Desktop / TV tab row ------------------------- */
+
+/**
+ * On desktop and TV the four Videos sections live in a row of labelled pills at the top of the
+ * page instead of the phone's bottom bar (a floating dock over a wide video grid looked wrong).
+ */
+function DeskTabs({
+  tab,
+  onTab,
+  onSearch,
+}: {
+  tab: Tab;
+  onTab: (tab: Tab) => void;
+  onSearch: () => void;
+}) {
+  return (
+    <nav
+      aria-label="Videos sections"
+      className="hidden items-center gap-3 px-5 pb-5 pt-2 desk:flex"
+    >
+      {TABS.map((entry) => {
+        const active = tab === entry.id;
+        const Icon = entry.icon;
+        return (
+          <button
+            key={entry.id}
+            type="button"
+            aria-current={active ? "page" : undefined}
+            onClick={() => {
+              onTab(entry.id);
+              window.scrollTo({ top: 0 });
+            }}
+            className={`inline-flex min-h-11 items-center gap-2.5 rounded-full px-5 text-[0.9375rem] font-semibold transition-colors ${
+              active
+                ? "bg-foreground text-background"
+                : "bg-foreground/[0.08] text-foreground/75 hover:bg-foreground/[0.14] hover:text-foreground"
+            }`}
+          >
+            <Icon className="size-5" strokeWidth={active ? 2.1 : 1.8} />
+            {entry.label}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        onClick={onSearch}
+        className="ml-auto inline-flex min-h-11 items-center gap-2.5 rounded-full bg-primary px-5 text-[0.9375rem] font-semibold text-primary-foreground transition hover:opacity-90"
+      >
+        <Search className="size-5" strokeWidth={2} />
+        Search videos
+      </button>
+    </nav>
+  );
+}
+
 function BottomBar({
   tab,
   onTab,
@@ -372,7 +428,7 @@ function BottomBar({
   return (
     <nav
       aria-label="Videos navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:inset-x-auto desk:bottom-6 desk:left-[calc(50%+var(--desk-sidebar-w)/2)] desk:w-[28rem] desk:-translate-x-1/2 desk:rounded-full desk:border desk:pb-2 desk:shadow-2xl"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:hidden"
     >
       <div className="relative mx-auto max-w-md px-4 pt-2">
         <ul className="grid grid-cols-5 items-center">
