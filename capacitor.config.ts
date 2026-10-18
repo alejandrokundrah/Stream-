@@ -4,6 +4,8 @@ const config: CapacitorConfig = {
   appId: "com.streamplus.app",
   appName: "STREAM+",
   webDir: ".output/public",
+  // The WebView is white until the page paints; match the app so there is no flash after the splash.
+  backgroundColor: "#090a0f",
   android: {
     allowMixedContent: false,
   },
