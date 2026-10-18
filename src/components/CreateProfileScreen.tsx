@@ -58,10 +58,12 @@ function ToggleRow({
   onChange: (next: boolean) => void;
 }) {
   return (
-    <div className="flex items-start gap-4">
+    <div className="flex items-start gap-4 desk:items-center desk:rounded-2xl desk:bg-foreground/[0.06] desk:p-5">
       <div className="min-w-0 flex-1">
-        <p className="font-display text-xl font-semibold leading-tight">{title}</p>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{description}</p>
+        <p className="font-display text-xl font-semibold leading-tight desk:text-lg">{title}</p>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground desk:mt-1 desk:text-sm">
+          {description}
+        </p>
       </div>
       <Toggle checked={checked} onChange={onChange} label={title} />
     </div>
@@ -111,7 +113,7 @@ function AvatarPicker({
     >
       <ProfileAvatar
         profile={{ name: sample, image, isKids: false }}
-        className="size-16 rounded-full"
+        className="size-16 rounded-full desk:size-20"
       />
       {current === image && (
         <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-surface">
@@ -131,7 +133,7 @@ function AvatarPicker({
         aria-modal="true"
         aria-label="Choose an avatar"
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-md rounded-t-3xl border border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:rounded-3xl"
+        className="w-full max-w-md rounded-t-3xl border border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:rounded-3xl desk:max-w-2xl desk:p-8"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl font-extrabold">Choose an avatar</h2>
@@ -145,7 +147,7 @@ function AvatarPicker({
           </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-4 justify-items-center gap-3">
+        <div className="mt-5 grid grid-cols-4 justify-items-center gap-3 desk:grid-cols-6 desk:gap-5">
           <button
             type="button"
             disabled={working}
@@ -398,8 +400,8 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
 
   return (
     <div className="app-canvas flex min-h-[100dvh] flex-col text-foreground">
-      <header className="sticky top-0 z-20 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-        <div className="mx-auto grid h-16 w-full max-w-md grid-cols-[2.75rem_1fr_2.75rem] items-center px-4">
+      <header className="sticky top-0 z-20 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl desk:absolute desk:inset-x-0 desk:bg-transparent desk:backdrop-blur-none">
+        <div className="mx-auto grid h-16 w-full max-w-md grid-cols-[2.75rem_1fr_2.75rem] items-center px-4 desk:flex desk:h-24 desk:max-w-none desk:gap-8 desk:px-8">
           <button
             type="button"
             onClick={goBack}
@@ -408,10 +410,15 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
           >
             <ArrowLeft className="size-6" strokeWidth={1.8} />
           </button>
-          <h1 className="text-center font-display text-2xl font-bold">
+          <h1 className="text-center font-display text-2xl font-bold desk:sr-only">
             {editId ? "Edit Profile" : "Create Profile"}
           </h1>
-          <span aria-hidden="true" />
+          <img
+            src="/stream-logo.svg"
+            alt="STREAM+"
+            className="hidden h-12 w-auto max-w-[16rem] object-contain desk:block"
+          />
+          <span aria-hidden="true" className="desk:hidden" />
         </div>
       </header>
 
@@ -430,8 +437,18 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
           </button>
         </main>
       ) : (
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-8">
-          <div className="flex justify-center">
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-8 desk:grid desk:max-w-[66rem] desk:grid-cols-[auto_minmax(0,1fr)] desk:content-center desk:gap-x-20 desk:px-12 desk:pb-12 desk:pt-28">
+          <div className="hidden desk:col-span-2 desk:mb-12 desk:block">
+            <h2 className="font-display text-[3.25rem] font-semibold leading-tight">
+              {editId ? "Edit profile" : "Add profile"}
+            </h2>
+            <p className="mt-2 text-lg text-foreground/60">
+              {editId
+                ? "Change the name, picture and settings for this profile."
+                : "Add a profile for another person watching STREAM+."}
+            </p>
+          </div>
+          <div className="flex justify-center desk:col-start-1 desk:row-span-4 desk:row-start-2 desk:items-start">
             <button
               type="button"
               onClick={() => {
@@ -439,13 +456,13 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                 setPickerOpen(true);
               }}
               aria-label="Change avatar"
-              className="group relative size-36 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="group relative size-36 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary desk:size-60 desk:rounded-[2rem]"
             >
-              <span className="block size-full overflow-hidden rounded-full bg-foreground/[0.07]">
+              <span className="block size-full overflow-hidden rounded-full bg-foreground/[0.07] desk:rounded-[2rem]">
                 {image ? (
                   <ProfileAvatar
                     profile={{ name: name.trim() || "A", image, isKids }}
-                    className="size-full rounded-full"
+                    className="size-full rounded-full desk:rounded-[2rem]"
                   />
                 ) : (
                   <span className="flex size-full items-end justify-center">
@@ -457,13 +474,16 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   </span>
                 )}
               </span>
-              <span className="absolute -bottom-1 -right-1 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-background transition group-active:scale-90">
+              <span className="absolute -bottom-1 -right-1 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-background transition group-active:scale-90 desk:-bottom-3 desk:-right-3 desk:size-14 desk:group-hover:scale-110">
                 <Pencil className="size-5" strokeWidth={2} />
               </span>
             </button>
           </div>
 
-          <label htmlFor="profile-name" className="mt-10 block text-base">
+          <label
+            htmlFor="profile-name"
+            className="mt-10 block text-base desk:col-start-2 desk:mt-0 desk:text-lg desk:text-foreground/70"
+          >
             Profile Name
           </label>
           <input
@@ -479,10 +499,10 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
               if (error) setError("");
             }}
             aria-invalid={Boolean(error) && !name.trim()}
-            className="mt-3 h-16 w-full rounded-full border-2 border-foreground/15 bg-transparent px-6 text-lg outline-none transition focus:border-primary"
+            className="mt-3 h-16 w-full rounded-full border-2 border-foreground/15 bg-transparent px-6 text-lg outline-none transition focus:border-primary desk:col-start-2 desk:rounded-2xl desk:bg-foreground/[0.06] desk:text-xl"
           />
 
-          <div className="mt-10 space-y-7">
+          <div className="mt-10 space-y-7 desk:col-start-2 desk:mt-8 desk:space-y-3">
             <ToggleRow
               title="Group Watch"
               description="Watch with family and personal friends who are in different places"
@@ -516,9 +536,12 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
             )}
           </div>
 
-          <div className="mt-auto pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-10">
+          <div className="mt-auto pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-10 desk:col-start-2 desk:flex desk:flex-wrap desk:items-center desk:gap-4 desk:pb-0 desk:pt-10">
             {error && (
-              <p role="alert" className="mb-4 text-center text-sm font-semibold text-destructive">
+              <p
+                role="alert"
+                className="mb-4 text-center text-sm font-semibold text-destructive desk:mb-0 desk:basis-full desk:text-left desk:text-base"
+              >
                 {error}
               </p>
             )}
@@ -528,7 +551,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   type="button"
                   disabled={busy || loading}
                   onClick={() => void save(locked)}
-                  className="flex h-16 w-full items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50"
+                  className="flex h-16 w-full items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50 desk:h-14 desk:w-auto desk:px-12 desk:text-lg desk:hover:opacity-90"
                 >
                   {busy ? "Saving…" : "Save changes"}
                 </button>
@@ -536,7 +559,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   type="button"
                   disabled={busy}
                   onClick={() => void remove()}
-                  className="mt-3 flex h-14 w-full items-center justify-center text-xl font-medium text-destructive transition active:scale-[0.98] disabled:opacity-50"
+                  className="mt-3 flex h-14 w-full items-center justify-center text-xl font-medium text-destructive transition active:scale-[0.98] disabled:opacity-50 desk:mt-0 desk:w-auto desk:rounded-full desk:border-2 desk:border-destructive/40 desk:px-8 desk:text-lg desk:hover:bg-destructive/10"
                 >
                   Delete profile
                 </button>
@@ -547,7 +570,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   type="button"
                   disabled={busy || loading}
                   onClick={() => void save(true)}
-                  className="flex h-16 w-full items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50"
+                  className="flex h-16 w-full items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50 desk:h-14 desk:w-auto desk:px-12 desk:text-lg desk:hover:opacity-90"
                 >
                   Create Pin
                 </button>
@@ -555,7 +578,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   type="button"
                   disabled={busy || loading}
                   onClick={() => void save(false)}
-                  className="mt-3 flex h-14 w-full items-center justify-center text-xl font-medium text-primary transition active:scale-[0.98] disabled:opacity-50"
+                  className="mt-3 flex h-14 w-full items-center justify-center text-xl font-medium text-primary transition active:scale-[0.98] disabled:opacity-50 desk:mt-0 desk:w-auto desk:rounded-full desk:border-2 desk:border-foreground/25 desk:px-10 desk:text-lg desk:text-foreground desk:hover:bg-foreground/[0.08]"
                 >
                   {busy ? "Creating…" : "Without Pin"}
                 </button>
