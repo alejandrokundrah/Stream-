@@ -48,6 +48,9 @@ export type LibraryEntry = {
   title: string;
   posterPath?: string | null | undefined;
   progress?: number;
+  /** For series: the episode last opened, so it can be offered again next time. */
+  season?: number | undefined;
+  episode?: number | undefined;
 };
 
 export type LiveFavoriteEntry = {
@@ -551,10 +554,47 @@ export async function recordWatch(entry: LibraryEntry, progress = 0): Promise<vo
     poster_path: entry.posterPath ?? null,
     progress_seconds: progress,
     duration_seconds: null,
-    season_number: null,
-    episode_number: null,
+    season_number: entry.season ?? null,
+    episode_number: entry.episode ?? null,
   });
+  if (entry.mediaType === "tv" && entry.season && entry.episode) {
+    rememberLastEpisode(profileId, entry.mediaId, entry.season, entry.episode);
+  }
   notifyLibraryChanged();
+}
+
+export type LastEpisode = { season: number; episode: number };
+
+const lastEpisodeKey = (profileId: string, mediaId: string) =>
+  `streamplus:last-episode:${profileId}:${mediaId}`;
+
+/** Kept on the device too, so the title page can restore it instantly, even offline. */
+function rememberLastEpisode(profileId: string, mediaId: string, season: number, episode: number) {
+  try {
+    localStorage.setItem(lastEpisodeKey(profileId, mediaId), JSON.stringify({ season, episode }));
+  } catch {
+    // Storage unavailable: the saved history still remembers it.
+  }
+}
+
+/** The season and episode this profile opened last for a series, or null if none yet. */
+export async function getLastEpisode(mediaId: string): Promise<LastEpisode | null> {
+  const profileId = await getActiveProfileId();
+  if (!profileId) return null;
+  try {
+    const raw = localStorage.getItem(lastEpisodeKey(profileId, mediaId));
+    if (raw) {
+      const value = JSON.parse(raw) as Partial<LastEpisode>;
+      if (value.season && value.episode) return { season: value.season, episode: value.episode };
+    }
+  } catch {
+    // Fall through to the saved history.
+  }
+  const rows = await getViewingHistory(profileId);
+  const row = rows.find((item) => item.content_id === `tv:${mediaId}`);
+  return row?.season_number && row.episode_number
+    ? { season: row.season_number, episode: row.episode_number }
+    : null;
 }
 
 export async function loadHistory(): Promise<LibraryEntry[]> {
@@ -567,6 +607,8 @@ export async function loadHistory(): Promise<LibraryEntry[]> {
     title: row.title,
     posterPath: row.poster_path,
     progress: row.progress_seconds,
+    season: row.season_number ?? undefined,
+    episode: row.episode_number ?? undefined,
   }));
 }
 
@@ -580,6 +622,8 @@ export async function loadResumeWatching(): Promise<LibraryEntry[]> {
     title: row.title,
     posterPath: row.poster_path,
     progress: row.progress_seconds,
+    season: row.season_number ?? undefined,
+    episode: row.episode_number ?? undefined,
   }));
 }
 

@@ -17,6 +17,7 @@ import {
   removeFromHistory,
   removeFromWatchlist,
   recordWatch,
+  getLastEpisode,
   type LibraryEntry,
 } from "../lib/library-supabase";
 import {
@@ -179,6 +180,8 @@ function TitleDetailsPage() {
 
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
+  // The episode this profile opened last, offered again as "Resume".
+  const [lastWatched, setLastWatched] = useState<{ season: number; episode: number } | null>(null);
   const [saved, setSaved] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [activePlayer, setActivePlayer] = useState<{
@@ -251,7 +254,22 @@ function TitleDetailsPage() {
     setOverviewOpen(false);
     setActivePlayer(null);
     setActiveTab(mediaType === "tv" ? "episodes" : "details");
+    setLastWatched(null);
     window.scrollTo(0, 0);
+
+    if (mediaType !== "tv") return;
+    let current = true;
+    void getLastEpisode(id)
+      .then((last) => {
+        if (!current || !last) return;
+        setLastWatched(last);
+        setSelectedSeason(last.season);
+        setSelectedEpisode(last.episode);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
   }, [id, mediaType]);
 
   const allowMature = useAllowMature();
@@ -452,7 +470,13 @@ function TitleDetailsPage() {
 
   const play = (episode?: number) => {
     triggerHaptic("medium");
-    void recordWatch(libraryEntry);
+    const playing = episode ?? selectedEpisode;
+    void recordWatch(
+      mediaType === "tv"
+        ? { ...libraryEntry, season: selectedSeason, episode: playing }
+        : libraryEntry,
+    );
+    if (mediaType === "tv") setLastWatched({ season: selectedSeason, episode: playing });
     setActivePlayer({ key: PRIMARY_SERVER, episode });
   };
 
@@ -541,6 +565,13 @@ function TitleDetailsPage() {
   }
 
   const year = (data.release_date ?? data.first_air_date ?? "").slice(0, 4);
+  const resuming =
+    lastWatched?.season === selectedSeason && lastWatched.episode === selectedEpisode;
+  const tvPlayLabel =
+    type === "tv"
+      ? `${resuming ? "Resume" : "Play"} S${selectedSeason} E${selectedEpisode}`
+      : "Play now";
+  const lastEpisodeInSeason = lastWatched?.season === selectedSeason ? lastWatched.episode : null;
   const runtime = data.runtime ?? data.episode_run_time?.[0];
   const hasRating = typeof data.vote_average === "number" && data.vote_average > 0;
   const rating = hasRating ? data.vote_average!.toFixed(1) : "";
@@ -604,7 +635,7 @@ function TitleDetailsPage() {
         maturityRating={data.maturity_rating}
         lengthLabel={lengthLabel}
         saved={saved}
-        playLabel={type === "tv" ? `Play S${selectedSeason} E${selectedEpisode}` : "Play now"}
+        playLabel={tvPlayLabel}
         onPlay={() => play(type === "tv" ? selectedEpisode : undefined)}
         onToggleSaved={() => void toggleSaved()}
         onBack={goBack}
@@ -621,6 +652,7 @@ function TitleDetailsPage() {
         episodes={episodes}
         episodesLoading={episodesLoading}
         selectedEpisode={selectedEpisode}
+        lastWatchedEpisode={lastEpisodeInSeason}
         onPlayEpisode={(episode) => {
           setSelectedEpisode(episode);
           play(episode);
@@ -712,7 +744,7 @@ function TitleDetailsPage() {
               className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition active:scale-[0.98]"
             >
               <Play className="size-5 fill-current" />
-              {type === "tv" ? `Play S${selectedSeason} E${selectedEpisode}` : "Play now"}
+              {tvPlayLabel}
             </button>
             <button
               type="button"
@@ -856,6 +888,11 @@ function TitleDetailsPage() {
                         <span className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold uppercase tracking-wide text-primary">
                             Episode {ep.episode_number}
+                            {lastEpisodeInSeason === ep.episode_number && (
+                              <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] normal-case tracking-normal">
+                                Last watched
+                              </span>
+                            )}
                           </span>
                           {ep.air_date && (
                             <span className="shrink-0 text-xs text-muted-foreground">
@@ -960,6 +997,7 @@ function TitleDetailsPage() {
           episodesList={episodes}
           onSelectEpisode={(epNumber) => {
             setSelectedEpisode(epNumber);
+            setLastWatched({ season: selectedSeason, episode: epNumber });
             setActivePlayer({ key: activePlayer.key, episode: epNumber });
           }}
           close={() => setActivePlayer(null)}

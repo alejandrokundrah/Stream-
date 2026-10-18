@@ -205,8 +205,9 @@ function StreamPlayerModalInner({
       mediaType,
       title,
       posterPath: backdrop?.replace(/^https:\/\/image\.tmdb\.org\/t\/p\/[^/]+/, "") ?? null,
+      ...(mediaType === "tv" ? { season, episode: currentEpisode } : {}),
     }),
-    [backdrop, id, mediaType, title],
+    [backdrop, id, mediaType, title, season, currentEpisode],
   );
 
   // Take over the whole display while playing, and hand the system bars back

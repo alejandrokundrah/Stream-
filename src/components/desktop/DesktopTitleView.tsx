@@ -48,6 +48,8 @@ type DesktopTitleViewProps = {
   episodes: DesktopTitleEpisode[];
   episodesLoading: boolean;
   selectedEpisode: number;
+  /** The episode of the shown season that was opened last, if any. */
+  lastWatchedEpisode?: number | null;
   onPlayEpisode: (episode: number) => void;
   cast: DesktopTitleCast[];
   details: { label: string; value: string }[];
@@ -98,6 +100,7 @@ export function DesktopTitleView({
   episodes,
   episodesLoading,
   selectedEpisode,
+  lastWatchedEpisode = null,
   onPlayEpisode,
   cast,
   details,
@@ -327,6 +330,11 @@ export function DesktopTitleView({
                           <span className="flex items-center justify-between gap-3">
                             <span className="text-xs font-bold uppercase tracking-wide text-primary">
                               Episode {episode.episode_number}
+                              {lastWatchedEpisode === episode.episode_number && (
+                                <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] normal-case tracking-normal">
+                                  Last watched
+                                </span>
+                              )}
                             </span>
                             {episode.air_date && (
                               <span className="shrink-0 text-xs text-muted-foreground">
