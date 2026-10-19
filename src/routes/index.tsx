@@ -6,11 +6,11 @@ import { WatchlistIcon as WatchlistIconComp } from "@/components/WatchlistIcon";
 
 import { Button } from "@/components/ui/button";
 import { tmdbFetch } from "../lib/tmdb-client";
-import { loadHistory, loadResumeWatching, removeFromHistory, recordWatch } from "../lib/library";
-import { toMediaKind } from "../lib/library";
 import {
   addToWatchlist,
+  loadHistory,
   loadWatchlist,
+  removeFromHistory,
   removeFromWatchlist,
   type LibraryEntry,
 } from "../lib/library-supabase";
@@ -278,12 +278,13 @@ function StreamApp() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [navigate]);
 
-  // Continue Watching (recently played titles)
+  // Continue Watching: whatever this profile opened last, newest first. Read from the same
+  // account history the player and title page write to.
   const [recentlyWatched, setRecentlyWatched] = useState<LibraryEntry[]>([]);
   useEffect(() => {
     const refreshHistory = () =>
       void loadHistory().then((items) => {
-        const hidden = activeProfileSettings?.hiddenContinueWatching ?? [];
+        const hidden = activeProfileSettings?.hidden_continue_watching ?? [];
         setRecentlyWatched(
           items
             .filter((item) => !hidden.includes(`${item.mediaType}:${item.mediaId}`))
@@ -293,23 +294,6 @@ function StreamApp() {
     refreshHistory();
     window.addEventListener("streamplus:library-changed", refreshHistory);
     return () => window.removeEventListener("streamplus:library-changed", refreshHistory);
-  }, [activeProfileSettings]);
-
-  // Resume Watching (items with actual watch progress >= 10%)
-  const [resumeWatching, setResumeWatching] = useState<LibraryEntry[]>([]);
-  useEffect(() => {
-    const refreshResume = () =>
-      void loadResumeWatching().then((items) => {
-        const hidden = activeProfileSettings?.hiddenContinueWatching ?? [];
-        setResumeWatching(
-          items
-            .filter((item) => !hidden.includes(`${item.mediaType}:${item.mediaId}`))
-            .slice(0, 12),
-        );
-      });
-    refreshResume();
-    window.addEventListener("streamplus:library-changed", refreshResume);
-    return () => window.removeEventListener("streamplus:library-changed", refreshResume);
   }, [activeProfileSettings]);
 
   const handleRemoveHistory = (e: React.MouseEvent, item: LibraryEntry) => {
@@ -434,14 +418,34 @@ function StreamApp() {
 
   if (!hero) {
     return (
-      <div className="app-canvas grid min-h-screen place-items-center px-6 text-center text-muted-foreground fade-up">
-        <div>
-          <p className="text-sm">
-            {isError ? "TMDB is temporarily unavailable." : "No titles found right now."}
-          </p>
-          <Button variant="outline" className="mt-4" onClick={() => window.location.reload()}>
-            Retry
-          </Button>
+      <div className="app-canvas min-h-screen pb-28 pt-[max(4rem,env(safe-area-inset-top))] text-center text-muted-foreground fade-up">
+        {/* Continue Watching comes from the account, not TMDB, so it stays available. */}
+        {!kidsOnly && recentlyWatched.length > 0 && (
+          <div className="text-left">
+            <ContinueWatchingRail
+              title="Continue Watching"
+              items={recentlyWatched}
+              onPlay={(item) => {
+                triggerHaptic("medium");
+                void navigate({
+                  to: "/title/$id/$type",
+                  params: { id: item.mediaId, type: item.mediaType === "tv" ? "tv" : "movie" },
+                  search: { play: true },
+                });
+              }}
+              onRemove={handleRemoveHistory}
+            />
+          </div>
+        )}
+        <div className="grid place-items-center px-6 py-16">
+          <div>
+            <p className="text-sm">
+              {isError ? "TMDB is temporarily unavailable." : "No titles found right now."}
+            </p>
+            <Button variant="outline" className="mt-4" onClick={() => window.location.reload()}>
+              Retry
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -477,23 +481,6 @@ function StreamApp() {
           }}
         />
 
-        {/* Resume Watching Rail */}
-        {!kidsOnly && resumeWatching.length > 0 && (
-          <ContinueWatchingRail
-            title="Resume Watching"
-            useRealProgress={true}
-            items={resumeWatching}
-            onPlay={(item) => {
-              triggerHaptic("medium");
-              navigate({
-                to: "/title/$id/$type",
-                params: { id: item.mediaId, type: item.mediaType === "tv" ? "tv" : "movie" },
-              });
-            }}
-            onRemove={handleRemoveHistory}
-          />
-        )}
-
         {/* Continue Watching Rail */}
         {!kidsOnly && recentlyWatched.length > 0 && (
           <ContinueWatchingRail
@@ -501,9 +488,10 @@ function StreamApp() {
             items={recentlyWatched}
             onPlay={(item) => {
               triggerHaptic("medium");
-              navigate({
+              void navigate({
                 to: "/title/$id/$type",
                 params: { id: item.mediaId, type: item.mediaType === "tv" ? "tv" : "movie" },
+                search: { play: true },
               });
             }}
             onRemove={handleRemoveHistory}
@@ -1075,13 +1063,11 @@ function ContinueWatchingRail({
   onPlay,
   onRemove,
   title = "Continue Watching",
-  useRealProgress = false,
 }: {
   items: LibraryEntry[];
   onPlay: (item: LibraryEntry) => void;
   onRemove: (e: React.MouseEvent, item: LibraryEntry) => void;
   title?: string;
-  useRealProgress?: boolean;
 }) {
   return (
     <section className="fade-up mt-7">
@@ -1093,15 +1079,6 @@ function ContinueWatchingRail({
               ? item.posterPath
               : `https://image.tmdb.org/t/p/w500${item.posterPath}`
             : null;
-
-          const progress =
-            useRealProgress && typeof item.progress === "number"
-              ? item.progress
-              : 25 +
-                (String(item.mediaId)
-                  .split("")
-                  .reduce((acc, c) => acc + c.charCodeAt(0), 0) %
-                  65);
 
           return (
             <div
@@ -1148,9 +1125,11 @@ function ContinueWatchingRail({
                     {item.mediaType === "tv" ? "Series" : "Movie"}
                   </span>
                 </div>
-                <div className="progress-bar mt-2">
-                  <div className="progress-bar-fill" style={{ width: `${progress}%` }} />
-                </div>
+                {item.mediaType === "tv" && item.season && item.episode && (
+                  <p className="mt-1 text-xs font-semibold text-primary">
+                    Resume S{item.season} E{item.episode}
+                  </p>
+                )}
               </div>
             </div>
           );

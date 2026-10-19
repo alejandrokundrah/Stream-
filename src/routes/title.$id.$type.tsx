@@ -5,7 +5,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, Film, Play, Share2, ShieldAlert, Star } from "lucide-react";
 import { WatchlistIcon } from "@/components/WatchlistIcon";
 import { tmdbFetch } from "../lib/tmdb-client";
@@ -39,6 +39,13 @@ import { applyBrowseFilters, titlesFromRows, type TmdbRow } from "../lib/tmdb-br
 
 export const Route = createFileRoute("/title/$id/$type")({
   ssr: false,
+  // `?play=1` (from Continue Watching) opens the player straight away.
+  validateSearch: (search: Record<string, unknown>): { play?: boolean | undefined } => ({
+    play:
+      search["play"] === true || search["play"] === "true" || search["play"] === 1
+        ? true
+        : undefined,
+  }),
   component: TitleDetailsPage,
   errorComponent: TitleErrorComponent,
 });
@@ -182,6 +189,9 @@ function TitleDetailsPage() {
   const [selectedEpisode, setSelectedEpisode] = useState(1);
   // The episode this profile opened last, offered again as "Resume".
   const [lastWatched, setLastWatched] = useState<{ season: number; episode: number } | null>(null);
+  const [lastResolved, setLastResolved] = useState(false);
+  const autoPlayRequested = Route.useSearch().play === true;
+  const autoPlayed = useRef(false);
   const [saved, setSaved] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [activePlayer, setActivePlayer] = useState<{
@@ -255,6 +265,7 @@ function TitleDetailsPage() {
     setActivePlayer(null);
     setActiveTab(mediaType === "tv" ? "episodes" : "details");
     setLastWatched(null);
+    setLastResolved(mediaType !== "tv");
     window.scrollTo(0, 0);
 
     if (mediaType !== "tv") return;
@@ -266,7 +277,10 @@ function TitleDetailsPage() {
         setSelectedSeason(last.season);
         setSelectedEpisode(last.episode);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (current) setLastResolved(true);
+      });
     return () => {
       current = false;
     };
@@ -359,6 +373,17 @@ function TitleDetailsPage() {
       return "none";
     }
   };
+
+  // Opened from "Continue Watching": start playing once the title and the last episode are known.
+  useEffect(() => {
+    if (!autoPlayRequested || autoPlayed.current || !data || !lastResolved) return;
+    if (isMature && !canAccessAdultContent()) return;
+    autoPlayed.current = true;
+    setActivePlayer({
+      key: PRIMARY_SERVER,
+      episode: mediaType === "tv" ? selectedEpisode : undefined,
+    });
+  }, [autoPlayRequested, data, lastResolved, isMature, mediaType, selectedEpisode, bypassTick]);
 
   if (isLoading) {
     return (
