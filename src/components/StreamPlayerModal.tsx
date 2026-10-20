@@ -398,6 +398,13 @@ function StreamPlayerModalInner({
       ? `https://viduki.net/3/tv/${id}/${season}/${ep}?color=e50914`
       : `https://viduki.net/3/movie/${id}?color=e50914`;
 
+  // PrimeSrc: `/embed/movie?tmdb={id}`. The TV pattern (`/embed/tv` with season and episode) follows
+  // the usual embed convention and is not confirmed by PrimeSrc's own docs.
+  const buildPrimeSrcUrl = (ep = currentEpisode) =>
+    mediaType === "tv"
+      ? `https://primesrc.me/embed/tv?tmdb=${id}&season=${season}&episode=${ep}`
+      : `https://primesrc.me/embed/movie?tmdb=${id}`;
+
   // VidCore: `/movie/{tmdb}` and `/tv/{tmdb}/{season}/{episode}`.
   const buildVidCoreUrl = (ep = currentEpisode) =>
     mediaType === "tv"
@@ -480,6 +487,14 @@ function StreamPlayerModalInner({
       tag: "HD",
       url: buildVidCoreUrl(),
       description: "VidCore player",
+      speed: "Stable",
+    },
+    {
+      key: "primesrc",
+      name: "PrimeSrc",
+      tag: "HD",
+      url: buildPrimeSrcUrl(),
+      description: "PrimeSrc player",
       speed: "Stable",
     },
     {
