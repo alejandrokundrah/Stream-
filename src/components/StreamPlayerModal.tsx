@@ -398,6 +398,12 @@ function StreamPlayerModalInner({
       ? `https://viduki.net/3/tv/${id}/${season}/${ep}?color=e50914`
       : `https://viduki.net/3/movie/${id}?color=e50914`;
 
+  // VidCore: `/movie/{tmdb}` and `/tv/{tmdb}/{season}/{episode}`.
+  const buildVidCoreUrl = (ep = currentEpisode) =>
+    mediaType === "tv"
+      ? `https://vidcore.io/tv/${id}/${season}/${ep}?autoPlay=true`
+      : `https://vidcore.io/movie/${id}?autoPlay=true`;
+
   const servers: [StreamServer, ...StreamServer[]] = [
     {
       key: PRIMARY_SERVER_KEY,
@@ -466,6 +472,14 @@ function StreamPlayerModalInner({
       tag: "HD",
       url: buildMultiEmbedUrl(),
       description: "Multi-player fallback engine",
+      speed: "Stable",
+    },
+    {
+      key: "vidcore",
+      name: "VidCore",
+      tag: "HD",
+      url: buildVidCoreUrl(),
+      description: "VidCore player",
       speed: "Stable",
     },
     {
