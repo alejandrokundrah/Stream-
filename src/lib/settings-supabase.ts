@@ -73,7 +73,8 @@ const normalizeProfileSettings = (
   profile_id: profileId,
   ...DEFAULT_PROFILE_SETTINGS,
   ...(value ?? {}),
-  display_name: typeof value?.display_name === "string" ? value.display_name.trim().slice(0, 24) : "",
+  display_name:
+    typeof value?.display_name === "string" ? value.display_name.trim().slice(0, 24) : "",
   blocked_titles: Array.isArray(value?.blocked_titles) ? value!.blocked_titles : [],
   hidden_continue_watching: Array.isArray(value?.hidden_continue_watching)
     ? value!.hidden_continue_watching
@@ -81,9 +82,54 @@ const normalizeProfileSettings = (
   updated_at: value?.updated_at ?? new Date().toISOString(),
 });
 
+// Language is also kept in the browser so it works (and survives reloads) even if the
+// database has no language columns yet, or the profile is a local fallback profile.
+const LANGUAGE_KEYS = ["interface_language", "content_language"] as const;
+const languageStorageKey = (profileId: string) => `streamplus:language:${profileId}`;
+
+function readLocalLanguage(profileId: string): Partial<ProfileSettings> {
+  try {
+    const raw = window.localStorage.getItem(languageStorageKey(profileId));
+    const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    const out: Record<string, string> = {};
+    for (const key of LANGUAGE_KEYS) {
+      if (typeof parsed[key] === "string") out[key] = parsed[key] as string;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalLanguage(profileId: string, patch: Partial<ProfileSettings>) {
+  const changed = LANGUAGE_KEYS.filter((key) => typeof patch[key] === "string");
+  if (changed.length === 0) return;
+  try {
+    const next: Record<string, unknown> = { ...readLocalLanguage(profileId) };
+    for (const key of changed) next[key] = patch[key];
+    window.localStorage.setItem(languageStorageKey(profileId), JSON.stringify(next));
+  } catch {
+    // Storage can be unavailable (private mode); the saved database value still applies.
+  }
+}
+
+const withoutLanguage = <T extends object>(patch: T) => {
+  const copy: Record<string, unknown> = { ...(patch as Record<string, unknown>) };
+  for (const key of LANGUAGE_KEYS) delete copy[key];
+  return copy as T;
+};
+
 export async function getProfileSettings(profileId: string): Promise<ProfileSettings> {
   const existing = await getProfileSettingsDb(profileId);
-  const settings = normalizeProfileSettings(profileId, existing);
+  // The browser copy only fills in language when the database row has no such column yet.
+  const local = readLocalLanguage(profileId);
+  const fallback: Partial<ProfileSettings> = {};
+  for (const key of LANGUAGE_KEYS) {
+    if (!existing || !(key in existing)) {
+      if (local[key] !== undefined) fallback[key] = local[key];
+    }
+  }
+  const settings = normalizeProfileSettings(profileId, { ...existing, ...fallback });
   if (!existing) {
     // Create default settings if they don't exist
     await updateProfileSettingsDb(profileId, {});
@@ -101,13 +147,24 @@ export async function updateProfileSettings(
     ...patch,
     updated_at: new Date().toISOString(),
   });
-  await updateProfileSettingsDb(profileId, patch);
+  writeLocalLanguage(profileId, patch);
+  try {
+    await updateProfileSettingsDb(profileId, patch);
+  } catch (error) {
+    // Database without the language columns yet: keep the language locally and save the rest.
+    const touchesLanguage = LANGUAGE_KEYS.some((key) => key in patch);
+    if (!touchesLanguage) throw error;
+    const rest = withoutLanguage(patch);
+    if (Object.keys(rest).length > 0) await updateProfileSettingsDb(profileId, rest);
+  }
   emitSettingsChange(profileId);
   return updated;
 }
 
 export async function getAppSettings(): Promise<AppSettings> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) {
     // Return defaults if not authenticated
     return {
@@ -137,7 +194,9 @@ export async function getAppSettings(): Promise<AppSettings> {
 export async function updateAppSettings(
   patch: Partial<Omit<AppSettings, "id" | "user_id" | "updated_at">>,
 ) {
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
   const current = await getAppSettings();
@@ -159,31 +218,28 @@ export function useProfileSettings(profileId: string | undefined) {
       };
 
     // Check if profileId is a valid UUID (not a local fallback like "standard-session")
-    const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(profileId);
+    const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      profileId,
+    );
 
-    if (!isValidUuid) {
-      // For local fallback profiles, use default settings
-      if (active) {
-        const defaultSettings: ProfileSettings = {
-          id: "",
-          profile_id: profileId,
-          ...DEFAULT_PROFILE_SETTINGS,
-          updated_at: new Date().toISOString(),
-        };
-        setSettings(defaultSettings);
-      }
-      return () => {
-        active = false;
-      };
-    }
+    const load = () =>
+      isValidUuid
+        ? getProfileSettings(profileId)
+        : Promise.resolve<ProfileSettings>({
+            id: "",
+            profile_id: profileId,
+            ...DEFAULT_PROFILE_SETTINGS,
+            ...readLocalLanguage(profileId),
+            updated_at: new Date().toISOString(),
+          });
 
-    void getProfileSettings(profileId).then((value) => {
+    void load().then((value) => {
       if (active) setSettings(value);
     });
     const refresh = (event: Event) => {
       const detail = (event as CustomEvent<{ profileId?: string }>).detail;
       if (!detail?.profileId || detail.profileId === profileId) {
-        void getProfileSettings(profileId).then((value) => {
+        void load().then((value) => {
           if (active) setSettings(value);
         });
       }
@@ -200,12 +256,16 @@ export function useProfileSettings(profileId: string | undefined) {
     loading: Boolean(profileId) && settings === null,
     update: async (patch: Partial<Omit<ProfileSettings, "id" | "profile_id" | "updated_at">>) => {
       if (!profileId) return null;
-      const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(profileId);
+      const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        profileId,
+      );
       if (!isValidUuid) {
         // For local fallback profiles, just update local state
         if (settings) {
           const updated = { ...settings, ...patch, updated_at: new Date().toISOString() };
+          writeLocalLanguage(profileId, patch);
           setSettings(updated);
+          emitSettingsChange(profileId);
           return updated;
         }
         return null;
