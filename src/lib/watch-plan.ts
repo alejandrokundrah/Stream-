@@ -5,6 +5,7 @@
  * database changes. The scheduling maths is pure and has no UI in it.
  */
 import { useCallback, useEffect, useState } from "react";
+import { supabase } from "./supabase";
 
 export type PlanEpisode = { season: number; episode: number; name: string; runtime: number };
 
@@ -22,6 +23,10 @@ export type WatchPlan = {
   /** `${season}:${episode}` keys the person has ticked off. */
   done: string[];
   createdAt: number;
+  /** Last change, in ms. The newer copy wins when devices sync. */
+  updatedAt?: number | undefined;
+  /** True once this plan has been stored in the account (so a missing remote copy means "deleted elsewhere"). */
+  synced?: boolean | undefined;
 };
 
 export type PlanDay = { date: string; items: PlanEpisode[] };
@@ -151,36 +156,193 @@ export function readPlans(profileId: string | undefined): WatchPlan[] {
   }
 }
 
-function writePlans(profileId: string | undefined, plans: WatchPlan[]) {
+function writePlans(profileId: string | undefined, plans: WatchPlan[], notify = true) {
   try {
     localStorage.setItem(keyFor(profileId), JSON.stringify(plans));
   } catch {
     // Storage full or blocked: the plan just won't persist.
   }
-  window.dispatchEvent(new Event(CHANGED));
+  if (notify) window.dispatchEvent(new Event(CHANGED));
+}
+
+// ---- account sync --------------------------------------------------------
+// Plans are cached on the device and mirrored to the `watch_plans` table. Every sync step swallows
+// its errors, so the calendar keeps working offline, signed out, or before the table exists.
+
+const isProfileUuid = (id: string | undefined): id is string =>
+  !!id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+type Row = {
+  plan_id: string;
+  media_id: string;
+  title: string;
+  poster_path: string | null;
+  start_date: string;
+  days: number[];
+  per_day: number;
+  episodes: PlanEpisode[];
+  done: string[];
+  created_at_ms: number;
+  updated_at_ms: number;
+};
+
+const toRow = (profileId: string, p: WatchPlan) => ({
+  profile_id: profileId,
+  plan_id: p.id,
+  media_id: p.mediaId,
+  title: p.title,
+  poster_path: p.posterPath ?? null,
+  start_date: p.startDate,
+  days: p.days,
+  per_day: p.perDay,
+  episodes: p.episodes,
+  done: p.done,
+  created_at_ms: p.createdAt,
+  updated_at_ms: p.updatedAt ?? p.createdAt,
+});
+
+const fromRow = (r: Row): WatchPlan => ({
+  id: r.plan_id,
+  mediaId: r.media_id,
+  title: r.title,
+  posterPath: r.poster_path,
+  startDate: r.start_date,
+  days: r.days,
+  perDay: r.per_day,
+  episodes: r.episodes,
+  done: r.done,
+  createdAt: Number(r.created_at_ms),
+  updatedAt: Number(r.updated_at_ms),
+  synced: true,
+});
+
+/** The profile id when it is a real account profile and someone is signed in, otherwise null. */
+async function accountProfile(profileId: string | undefined): Promise<string | null> {
+  if (!isProfileUuid(profileId)) return null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session ? profileId : null;
+  } catch {
+    return null;
+  }
+}
+
+async function pushPlan(profileId: string | undefined, plan: WatchPlan) {
+  try {
+    const account = await accountProfile(profileId);
+    if (!account) return;
+    const { error } = await supabase
+      .from("watch_plans")
+      .upsert(toRow(account, plan), { onConflict: "profile_id,media_id" });
+    if (error) return;
+    // Remember it reached the account, without bumping updatedAt.
+    const plans = readPlans(profileId);
+    if (plans.some((p) => p.id === plan.id && !p.synced)) {
+      writePlans(
+        profileId,
+        plans.map((p) => (p.id === plan.id ? { ...p, synced: true } : p)),
+        false,
+      );
+    }
+  } catch {
+    // Offline or table missing: the plan stays on this device and is pushed on the next sync.
+  }
+}
+
+async function removeRemote(profileId: string | undefined, mediaId: string) {
+  try {
+    const account = await accountProfile(profileId);
+    if (!account) return;
+    await supabase.from("watch_plans").delete().eq("profile_id", account).eq("media_id", mediaId);
+  } catch {
+    // Ignored: see pushPlan.
+  }
+}
+
+/** Pulls the account's plans, merges them with this device's, and pushes anything newer or new. */
+export async function syncPlans(profileId: string | undefined): Promise<void> {
+  try {
+    const account = await accountProfile(profileId);
+    if (!account) return;
+    const { data, error } = await supabase.from("watch_plans").select().eq("profile_id", account);
+    if (error || !data) return;
+
+    const remote = new Map((data as Row[]).map((r) => [r.media_id, fromRow(r)]));
+    const local = readPlans(profileId);
+    const merged: WatchPlan[] = [];
+    const toPush: WatchPlan[] = [];
+
+    for (const mine of local) {
+      const theirs = remote.get(mine.mediaId);
+      remote.delete(mine.mediaId);
+      if (!theirs) {
+        // Never uploaded: upload it. Uploaded before but gone now: deleted on another device.
+        if (!mine.synced) {
+          merged.push(mine);
+          toPush.push(mine);
+        }
+        continue;
+      }
+      if ((mine.updatedAt ?? mine.createdAt) > (theirs.updatedAt ?? theirs.createdAt)) {
+        merged.push({ ...mine, synced: true });
+        toPush.push(mine);
+      } else {
+        merged.push(theirs);
+      }
+    }
+    merged.push(...remote.values());
+
+    const changed = JSON.stringify(merged) !== JSON.stringify(local);
+    if (changed)
+      writePlans(
+        profileId,
+        merged.sort((a, b) => b.createdAt - a.createdAt),
+        false,
+      );
+    await Promise.all(toPush.map((plan) => pushPlan(profileId, plan)));
+  } catch {
+    // Ignored: the device copy is still correct.
+  }
 }
 
 /** One plan per series: saving again replaces it. */
 export function savePlan(profileId: string | undefined, plan: WatchPlan) {
+  const saved = { ...plan, updatedAt: Date.now(), synced: false };
   const rest = readPlans(profileId).filter((p) => p.mediaId !== plan.mediaId);
-  writePlans(profileId, [plan, ...rest]);
+  writePlans(profileId, [saved, ...rest]);
+  void pushPlan(profileId, saved);
 }
 
 export function deletePlan(profileId: string | undefined, id: string) {
+  const plans = readPlans(profileId);
+  const gone = plans.find((p) => p.id === id);
   writePlans(
     profileId,
-    readPlans(profileId).filter((p) => p.id !== id),
+    plans.filter((p) => p.id !== id),
   );
+  if (gone) void removeRemote(profileId, gone.mediaId);
+}
+
+function updateDone(
+  profileId: string | undefined,
+  planId: string,
+  change: (done: string[]) => string[],
+) {
+  const plans = readPlans(profileId);
+  let changed: WatchPlan | undefined;
+  const next = plans.map((p) => {
+    if (p.id !== planId) return p;
+    changed = { ...p, done: change(p.done), updatedAt: Date.now() };
+    return changed;
+  });
+  if (!changed) return;
+  writePlans(profileId, next);
+  void pushPlan(profileId, changed);
 }
 
 export function toggleDone(profileId: string | undefined, id: string, key: string) {
-  writePlans(
-    profileId,
-    readPlans(profileId).map((p) =>
-      p.id === id
-        ? { ...p, done: p.done.includes(key) ? p.done.filter((k) => k !== key) : [...p.done, key] }
-        : p,
-    ),
+  updateDone(profileId, id, (done) =>
+    done.includes(key) ? done.filter((k) => k !== key) : [...done, key],
   );
 }
 
@@ -211,10 +373,7 @@ export function syncPlanWithPlayback(
 
   const fresh = finished.filter((key) => !plan.done.includes(key));
   if (fresh.length === 0) return;
-  writePlans(
-    profileId,
-    plans.map((p) => (p.id === plan.id ? { ...p, done: [...p.done, ...fresh] } : p)),
-  );
+  updateDone(profileId, plan.id, (done) => [...done, ...fresh.filter((k) => !done.includes(k))]);
 }
 
 export function useWatchPlans(profileId: string | undefined) {
@@ -226,12 +385,13 @@ export function useWatchPlans(profileId: string | undefined) {
   }, [profileId]);
   useEffect(() => {
     refresh();
+    void syncPlans(profileId).then(refresh);
     window.addEventListener(CHANGED, refresh);
     window.addEventListener("storage", refresh);
     return () => {
       window.removeEventListener(CHANGED, refresh);
       window.removeEventListener("storage", refresh);
     };
-  }, [refresh]);
+  }, [refresh, profileId]);
   return { plans, ready };
 }
