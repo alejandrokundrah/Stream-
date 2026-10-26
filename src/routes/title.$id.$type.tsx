@@ -800,7 +800,7 @@ function TitleDetailsPage() {
             <button
               type="button"
               onClick={() => play(type === "tv" ? selectedEpisode : undefined)}
-              className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition active:scale-[0.98]"
+              className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition active:scale-[0.98]"
             >
               <Play className="size-5 fill-current" />
               {tvPlayLabel}
@@ -810,7 +810,7 @@ function TitleDetailsPage() {
               onClick={() => void toggleSaved()}
               aria-pressed={saved}
               aria-label={saved ? "Remove from my list" : "Add to my list"}
-              className={`flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold transition active:scale-95 ${
+              className={`flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border px-[1.125rem] text-sm font-semibold transition active:scale-95 min-[440px]:px-5 ${
                 saved
                   ? "border-primary bg-primary/10 text-primary"
                   : "border-foreground/15 bg-transparent text-foreground"
@@ -821,17 +821,17 @@ function TitleDetailsPage() {
               ) : (
                 <WatchlistIcon className="size-5" strokeWidth={1.8} />
               )}
-              <span className="hidden min-[380px]:inline">{saved ? "Saved" : "My List"}</span>
+              <span className="hidden min-[440px]:inline">{saved ? "Saved" : "My List"}</span>
             </button>
             {mediaType === "tv" && (
               <button
                 type="button"
                 onClick={() => void navigate({ to: "/calendar/plan/$id", params: { id } })}
                 aria-label="Plan when to watch this series"
-                className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border border-foreground/15 px-5 text-sm font-semibold text-foreground transition active:scale-95"
+                className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border border-foreground/15 px-[1.125rem] text-sm font-semibold text-foreground transition active:scale-95 min-[440px]:px-5"
               >
                 <CalendarDays className="size-5" strokeWidth={1.8} />
-                <span className="hidden min-[380px]:inline">Plan</span>
+                <span className="hidden min-[440px]:inline">Plan</span>
               </button>
             )}
           </div>
