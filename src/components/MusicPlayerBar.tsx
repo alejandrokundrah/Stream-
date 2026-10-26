@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { ChevronDown, Maximize2, Music, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
@@ -98,6 +98,55 @@ function QueueRow({
   );
 }
 
+/** Time-stamped lyrics: the line being sung is highlighted and kept in view; tap a line to jump there. */
+function SyncedLyrics({
+  lines,
+  position,
+  source,
+  onSeek,
+}: {
+  lines: { time: number; text: string }[];
+  position: number;
+  source?: string | undefined;
+  onSeek: (seconds: number) => void;
+}) {
+  let active = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if ((lines[i]?.time ?? Infinity) <= position + 0.25) active = i;
+    else break;
+  }
+  const activeRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [active]);
+
+  return (
+    <div className="px-3 pb-24 pt-6">
+      <ul className="space-y-3 desk:space-y-5">
+        {lines.map((line, i) => (
+          <li key={`${line.time}-${i}`}>
+            <button
+              type="button"
+              ref={i === active ? activeRef : undefined}
+              onClick={() => onSeek(line.time)}
+              className={`block w-full text-left text-xl font-semibold leading-snug transition-all duration-300 desk:text-3xl ${
+                i === active
+                  ? "scale-100 text-foreground"
+                  : i < active
+                    ? "text-foreground/35"
+                    : "text-foreground/50"
+              }`}
+            >
+              {line.text}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {source && <p className="mt-6 text-xs text-foreground/50">{source}</p>}
+    </div>
+  );
+}
+
 function NowPlayingSheet() {
   const player = useMusicPlayer();
   const { current, queue, index, playing, error, setExpanded } = player;
@@ -121,7 +170,14 @@ function NowPlayingSheet() {
   const trackId = current?.id;
   const lyrics = useQuery({
     queryKey: ["music", "lyrics", trackId],
-    queryFn: ({ signal }) => musicApi.lyrics(trackId!, signal),
+    queryFn: ({ signal }) =>
+      musicApi.lyrics(
+        trackId!,
+        current
+          ? { title: current.title, artist: current.artists, duration: current.duration }
+          : undefined,
+        signal,
+      ),
     enabled: tab === "lyrics" && Boolean(trackId),
     staleTime: 1000 * 60 * 60,
     retry: false,
@@ -197,125 +253,134 @@ function NowPlayingSheet() {
 
       {/* Phones: one column. Desktop and TV: video and controls on the left, the queue on the right. */}
       <div className="contents desk:flex desk:min-h-0 desk:flex-1 desk:gap-8 desk:px-8 desk:pb-8 desk:pt-6">
-      <div className={`contents desk:flex desk:shrink-0 desk:flex-col ${DESK_NOW_PLAYING_WIDTH}`}>
-      {/* The persistent video sits fixed over this spacer (see MusicPlayerProvider). */}
-      <div
-        className="mx-auto aspect-video w-full max-w-2xl shrink-0 desk:mx-0 desk:max-w-none"
-        aria-hidden="true"
-      />
-
-      <div className="mx-auto w-full max-w-2xl shrink-0 px-5 pt-4 desk:mx-0 desk:max-w-none desk:px-0 desk:pt-6">
-        <h2 className="truncate font-display text-xl font-bold desk:text-4xl">{current.title}</h2>
-        <p className="truncate text-sm text-foreground/70 desk:mt-1 desk:text-lg">
-          {[current.artists, current.album].filter(Boolean).join(" · ")}
-        </p>
-        {error && <p className="mt-1 text-xs font-medium text-primary">{error}</p>}
-
-        <div className="mt-4">
-          <Slider
-            value={[position]}
-            max={duration || 1}
-            step={1}
-            disabled={!duration}
-            aria-label="Seek"
-            onValueChange={([value]) => setScrub(value ?? 0)}
-            onValueCommit={([value]) => {
-              player.seek(value ?? 0);
-              setScrub(null);
-            }}
+        <div className={`contents desk:flex desk:shrink-0 desk:flex-col ${DESK_NOW_PLAYING_WIDTH}`}>
+          {/* The persistent video sits fixed over this spacer (see MusicPlayerProvider). */}
+          <div
+            className="mx-auto aspect-video w-full max-w-2xl shrink-0 desk:mx-0 desk:max-w-none"
+            aria-hidden="true"
           />
-          <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-foreground/60 desk:text-sm">
-            <span>{formatDuration(position) || "0:00"}</span>
-            <span>{formatDuration(duration)}</span>
+
+          <div className="mx-auto w-full max-w-2xl shrink-0 px-5 pt-4 desk:mx-0 desk:max-w-none desk:px-0 desk:pt-6">
+            <h2 className="truncate font-display text-xl font-bold desk:text-4xl">
+              {current.title}
+            </h2>
+            <p className="truncate text-sm text-foreground/70 desk:mt-1 desk:text-lg">
+              {[current.artists, current.album].filter(Boolean).join(" · ")}
+            </p>
+            {error && <p className="mt-1 text-xs font-medium text-primary">{error}</p>}
+
+            <div className="mt-4">
+              <Slider
+                value={[position]}
+                max={duration || 1}
+                step={1}
+                disabled={!duration}
+                aria-label="Seek"
+                onValueChange={([value]) => setScrub(value ?? 0)}
+                onValueCommit={([value]) => {
+                  player.seek(value ?? 0);
+                  setScrub(null);
+                }}
+              />
+              <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-foreground/60 desk:text-sm">
+                <span>{formatDuration(position) || "0:00"}</span>
+                <span>{formatDuration(duration)}</span>
+              </div>
+            </div>
+
+            <div className="mt-2 flex items-center justify-center gap-6 desk:mt-4 desk:gap-10">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("selection");
+                  player.previous();
+                }}
+                aria-label="Previous track"
+                className="tv-lift flex size-12 items-center justify-center rounded-full active:scale-90 desk:size-16 desk:hover:bg-foreground/10"
+              >
+                <SkipBack className="size-7 fill-current desk:size-9" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("medium");
+                  player.toggle();
+                }}
+                aria-label={playing ? "Pause" : "Play"}
+                className="tv-lift flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-95 desk:size-20"
+              >
+                {playing ? (
+                  <Pause className="size-8 fill-current desk:size-10" />
+                ) : (
+                  <Play className="size-8 fill-current desk:size-10" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("selection");
+                  player.next();
+                }}
+                aria-label="Next track"
+                className="tv-lift flex size-12 items-center justify-center rounded-full active:scale-90 desk:size-16 desk:hover:bg-foreground/10"
+              >
+                <SkipForward className="size-7 fill-current desk:size-9" />
+              </button>
+            </div>
+
+            {tabs("mt-3 flex justify-center gap-2 desk:hidden")}
           </div>
         </div>
 
-        <div className="mt-2 flex items-center justify-center gap-6 desk:mt-4 desk:gap-10">
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic("selection");
-              player.previous();
-            }}
-            aria-label="Previous track"
-            className="tv-lift flex size-12 items-center justify-center rounded-full active:scale-90 desk:size-16 desk:hover:bg-foreground/10"
-          >
-            <SkipBack className="size-7 fill-current desk:size-9" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic("medium");
-              player.toggle();
-            }}
-            aria-label={playing ? "Pause" : "Play"}
-            className="tv-lift flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-95 desk:size-20"
-          >
-            {playing ? (
-              <Pause className="size-8 fill-current desk:size-10" />
+        <div className="contents desk:flex desk:min-w-0 desk:flex-1 desk:flex-col desk:rounded-[2rem] desk:border desk:border-border desk:bg-surface desk:p-5">
+          {tabs("hidden desk:flex desk:gap-2 desk:pb-3")}
+          <div className="no-scrollbar mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 desk:mx-0 desk:max-w-none desk:px-0 desk:pb-0 desk:pt-1">
+            {tab === "queue" ? (
+              upNext.length > 0 ? (
+                <ul className="space-y-0.5">
+                  {upNext.map((track, offset) => (
+                    <li key={`${track.id}-${index + 1 + offset}`}>
+                      <QueueRow
+                        track={track}
+                        active={false}
+                        onSelect={() => {
+                          triggerHaptic("selection");
+                          player.jump(index + 1 + offset);
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-3 py-6 text-center text-sm text-foreground/60">
+                  Nothing queued. Similar songs will play when this one ends.
+                </p>
+              )
+            ) : lyrics.isLoading ? (
+              <p className="px-3 py-6 text-center text-sm text-foreground/60">Loading lyrics…</p>
+            ) : lyrics.data?.synced?.length ? (
+              <SyncedLyrics
+                lines={lyrics.data.synced}
+                position={time.position}
+                source={lyrics.data.source}
+                onSeek={player.seek}
+              />
+            ) : lyrics.data?.text ? (
+              <div className="px-3 pb-6">
+                <p className="whitespace-pre-line text-base leading-relaxed desk:text-xl desk:leading-loose">
+                  {lyrics.data.text}
+                </p>
+                {lyrics.data.source && (
+                  <p className="mt-4 text-xs text-foreground/50">{lyrics.data.source}</p>
+                )}
+              </div>
             ) : (
-              <Play className="size-8 fill-current desk:size-10" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic("selection");
-              player.next();
-            }}
-            aria-label="Next track"
-            className="tv-lift flex size-12 items-center justify-center rounded-full active:scale-90 desk:size-16 desk:hover:bg-foreground/10"
-          >
-            <SkipForward className="size-7 fill-current desk:size-9" />
-          </button>
-        </div>
-
-        {tabs("mt-3 flex justify-center gap-2 desk:hidden")}
-      </div>
-      </div>
-
-      <div className="contents desk:flex desk:min-w-0 desk:flex-1 desk:flex-col desk:rounded-[2rem] desk:border desk:border-border desk:bg-surface desk:p-5">
-        {tabs("hidden desk:flex desk:gap-2 desk:pb-3")}
-      <div className="no-scrollbar mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 desk:mx-0 desk:max-w-none desk:px-0 desk:pb-0 desk:pt-1">
-        {tab === "queue" ? (
-          upNext.length > 0 ? (
-            <ul className="space-y-0.5">
-              {upNext.map((track, offset) => (
-                <li key={`${track.id}-${index + 1 + offset}`}>
-                  <QueueRow
-                    track={track}
-                    active={false}
-                    onSelect={() => {
-                      triggerHaptic("selection");
-                      player.jump(index + 1 + offset);
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="px-3 py-6 text-center text-sm text-foreground/60">
-              Nothing queued. Similar songs will play when this one ends.
-            </p>
-          )
-        ) : lyrics.isLoading ? (
-          <p className="px-3 py-6 text-center text-sm text-foreground/60">Loading lyrics…</p>
-        ) : lyrics.data?.text ? (
-          <div className="px-3 pb-6">
-            <p className="whitespace-pre-line text-base leading-relaxed desk:text-xl desk:leading-loose">
-              {lyrics.data.text}
-            </p>
-            {lyrics.data.source && (
-              <p className="mt-4 text-xs text-foreground/50">{lyrics.data.source}</p>
+              <p className="px-3 py-6 text-center text-sm text-foreground/60">
+                Lyrics aren’t available for this track.
+              </p>
             )}
           </div>
-        ) : (
-          <p className="px-3 py-6 text-center text-sm text-foreground/60">
-            Lyrics aren’t available for this track.
-          </p>
-        )}
-      </div>
-      </div>
+        </div>
       </div>
     </div>
   );

@@ -47,7 +47,20 @@ export const musicApi = {
     musicFetch<MusicCollection>("playlist", { id }, signal),
   artist: (id: string, signal?: AbortSignal) => musicFetch<MusicArtist>("artist", { id }, signal),
   next: (id: string, signal?: AbortSignal) => musicFetch<MusicNext>("next", { id }, signal),
-  lyrics: (id: string, signal?: AbortSignal) => musicFetch<MusicLyrics>("lyrics", { id }, signal),
+  lyrics: (
+    id: string,
+    meta?: { title: string; artist: string; duration?: number | undefined },
+    signal?: AbortSignal,
+  ) =>
+    musicFetch<MusicLyrics>(
+      "lyrics",
+      {
+        id,
+        ...(meta ? { title: meta.title, artist: meta.artist } : {}),
+        ...(meta?.duration ? { duration: String(Math.round(meta.duration)) } : {}),
+      },
+      signal,
+    ),
 };
 
 export function formatDuration(seconds: number | undefined): string {

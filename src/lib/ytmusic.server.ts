@@ -7,6 +7,7 @@
  * Results are normalised into the small shapes in `music-types.ts`.
  */
 import Innertube, { YTNodes } from "youtubei.js/cf-worker";
+import { fetchLrclib } from "./lyrics.server";
 import type {
   MusicArtist,
   MusicCard,
@@ -372,7 +373,17 @@ export async function upNext(videoId: string): Promise<MusicNext> {
   };
 }
 
-export async function lyrics(videoId: string): Promise<MusicLyrics> {
+export async function lyrics(
+  videoId: string,
+  meta?: { title: string; artist: string; duration?: number | undefined },
+): Promise<MusicLyrics> {
+  if (meta?.title) {
+    const found = await fetchLrclib(meta.title, meta.artist, meta.duration);
+    if (found?.synced.length) {
+      return { text: found.plain, synced: found.synced, source: "Synced by LRCLIB" };
+    }
+    if (found?.plain) return { text: found.plain, source: "Lyrics from LRCLIB" };
+  }
   const yt = await getClient();
   const shelf = await yt.music.getLyrics(videoId);
   const text = shelf ? readText(shelf.description).trim() : "";

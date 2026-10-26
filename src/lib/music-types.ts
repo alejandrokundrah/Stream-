@@ -59,7 +59,14 @@ export type MusicArtist = {
 
 export type MusicNext = { tracks: MusicTrack[] };
 
-export type MusicLyrics = { text: string | null; source?: string | undefined };
+export type LyricLine = { time: number; text: string };
+
+export type MusicLyrics = {
+  text: string | null;
+  source?: string | undefined;
+  /** Time-stamped lines when LRCLIB has them; the player highlights the current one. */
+  synced?: LyricLine[] | undefined;
+};
 
 export type MusicAction =
   "discover" | "top" | "search" | "album" | "playlist" | "artist" | "next" | "lyrics";

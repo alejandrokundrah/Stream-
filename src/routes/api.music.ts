@@ -54,6 +54,12 @@ export const Route = createFileRoute("/api/music")({
         if (kind === "playlist" && !PLAYLIST_ID.test(id)) return badRequest("Invalid playlist id");
         if (kind === "artist" && !ARTIST_ID.test(id)) return badRequest("Invalid artist id");
 
+        const meta = {
+          title: (params.get("title") ?? "").slice(0, 200),
+          artist: (params.get("artist") ?? "").slice(0, 200),
+          duration: Number(params.get("duration")) || undefined,
+        };
+
         try {
           const music = await import("../lib/ytmusic.server");
           const data = await (kind === "discover"
@@ -68,7 +74,7 @@ export const Route = createFileRoute("/api/music")({
                     ? music.artist(id)
                     : kind === "next"
                       ? music.upNext(id)
-                      : music.lyrics(id));
+                      : music.lyrics(id, meta));
           return Response.json(data, {
             headers: {
               "Access-Control-Allow-Origin": "*",
