@@ -40,6 +40,7 @@ import {
   X,
 } from "lucide-react";
 import { WatchlistIcon } from "./WatchlistIcon";
+import { BlockedTitlesPicker } from "./BlockedTitlesPicker";
 import { MobileHeader } from "./MobileHeader";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { triggerHaptic } from "../lib/haptics";
@@ -1433,7 +1434,6 @@ function ParentalPanel({
   onBack: () => void;
   onPin: () => void;
 }) {
-  const [titleId, setTitleId] = useState("");
   const blocked = settings.blocked_titles;
   return (
     <Panel title="Parental Controls" description="Set boundaries for this profile." onBack={onBack}>
@@ -1485,46 +1485,10 @@ function ParentalPanel({
         />
       </Group>
       <Group title="Blocked titles">
-        <div className="p-4">
-          <p className="text-xs text-muted-foreground">
-            Add a movie or series ID to block it for this profile.
-          </p>
-          <div className="mt-3 flex gap-2">
-            <input
-              value={titleId}
-              onChange={(event) => setTitleId(event.target.value)}
-              placeholder="TMDB title ID"
-              className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none focus:border-primary"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                if (!titleId.trim() || blocked.includes(titleId.trim())) return;
-                void update({ blocked_titles: [...blocked, titleId.trim()] });
-                setTitleId("");
-              }}
-              className="rounded-xl bg-foreground/10 px-3 text-xs font-bold text-foreground"
-            >
-              Block
-            </button>
-          </div>
-          {blocked.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {blocked.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() =>
-                    void update({ blocked_titles: blocked.filter((item) => item !== id) })
-                  }
-                  className="rounded-full bg-red-400/10 px-3 py-1 text-[11px] text-red-200"
-                >
-                  {id} ×
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <BlockedTitlesPicker
+          blocked={blocked}
+          onChange={(next) => void update({ blocked_titles: next })}
+        />
       </Group>
     </Panel>
   );
