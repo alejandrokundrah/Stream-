@@ -6,7 +6,16 @@ import {
 } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, Film, Play, Share2, ShieldAlert, Star } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Check,
+  Film,
+  Play,
+  Share2,
+  ShieldAlert,
+  Star,
+} from "lucide-react";
 import { WatchlistIcon } from "@/components/WatchlistIcon";
 import { tmdbFetch } from "../lib/tmdb-client";
 import {
@@ -40,12 +49,23 @@ import { applyBrowseFilters, titlesFromRows, type TmdbRow } from "../lib/tmdb-br
 export const Route = createFileRoute("/title/$id/$type")({
   ssr: false,
   // `?play=1` (from Continue Watching) opens the player straight away.
-  validateSearch: (search: Record<string, unknown>): { play?: boolean | undefined } => ({
-    play:
-      search["play"] === true || search["play"] === "true" || search["play"] === 1
-        ? true
-        : undefined,
-  }),
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { play?: boolean | undefined; s?: number | undefined; e?: number | undefined } => {
+    const whole = (value: unknown) => {
+      const n = Number(value);
+      return Number.isInteger(n) && n >= 1 && n < 10000 ? n : undefined;
+    };
+    return {
+      play:
+        search["play"] === true || search["play"] === "true" || search["play"] === 1
+          ? true
+          : undefined,
+      // A specific episode to open (from the watch calendar); wins over "last watched".
+      s: whole(search["s"]),
+      e: whole(search["e"]),
+    };
+  },
   component: TitleDetailsPage,
   errorComponent: TitleErrorComponent,
 });
@@ -190,7 +210,10 @@ function TitleDetailsPage() {
   // The episode this profile opened last, offered again as "Resume".
   const [lastWatched, setLastWatched] = useState<{ season: number; episode: number } | null>(null);
   const [lastResolved, setLastResolved] = useState(false);
-  const autoPlayRequested = Route.useSearch().play === true;
+  const search = Route.useSearch();
+  const autoPlayRequested = search.play === true;
+  const requested = useRef({ s: search.s, e: search.e });
+  requested.current = { s: search.s, e: search.e };
   const autoPlayed = useRef(false);
   const [saved, setSaved] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
@@ -272,7 +295,15 @@ function TitleDetailsPage() {
     let current = true;
     void getLastEpisode(id)
       .then((last) => {
-        if (!current || !last) return;
+        if (!current) return;
+        const { s, e } = requested.current;
+        if (s && e) {
+          setSelectedSeason(s);
+          setSelectedEpisode(e);
+          if (last) setLastWatched(last);
+          return;
+        }
+        if (!last) return;
         setLastWatched(last);
         setSelectedSeason(last.season);
         setSelectedEpisode(last.episode);
@@ -663,6 +694,9 @@ function TitleDetailsPage() {
         playLabel={tvPlayLabel}
         onPlay={() => play(type === "tv" ? selectedEpisode : undefined)}
         onToggleSaved={() => void toggleSaved()}
+        {...(mediaType === "tv"
+          ? { onPlan: () => void navigate({ to: "/calendar/plan/$id", params: { id } }) }
+          : {})}
         onBack={goBack}
         onShare={handleShare}
         tabs={tabs}
@@ -789,6 +823,17 @@ function TitleDetailsPage() {
               )}
               <span className="hidden min-[380px]:inline">{saved ? "Saved" : "My List"}</span>
             </button>
+            {mediaType === "tv" && (
+              <button
+                type="button"
+                onClick={() => void navigate({ to: "/calendar/plan/$id", params: { id } })}
+                aria-label="Plan when to watch this series"
+                className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border border-foreground/15 px-5 text-sm font-semibold text-foreground transition active:scale-95"
+              >
+                <CalendarDays className="size-5" strokeWidth={1.8} />
+                <span className="hidden min-[380px]:inline">Plan</span>
+              </button>
+            )}
           </div>
 
           <p

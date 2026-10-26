@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Play, Plus, Share2, Star } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, Play, Plus, Share2, Star } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { triggerHaptic } from "../../lib/haptics";
 
@@ -37,6 +37,8 @@ type DesktopTitleViewProps = {
   playLabel: string;
   onPlay: () => void;
   onToggleSaved: () => void;
+  /** Series only: opens the watch-calendar planner. */
+  onPlan?: (() => void) | undefined;
   onBack: () => void;
   onShare: () => Promise<"shared" | "copied" | "none">;
   tabs: { id: DesktopTitleTab; label: string }[];
@@ -89,6 +91,7 @@ export function DesktopTitleView({
   playLabel,
   onPlay,
   onToggleSaved,
+  onPlan,
   onBack,
   onShare,
   tabs,
@@ -199,6 +202,19 @@ export function DesktopTitleView({
               {saved ? <Check className="size-5" /> : <Plus className="size-5" />}
               {saved ? "In My List" : "My List"}
             </button>
+            {onPlan && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("selection");
+                  onPlan();
+                }}
+                className="flex min-h-14 items-center gap-2.5 whitespace-nowrap rounded-full border-2 border-white/80 px-7 text-base font-bold text-white transition hover:bg-white/15 active:scale-95"
+              >
+                <CalendarDays className="size-5" />
+                Plan
+              </button>
+            )}
           </div>
         </div>
 

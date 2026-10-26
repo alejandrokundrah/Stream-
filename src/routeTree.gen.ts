@@ -41,9 +41,11 @@ import { Route as ApiSportsRouteImport } from './routes/api.sports'
 import { Route as ApiTmdbRouteImport } from './routes/api.tmdb'
 import { Route as ApiWatchlistRouteImport } from './routes/api.watchlist'
 import { Route as ApiYoutubeRouteImport } from './routes/api.youtube'
+import { Route as CalendarIndexRouteImport } from './routes/calendar.index'
 import { Route as ProfilesIndexRouteImport } from './routes/profiles.index'
 import { Route as ProfilesNewRouteImport } from './routes/profiles.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
+import { Route as CalendarPlanIdRouteImport } from './routes/calendar.plan.$id'
 import { Route as TitleIdTypeRouteImport } from './routes/title.$id.$type'
 
 const IndexRoute = IndexRouteImport.update({
@@ -206,6 +208,11 @@ const ApiYoutubeRoute = ApiYoutubeRouteImport.update({
   path: '/api/youtube',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CalendarIndexRoute = CalendarIndexRouteImport.update({
+  id: '/calendar/',
+  path: '/calendar/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfilesIndexRoute = ProfilesIndexRouteImport.update({
   id: '/profiles/',
   path: '/profiles/',
@@ -219,6 +226,11 @@ const ProfilesNewRoute = ProfilesNewRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarPlanIdRoute = CalendarPlanIdRouteImport.update({
+  id: '/calendar/plan/$id',
+  path: '/calendar/plan/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TitleIdTypeRoute = TitleIdTypeRouteImport.update({
@@ -261,8 +273,10 @@ export interface FileRoutesByFullPath {
   '/api/watchlist': typeof ApiWatchlistRoute
   '/api/youtube': typeof ApiYoutubeRoute
   '/profiles/new': typeof ProfilesNewRoute
+  '/calendar/': typeof CalendarIndexRoute
   '/profiles/': typeof ProfilesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/calendar/plan/$id': typeof CalendarPlanIdRoute
   '/title/$id/$type': typeof TitleIdTypeRoute
 }
 export interface FileRoutesByTo {
@@ -299,8 +313,10 @@ export interface FileRoutesByTo {
   '/api/watchlist': typeof ApiWatchlistRoute
   '/api/youtube': typeof ApiYoutubeRoute
   '/profiles/new': typeof ProfilesNewRoute
+  '/calendar': typeof CalendarIndexRoute
   '/profiles': typeof ProfilesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/calendar/plan/$id': typeof CalendarPlanIdRoute
   '/title/$id/$type': typeof TitleIdTypeRoute
 }
 export interface FileRoutesById {
@@ -338,8 +354,10 @@ export interface FileRoutesById {
   '/api/watchlist': typeof ApiWatchlistRoute
   '/api/youtube': typeof ApiYoutubeRoute
   '/profiles/new': typeof ProfilesNewRoute
+  '/calendar/': typeof CalendarIndexRoute
   '/profiles/': typeof ProfilesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/calendar/plan/$id': typeof CalendarPlanIdRoute
   '/title/$id/$type': typeof TitleIdTypeRoute
 }
 export interface FileRouteTypes {
@@ -378,8 +396,10 @@ export interface FileRouteTypes {
     | '/api/watchlist'
     | '/api/youtube'
     | '/profiles/new'
+    | '/calendar/'
     | '/profiles/'
     | '/api/auth/$'
+    | '/calendar/plan/$id'
     | '/title/$id/$type'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -416,8 +436,10 @@ export interface FileRouteTypes {
     | '/api/watchlist'
     | '/api/youtube'
     | '/profiles/new'
+    | '/calendar'
     | '/profiles'
     | '/api/auth/$'
+    | '/calendar/plan/$id'
     | '/title/$id/$type'
   id:
     | '__root__'
@@ -454,8 +476,10 @@ export interface FileRouteTypes {
     | '/api/watchlist'
     | '/api/youtube'
     | '/profiles/new'
+    | '/calendar/'
     | '/profiles/'
     | '/api/auth/$'
+    | '/calendar/plan/$id'
     | '/title/$id/$type'
   fileRoutesById: FileRoutesById
 }
@@ -493,8 +517,10 @@ export interface RootRouteChildren {
   ApiWatchlistRoute: typeof ApiWatchlistRoute
   ApiYoutubeRoute: typeof ApiYoutubeRoute
   ProfilesNewRoute: typeof ProfilesNewRoute
+  CalendarIndexRoute: typeof CalendarIndexRoute
   ProfilesIndexRoute: typeof ProfilesIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  CalendarPlanIdRoute: typeof CalendarPlanIdRoute
   TitleIdTypeRoute: typeof TitleIdTypeRoute
 }
 
@@ -724,6 +750,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiYoutubeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/calendar/': {
+      id: '/calendar/'
+      path: '/calendar'
+      fullPath: '/calendar/'
+      preLoaderRoute: typeof CalendarIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profiles/': {
       id: '/profiles/'
       path: '/profiles'
@@ -743,6 +776,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar/plan/$id': {
+      id: '/calendar/plan/$id'
+      path: '/calendar/plan/$id'
+      fullPath: '/calendar/plan/$id'
+      preLoaderRoute: typeof CalendarPlanIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/title/$id/$type': {
@@ -789,8 +829,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWatchlistRoute: ApiWatchlistRoute,
   ApiYoutubeRoute: ApiYoutubeRoute,
   ProfilesNewRoute: ProfilesNewRoute,
+  CalendarIndexRoute: CalendarIndexRoute,
   ProfilesIndexRoute: ProfilesIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  CalendarPlanIdRoute: CalendarPlanIdRoute,
   TitleIdTypeRoute: TitleIdTypeRoute,
 }
 export const routeTree = rootRouteImport

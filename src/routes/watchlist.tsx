@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Compass, Trash2 } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CalendarDays, Compass, Trash2 } from "lucide-react";
 import { UserRoundArrowLeftIcon } from "@/components/UserRoundArrowLeftIcon";
 import { WatchlistIcon } from "@/components/WatchlistIcon";
 import { removeFromWatchlist, type LibraryEntry, useWatchlist } from "../lib/library-supabase";
@@ -34,6 +34,15 @@ function WatchlistPage() {
 
   return (
     <PageShell title="My List">
+      <div className="px-5 pt-2">
+        <Link
+          to="/calendar"
+          className="inline-flex h-11 items-center gap-2 rounded-full border border-foreground/15 px-5 text-sm font-semibold transition active:scale-95"
+        >
+          <CalendarDays className="size-4" />
+          Watch calendar
+        </Link>
+      </div>
       {state === "ready" && items.length > 0 && (
         <p className="px-5 pt-2 text-sm text-muted-foreground">
           {items.length} {items.length === 1 ? "title" : "titles"} saved
