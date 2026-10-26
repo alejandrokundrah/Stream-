@@ -1,3 +1,4 @@
+import { syncPlanWithPlayback } from "./watch-plan";
 import { useEffect, useState, useCallback } from "react";
 import {
   getWatchlist,
@@ -559,6 +560,7 @@ export async function recordWatch(entry: LibraryEntry, progress = 0): Promise<vo
   });
   if (entry.mediaType === "tv" && entry.season && entry.episode) {
     rememberLastEpisode(profileId, entry.mediaId, entry.season, entry.episode);
+    syncPlanWithPlayback(profileId, entry.mediaId, entry.season, entry.episode, progress);
   }
   notifyLibraryChanged();
 }

@@ -184,6 +184,39 @@ export function toggleDone(profileId: string | undefined, id: string, key: strin
   );
 }
 
+/**
+ * Keeps a plan in step with what is actually played. An episode counts as watched when the player
+ * reports at least 80% of its length, or when the next planned episode is started (the person
+ * clearly finished this one). Players that don't report progress are covered by the second rule;
+ * the tick boxes always work as a manual override. Never un-ticks anything.
+ */
+export function syncPlanWithPlayback(
+  profileId: string | undefined,
+  mediaId: string,
+  season: number,
+  episode: number,
+  progressSeconds: number,
+) {
+  const plans = readPlans(profileId);
+  const plan = plans.find((p) => p.mediaId === mediaId);
+  if (!plan) return;
+  const index = plan.episodes.findIndex((e) => e.season === season && e.episode === episode);
+  const current = plan.episodes[index];
+  if (!current) return;
+
+  const finished: string[] = [];
+  if (progressSeconds >= current.runtime * 60 * 0.8) finished.push(episodeKey(current));
+  const previous = plan.episodes[index - 1];
+  if (previous) finished.push(episodeKey(previous));
+
+  const fresh = finished.filter((key) => !plan.done.includes(key));
+  if (fresh.length === 0) return;
+  writePlans(
+    profileId,
+    plans.map((p) => (p.id === plan.id ? { ...p, done: [...p.done, ...fresh] } : p)),
+  );
+}
+
 export function useWatchPlans(profileId: string | undefined) {
   const [plans, setPlans] = useState<WatchPlan[]>([]);
   const [ready, setReady] = useState(false);
