@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { WatchlistIcon } from "./WatchlistIcon";
-import { useTranslation } from "../lib/i18n";
+import { useTranslation, type InterfaceLanguage } from "../lib/i18n";
 import { triggerHaptic } from "../lib/haptics";
 import { openExternal } from "../lib/external-link";
 import { setImmersiveMode } from "../lib/immersive";
@@ -63,6 +63,12 @@ export type StreamServer = {
 };
 
 const PRIMARY_SERVER_KEY = "vidfast-vc";
+
+/** Spanish and Portuguese viewers get a server with audio in their language first. */
+const PRIMARY_SERVER_BY_LANGUAGE: Partial<Record<InterfaceLanguage, string>> = {
+  Spanish: "vimeus",
+  Portuguese: "myembed",
+};
 const VIMEUS_VIEW_KEY = "H1VQYVjeGACaQh3P-NccKYLi0h1QNb2gWjgzWrc-tl0";
 
 function buildVidFastEmbedUrl({
@@ -182,9 +188,10 @@ function StreamPlayerModalInner({
   isSaved,
   onToggleWatchlist,
 }: StreamPlayerModalProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const primaryServerKey = PRIMARY_SERVER_BY_LANGUAGE[language] ?? PRIMARY_SERVER_KEY;
   const [currentEpisode, setCurrentEpisode] = useState(episode);
-  const [activeServerKey, setActiveServerKey] = useState(PRIMARY_SERVER_KEY);
+  const [activeServerKey, setActiveServerKey] = useState(primaryServerKey);
   const [isIframeLoading, setIsIframeLoading] = useState(true);
   const [showEpisodesDrawer, setShowEpisodesDrawer] = useState(false);
   const [isServerMenuOpen, setIsServerMenuOpen] = useState(false);
@@ -413,7 +420,7 @@ function StreamPlayerModalInner({
       ? `https://vidcore.io/tv/${id}/${season}/${ep}?autoPlay=true`
       : `https://vidcore.io/movie/${id}?autoPlay=true`;
 
-  const servers: [StreamServer, ...StreamServer[]] = [
+  const allServers: [StreamServer, ...StreamServer[]] = [
     {
       key: PRIMARY_SERVER_KEY,
       name: "VidFast",
@@ -425,7 +432,8 @@ function StreamPlayerModalInner({
         episode: currentEpisode,
         startAt: initialProgress,
       }),
-      description: "VidFast player • Primary",
+      description:
+        primaryServerKey === PRIMARY_SERVER_KEY ? "VidFast player • Primary" : "VidFast player",
       speed: "Fastest",
     },
     {
@@ -513,7 +521,10 @@ function StreamPlayerModalInner({
       tag: "SPANISH",
       url: buildVimeusUrl(),
       referrerPolicy: "origin",
-      description: "Spanish audio & subtitles",
+      description:
+        primaryServerKey === "vimeus"
+          ? "Spanish audio & subtitles • Primary"
+          : "Spanish audio & subtitles",
       speed: "Regional",
     },
     {
@@ -522,10 +533,17 @@ function StreamPlayerModalInner({
       tag: "PORTUGUESE",
       url: buildMyEmbedUrl({ id, mediaType, season, episode: currentEpisode }),
       referrerPolicy: "origin",
-      description: "Portuguese audio",
+      description:
+        primaryServerKey === "myembed" ? "Portuguese audio • Primary" : "Portuguese audio",
       speed: "Regional",
     },
   ];
+
+  // The language's preferred server goes first; the rest keep their order.
+  const servers = [
+    ...allServers.filter((s) => s.key === primaryServerKey),
+    ...allServers.filter((s) => s.key !== primaryServerKey),
+  ] as [StreamServer, ...StreamServer[]];
 
   const activeServer = servers.find((s) => s.key === activeServerKey) ?? servers[0];
 

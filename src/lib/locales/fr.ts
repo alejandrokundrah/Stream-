@@ -1049,6 +1049,9 @@ const fr: Record<string, string> = {
   Weak: "Faible",
   Western: "Western",
   "You're connected again.": "Vous êtes de nouveau connecté.",
+  "VidFast player": "Lecteur VidFast",
+  "Spanish audio & subtitles • Primary": "Audio et sous-titres en espagnol • Principal",
+  "Portuguese audio • Primary": "Audio en portugais • Principal",
 };
 
 export default fr;

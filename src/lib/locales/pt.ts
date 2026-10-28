@@ -1038,6 +1038,9 @@ const pt: Record<string, string> = {
   Weak: "Fraca",
   Western: "Faroeste",
   "You're connected again.": "Você está conectado novamente.",
+  "VidFast player": "Player VidFast",
+  "Spanish audio & subtitles • Primary": "Áudio e legendas em espanhol • Principal",
+  "Portuguese audio • Primary": "Áudio em português • Principal",
 };
 
 export default pt;
