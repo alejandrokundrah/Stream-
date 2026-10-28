@@ -277,11 +277,12 @@ function Panel({
 }
 
 function DisplayModeField() {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<DisplayMode>("auto");
   useEffect(() => setMode(getDisplayMode()), []);
   return (
     <SelectField
-      label="Layout"
+      label={t("Layout")}
       value={mode}
       options={[
         { value: "auto", label: "Automatic" },
@@ -581,7 +582,7 @@ export function ProfileSettingsHub() {
       void navigate({ to: "/signin", replace: true });
     } catch (error) {
       console.error("Failed to sign out:", error);
-      notify("Could not sign out. Please try again.");
+      notify(t("Could not sign out. Please try again."));
       setSigningOut(false);
     }
   };
@@ -704,10 +705,10 @@ export function ProfileSettingsHub() {
     if (target) setSection(target);
     if (exitKids) {
       void profiles.setKidsMode(false).then((ok) => {
-        if (ok) notify("Switched to Standard Session");
+        if (ok) notify(t("Switched to Standard Session"));
       });
     } else {
-      notify("Parental controls updated");
+      notify(t("Parental controls updated"));
     }
   };
 
@@ -719,11 +720,11 @@ export function ProfileSettingsHub() {
         setPinMode("verify");
       } else {
         const ok = await profiles.setKidsMode(false);
-        if (ok) notify("Switched to Standard Session");
+        if (ok) notify(t("Switched to Standard Session"));
       }
     } else {
       const ok = await profiles.setKidsMode(true);
-      if (ok) notify("Kids Mode activated");
+      if (ok) notify(t("Kids Mode activated"));
     }
   };
 
@@ -877,7 +878,7 @@ function HubContent({
     rows.map((row) => (
       <SettingsRow
         key={row.label}
-        label={row.label}
+        label={t(row.label)}
         icon={row.icon}
         value={row.showLanguage ? languageLabel(interface_language) : undefined}
         onClick={() => {
@@ -908,7 +909,7 @@ function HubContent({
         <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">{t("Preferences")}</h2>
         <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(preferenceRows)}
-          <SettingsRow label="Switch Profile" icon={RefreshCw} onClick={onSwitchProfile} />
+          <SettingsRow label={t("Switch Profile")} icon={RefreshCw} onClick={onSwitchProfile} />
           {isAuthenticated && (
             <SettingsRow
               label={signingOut ? "Signing out…" : "Sign Out"}
@@ -920,7 +921,7 @@ function HubContent({
           )}
           {isAuthenticated && (
             <SettingsRow
-              label="Delete Account"
+              label={t("Delete Account")}
               icon={Trash2}
               danger
               onClick={() => onOpenAccount("/delete-account")}
@@ -979,33 +980,37 @@ function SectionContent({
       return <LegalPanel onBack={onBack} />;
     case "playback":
       return (
-        <Panel title="Playback" description="Tune how titles start and play." onBack={onBack}>
-          <Group title="Playback behavior">
+        <Panel
+          title={t("Playback")}
+          description={t("Tune how titles start and play.")}
+          onBack={onBack}
+        >
+          <Group title={t("Playback behavior")}>
             <Toggle
-              label="Autoplay next episode"
+              label={t("Autoplay next episode")}
               checked={settings.autoplay_next_episode}
               onChange={(value) => void update({ autoplay_next_episode: value })}
             />
             <Toggle
-              label="Autoplay previews"
-              description="Play previews while browsing"
+              label={t("Autoplay previews")}
+              description={t("Play previews while browsing")}
               checked={settings.autoplay_previews}
               onChange={(value) => void update({ autoplay_previews: value })}
             />
             <Toggle
-              label="Skip intro"
+              label={t("Skip intro")}
               checked={settings.skip_intro}
               onChange={(value) => void update({ skip_intro: value })}
             />
             <Toggle
-              label="Skip recap"
+              label={t("Skip recap")}
               checked={settings.skip_recap}
               onChange={(value) => void update({ skip_recap: value })}
             />
           </Group>
-          <Group title="Quality & data">
+          <Group title={t("Quality & data")}>
             <SelectField
-              label="Default video quality"
+              label={t("Default video quality")}
               value={settings.video_quality}
               options={["auto", "low", "medium", "high"].map((value) => ({
                 value,
@@ -1016,17 +1021,17 @@ function SectionContent({
               }
             />
             <Toggle
-              label="Wi-Fi only streaming"
+              label={t("Wi-Fi only streaming")}
               checked={settings.wifi_only_streaming}
               onChange={(value) => void update({ wifi_only_streaming: value })}
             />
             <Toggle
-              label="Data saver"
+              label={t("Data saver")}
               checked={settings.data_saver}
               onChange={(value) => void update({ data_saver: value })}
             />
             <SelectField
-              label="Default playback speed"
+              label={t("Default playback speed")}
               value={settings.playback_speed}
               options={[0.75, 1, 1.25, 1.5, 2].map((value) => ({ value, label: `${value}×` }))}
               onChange={(value) => void update({ playback_speed: Number(value) })}
@@ -1048,10 +1053,14 @@ function SectionContent({
       );
     case "appearance":
       return (
-        <Panel title="Appearance" description="Make STREAM+ feel like yours." onBack={onBack}>
-          <Group title="Theme">
+        <Panel
+          title={t("Appearance")}
+          description={t("Make STREAM+ feel like yours.")}
+          onBack={onBack}
+        >
+          <Group title={t("Theme")}>
             <SelectField
-              label="Theme"
+              label={t("Theme")}
               value={settings.theme}
               options={["dark", "light", "system"].map((value) => ({
                 value,
@@ -1060,7 +1069,7 @@ function SectionContent({
               onChange={(value) => void update({ theme: value as ProfileSettings["theme"] })}
             />
             <SelectField
-              label="Accent color"
+              label={t("Accent color")}
               value={settings.accent}
               options={["red", "blue", "purple", "green", "orange"].map((value) => ({
                 value,
@@ -1069,17 +1078,17 @@ function SectionContent({
               onChange={(value) => void update({ accent: value as ProfileSettings["accent"] })}
             />
             <Toggle
-              label="Reduce motion"
+              label={t("Reduce motion")}
               checked={settings.reduce_motion}
               onChange={(value) => void update({ reduce_motion: value })}
             />
           </Group>
-          <Group title="Screen">
+          <Group title={t("Screen")}>
             <DisplayModeField />
           </Group>
-          <Group title="Home layout">
+          <Group title={t("Home layout")}>
             <SelectField
-              label="Grid density"
+              label={t("Grid density")}
               value={settings.grid_density}
               options={[
                 { value: "comfortable", label: "Comfortable" },
@@ -1095,23 +1104,23 @@ function SectionContent({
     case "notifications":
       return (
         <Panel
-          title="Notifications"
-          description="Control reminders for this profile."
+          title={t("Notifications")}
+          description={t("Control reminders for this profile.")}
           onBack={onBack}
         >
           <Group>
             <Toggle
-              label="New releases"
+              label={t("New releases")}
               checked={settings.notify_new_releases}
               onChange={(value) => void update({ notify_new_releases: value })}
             />
             <Toggle
-              label="Recommendations"
+              label={t("Recommendations")}
               checked={settings.notify_recommendations}
               onChange={(value) => void update({ notify_recommendations: value })}
             />
             <Toggle
-              label="Continue Watching reminders"
+              label={t("Continue Watching reminders")}
               checked={settings.notify_continue_watching}
               onChange={(value) => void update({ notify_continue_watching: value })}
             />
@@ -1121,11 +1130,11 @@ function SectionContent({
     case "downloads":
       return (
         <Panel
-          title="Downloads & Storage"
-          description="Manage local storage preferences."
+          title={t("Downloads & Storage")}
+          description={t("Manage local storage preferences.")}
           onBack={onBack}
         >
-          <Group title="Storage used">
+          <Group title={t("Storage used")}>
             <div className="p-4">
               <div className="flex items-end justify-between">
                 <span className="text-sm font-bold text-foreground">{t("On this device")}</span>
@@ -1139,9 +1148,9 @@ function SectionContent({
               </p>
             </div>
           </Group>
-          <Group title="Download preferences">
+          <Group title={t("Download preferences")}>
             <SelectField
-              label="Download quality"
+              label={t("Download quality")}
               value={settings.download_quality}
               options={[
                 { value: "standard", label: "Standard" },
@@ -1152,7 +1161,7 @@ function SectionContent({
               }
             />
             <Toggle
-              label="Download over Wi-Fi only"
+              label={t("Download over Wi-Fi only")}
               checked={settings.download_wifi_only}
               onChange={(value) => void update({ download_wifi_only: value })}
             />
@@ -1162,9 +1171,9 @@ function SectionContent({
                 triggerHaptic("medium");
                 try {
                   sessionStorage.clear();
-                  notify("Application cache cleared (0 MB remaining)");
+                  notify(t("Application cache cleared (0 MB remaining)"));
                 } catch {
-                  notify("Application cache cleared");
+                  notify(t("Application cache cleared"));
                 }
               }}
               className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-red-300 hover:bg-foreground/[0.05] active:scale-[0.98] transition"
@@ -1237,7 +1246,11 @@ function ProfilePanel({
   };
 
   return (
-    <Panel title="Edit Profile" description="Your profile name and session." onBack={onBack}>
+    <Panel
+      title={t("Edit Profile")}
+      description={t("Your profile name and session.")}
+      onBack={onBack}
+    >
       <div className="card-soft mb-5 flex items-center gap-4 rounded-3xl p-5">
         <ProfileAvatar profile={profile} className="size-16 rounded-full text-2xl" />
         <div className="min-w-0">
@@ -1247,7 +1260,7 @@ function ProfilePanel({
           </p>
         </div>
       </div>
-      <Group title="Display name">
+      <Group title={t("Display name")}>
         <form
           className="flex gap-2 p-4"
           onSubmit={(event) => {
@@ -1285,10 +1298,12 @@ function ProfilePanel({
           )}
         </p>
       </Group>
-      <Group title="Session">
+      <Group title={t("Session")}>
         <Toggle
-          label="Kids Mode"
-          description="Only child-friendly titles. Leaving Kids Mode asks for the parental PIN when one is set."
+          label={t("Kids Mode")}
+          description={t(
+            "Only child-friendly titles. Leaving Kids Mode asks for the parental PIN when one is set.",
+          )}
           checked={profile.isKids}
           onChange={() => onToggleKids()}
         />
@@ -1323,17 +1338,22 @@ function LanguagePanel({
   update: SectionContentProps["update"];
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   return (
-    <Panel title="Language" description="Choose your preferred languages." onBack={onBack}>
+    <Panel
+      title={t("Language")}
+      description={t("Choose your preferred languages.")}
+      onBack={onBack}
+    >
       <Group>
         <SelectField
-          label="Interface language"
+          label={t("Interface language")}
           value={settings.interface_language}
           options={LANGUAGES}
           onChange={(value) => void update({ interface_language: value })}
         />
         <SelectField
-          label="Content language"
+          label={t("Content language")}
           value={settings.content_language}
           options={LANGUAGES}
           onChange={(value) => void update({ content_language: value })}
@@ -1355,13 +1375,13 @@ function SubtitlesPanel({
   const { t } = useTranslation();
   return (
     <Panel
-      title="Subtitles & Audio"
-      description="Choose how dialogue appears and sounds."
+      title={t("Subtitles & Audio")}
+      description={t("Choose how dialogue appears and sounds.")}
       onBack={onBack}
     >
-      <Group title="Defaults">
+      <Group title={t("Defaults")}>
         <SelectField
-          label="Subtitles"
+          label={t("Subtitles")}
           value={settings.subtitles}
           options={[
             { value: "off", label: "Off" },
@@ -1371,27 +1391,27 @@ function SubtitlesPanel({
           onChange={(value) => void update({ subtitles: value as ProfileSettings["subtitles"] })}
         />
         <SelectField
-          label="Subtitle language"
+          label={t("Subtitle language")}
           value={settings.subtitle_language}
           options={LANGUAGES}
           onChange={(value) => void update({ subtitle_language: value })}
         />
         <SelectField
-          label="Audio language"
+          label={t("Audio language")}
           value={settings.audio_language}
           options={LANGUAGES}
           onChange={(value) => void update({ audio_language: value })}
         />
         <Toggle
-          label="Audio description"
-          description="Narrated descriptions when supported"
+          label={t("Audio description")}
+          description={t("Narrated descriptions when supported")}
           checked={settings.audio_description}
           onChange={(value) => void update({ audio_description: value })}
         />
       </Group>
-      <Group title="Subtitle appearance">
+      <Group title={t("Subtitle appearance")}>
         <SelectField
-          label="Text size"
+          label={t("Text size")}
           value={settings.subtitle_size}
           options={["S", "M", "L", "XL"].map((value) => ({ value, label: value }))}
           onChange={(value) =>
@@ -1399,7 +1419,7 @@ function SubtitlesPanel({
           }
         />
         <SelectField
-          label="Text color"
+          label={t("Text color")}
           value={settings.subtitle_color}
           options={["white", "yellow", "cyan"].map((value) => ({
             value,
@@ -1410,7 +1430,7 @@ function SubtitlesPanel({
           }
         />
         <SelectField
-          label="Background"
+          label={t("Background")}
           value={settings.subtitle_background}
           options={["none", "box", "shadow"].map((value) => ({
             value,
@@ -1423,7 +1443,7 @@ function SubtitlesPanel({
           }
         />
         <SelectField
-          label="Edge style"
+          label={t("Edge style")}
           value={settings.subtitle_edge}
           options={["none", "outline", "raised"].map((value) => ({
             value,
@@ -1462,8 +1482,12 @@ function ParentalPanel({
   const { t } = useTranslation();
   const blocked = settings.blocked_titles;
   return (
-    <Panel title="Parental Controls" description="Set boundaries for this profile." onBack={onBack}>
-      <Group title="Maturity level">
+    <Panel
+      title={t("Parental Controls")}
+      description={t("Set boundaries for this profile.")}
+      onBack={onBack}
+    >
+      <Group title={t("Maturity level")}>
         <Choice
           value={settings.maturity_level}
           options={[
@@ -1481,7 +1505,7 @@ function ParentalPanel({
           )}
         </p>
       </Group>
-      <Group title="PIN protection">
+      <Group title={t("PIN protection")}>
         <button
           type="button"
           onClick={onPin}
@@ -1494,24 +1518,24 @@ function ParentalPanel({
           <ChevronRight className="size-4 text-foreground/30" />
         </button>
         <Toggle
-          label="Require PIN to switch away from Kids"
+          label={t("Require PIN to switch away from Kids")}
           checked={settings.require_pin_to_switch}
           onChange={(value) => void update({ require_pin_to_switch: value })}
         />
         <Toggle
-          label="Lock this profile"
-          description="Require the PIN before opening it"
+          label={t("Lock this profile")}
+          description={t("Require the PIN before opening it")}
           checked={settings.profile_locked}
           onChange={(value) => void update({ profile_locked: value })}
         />
         <Toggle
-          label="Show 18+ content"
-          description="Display mature titles and 18+ section in navigation"
+          label={t("Show 18+ content")}
+          description={t("Display mature titles and 18+ section in navigation")}
           checked={settings.mature_content}
           onChange={(value) => void update({ mature_content: value })}
         />
       </Group>
-      <Group title="Blocked titles">
+      <Group title={t("Blocked titles")}>
         <BlockedTitlesPicker
           blocked={blocked}
           onChange={(next) => void update({ blocked_titles: next })}
@@ -1541,8 +1565,8 @@ function ActivityPanel({
   };
   return (
     <Panel
-      title="Viewing Activity"
-      description="Only this profile's history is shown here."
+      title={t("Viewing Activity")}
+      description={t("Only this profile's history is shown here.")}
       onBack={onBack}
     >
       <div className="mb-3 flex justify-end">
@@ -1610,9 +1634,9 @@ function ActivityPanel({
           </div>
         )}
       </Group>
-      <Group title="Continue Watching">
+      <Group title={t("Continue Watching")}>
         <Toggle
-          label="Show continue-watching reminders"
+          label={t("Show continue-watching reminders")}
           checked={settings.notify_continue_watching}
           onChange={(value) => void update({ notify_continue_watching: value })}
         />
@@ -1633,7 +1657,7 @@ function MyListPanel({ onBack }: { onBack: () => void }) {
     [items, sort],
   );
   return (
-    <Panel title="My List" description="Saved titles for this profile." onBack={onBack}>
+    <Panel title={t("My List")} description={t("Saved titles for this profile.")} onBack={onBack}>
       <div className="mb-3 flex justify-end">
         <select
           value={sort}
@@ -1719,8 +1743,8 @@ function LegalPanel({ onBack }: { onBack: () => void }) {
   ];
   return (
     <Panel
-      title="Legal and Policies"
-      description="A plain-language summary of how STREAM+ works with your data."
+      title={t("Legal and Policies")}
+      description={t("A plain-language summary of how STREAM+ works with your data.")}
       onBack={onBack}
     >
       <Group>
@@ -1753,8 +1777,12 @@ function HelpPanel({ onBack }: { onBack: () => void }) {
     ],
   ];
   return (
-    <Panel title="Help & About" description="Answers and device information." onBack={onBack}>
-      <Group title="Frequently asked questions">
+    <Panel
+      title={t("Help & About")}
+      description={t("Answers and device information.")}
+      onBack={onBack}
+    >
+      <Group title={t("Frequently asked questions")}>
         {faqs.map(([question, answer], index) => (
           <div key={question} className="border-b border-foreground/[0.06] last:border-0">
             <button
@@ -1774,7 +1802,7 @@ function HelpPanel({ onBack }: { onBack: () => void }) {
           </div>
         ))}
       </Group>
-      <Group title="About">
+      <Group title={t("About")}>
         <div className="flex items-center gap-3 px-4 py-4">
           <Info className="size-4 text-primary" />
           <span className="flex-1 text-sm font-semibold text-foreground">STREAM+</span>

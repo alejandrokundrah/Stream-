@@ -7,6 +7,7 @@ import { registerOverlayClose } from "../lib/overlay";
 import { triggerHaptic } from "../lib/haptics";
 import { EmbeddedPlayerFrame } from "./EmbeddedPlayerFrame";
 
+import { useTranslation } from "../lib/i18n";
 export type SportsStream = { name: string; url: string };
 
 type SportsPlayerModalProps = {
@@ -16,6 +17,7 @@ type SportsPlayerModalProps = {
 };
 
 function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProps) {
+  const { t } = useTranslation();
   const [streamIndex, setStreamIndex] = useState(0);
   const [showSources, setShowSources] = useState(false);
   const [nonce, setNonce] = useState(0);
@@ -41,7 +43,7 @@ function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProp
           type="button"
           onClick={close}
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground"
-          aria-label="Close player"
+          aria-label={t("Close player")}
         >
           <ChevronDown className="size-5" />
         </button>
@@ -52,7 +54,7 @@ function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProp
           type="button"
           onClick={() => setShowSources((value) => !value)}
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground"
-          aria-label="Choose stream source"
+          aria-label={t("Choose stream source")}
           aria-expanded={showSources}
         >
           <Server className="size-4" />
@@ -61,7 +63,7 @@ function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProp
           type="button"
           onClick={() => void openExternal(activeStream.url)}
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground"
-          aria-label="Open stream in browser"
+          aria-label={t("Open stream in browser")}
         >
           <ExternalLink className="size-4" />
         </button>
@@ -69,7 +71,7 @@ function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProp
           type="button"
           onClick={close}
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground"
-          aria-label="Close player"
+          aria-label={t("Close player")}
         >
           <X className="size-4" />
         </button>
@@ -110,11 +112,12 @@ function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProp
                   <ExternalLink className="size-7" />
                 </div>
                 <h3 className="mt-4 font-display text-lg font-bold text-foreground">
-                  Continue in browser
+                  {t("Continue in browser")}
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-foreground/60">
-                  This live provider does not allow playback inside Android’s embedded web view.
-                  Opening it in your browser is required for the player controls to work.
+                  {t(
+                    "This live provider does not allow playback inside Android’s embedded web view. Opening it in your browser is required for the player controls to work.",
+                  )}
                 </p>
                 <button
                   type="button"
@@ -122,7 +125,7 @@ function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProp
                   className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-white shadow-lg shadow-primary/20 active:scale-[0.98]"
                 >
                   <ExternalLink className="size-4" />
-                  Open live match
+                  {t("Open live match")}
                 </button>
                 <p className="mt-3 text-[10px] text-foreground/35">Source: {activeStream.name}</p>
               </div>
@@ -135,7 +138,7 @@ function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProp
               className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg bg-black/75 px-2.5 py-2 text-[10px] font-bold text-white/80 backdrop-blur hover:text-white"
             >
               <ExternalLink className="size-3" />
-              Trouble with controls?
+              {t("Trouble with controls?")}
             </button>
           </div>
         </div>

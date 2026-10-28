@@ -47,6 +47,7 @@ function ClipCard({
   onToggleMute: () => void;
   onToggleSaved: () => void;
 }) {
+  const { t } = useTranslation();
   const { mountRef, ready, playing, failed, progress, togglePlayback, seek } = useClipPlayer({
     videoKey: clip.videoKey,
     active,
@@ -136,7 +137,7 @@ function ClipCard({
         >
           {saved ? <Check className="size-7" strokeWidth={2.4} /> : <Plus className="size-7" />}
         </RoundButton>
-        <RoundButton label="Share" onClick={() => void share()}>
+        <RoundButton label={t("Share")} onClick={() => void share()}>
           <Send className="size-6" />
         </RoundButton>
       </div>
@@ -166,7 +167,7 @@ function ClipCard({
                   onClick={() => setExpanded(false)}
                   className="ml-1.5 font-bold"
                 >
-                  less
+                  {t("less")}
                 </button>
               )}
             </p>
@@ -200,7 +201,7 @@ function ClipCard({
         <div className="mt-3 flex items-center gap-3 pr-28">
           <div
             role="slider"
-            aria-label="Trailer progress"
+            aria-label={t("Trailer progress")}
             aria-valuemin={0}
             aria-valuemax={Math.round(progress.duration)}
             aria-valuenow={Math.round(progress.current)}
@@ -464,7 +465,7 @@ function ClipsPage() {
             <div className="absolute inset-0 grid place-items-center text-white/80">
               <div className="flex flex-col items-center gap-3">
                 <Loader2 className="size-9 animate-spin" />
-                <p className="text-sm font-medium">Loading trailers…</p>
+                <p className="text-sm font-medium">{t("Loading trailers…")}</p>
               </div>
             </div>
           )}
@@ -472,14 +473,16 @@ function ClipsPage() {
           {isError && (
             <div className="absolute inset-0 grid place-items-center px-8 text-center text-white">
               <div>
-                <p className="font-display text-xl font-bold">Clips are temporarily unavailable.</p>
-                <p className="mt-1 text-sm text-white/70">Please try again in a moment.</p>
+                <p className="font-display text-xl font-bold">
+                  {t("Clips are temporarily unavailable.")}
+                </p>
+                <p className="mt-1 text-sm text-white/70">{t("Please try again in a moment.")}</p>
                 <button
                   type="button"
                   onClick={() => void refetch()}
                   className="mt-5 h-11 rounded-full bg-white px-6 text-sm font-semibold text-black active:scale-95"
                 >
-                  Try again
+                  {t("Try again")}
                 </button>
               </div>
             </div>
@@ -489,7 +492,9 @@ function ClipsPage() {
             <div className="absolute inset-0 grid place-items-center px-8 text-center text-white">
               <div>
                 <Film className="mx-auto size-10 text-white/60" strokeWidth={1.5} />
-                <p className="mt-3 font-display text-xl font-bold">No trailers to show here yet.</p>
+                <p className="mt-3 font-display text-xl font-bold">
+                  {t("No trailers to show here yet.")}
+                </p>
               </div>
             </div>
           )}

@@ -6,6 +6,7 @@ import { PasswordField } from "../components/PasswordField";
 import { authClient, type AuthSession } from "../lib/auth-client";
 import { triggerHaptic } from "../lib/haptics";
 
+import { useTranslation } from "../lib/i18n";
 export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/account")({
 });
 
 function AccountPage() {
+  const { t } = useTranslation();
   const [session, setSession] = useState<AuthSession | null | undefined>(undefined);
 
   useEffect(() => {
@@ -38,7 +40,7 @@ function AccountPage() {
 
   if (session === undefined) {
     return (
-      <PageShell title="Change Password" width="max-w-xl">
+      <PageShell title={t("Change Password")} width="max-w-xl">
         <div className="space-y-4 px-5 pt-4" aria-hidden="true">
           <div className="skeleton h-14 rounded-2xl" />
           <div className="skeleton h-14 rounded-2xl" />
@@ -52,21 +54,22 @@ function AccountPage() {
 }
 
 function SignedOut() {
+  const { t } = useTranslation();
   return (
-    <PageShell title="Change Password" width="max-w-xl">
+    <PageShell title={t("Change Password")} width="max-w-xl">
       <div className="flex flex-col items-center px-5 pt-16 text-center">
         <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
           <LockKeyhole className="size-10" strokeWidth={1.5} />
         </div>
-        <h2 className="mt-6 font-display text-2xl font-bold">Sign in to continue</h2>
+        <h2 className="mt-6 font-display text-2xl font-bold">{t("Sign in to continue")}</h2>
         <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-          You need to be signed in to change your account password.
+          {t("You need to be signed in to change your account password.")}
         </p>
         <Link
           to="/signin"
           className="mt-8 flex h-14 w-full max-w-xs items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground transition active:scale-[0.98]"
         >
-          Sign in
+          {t("Sign in")}
         </Link>
       </div>
     </PageShell>
@@ -98,6 +101,7 @@ function strengthOf(password: string) {
 }
 
 function ChangePasswordScreen({ email }: { email: string }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -125,7 +129,7 @@ function ChangePasswordScreen({ email }: { email: string }) {
       const check = await authClient.signInWithPassword({ email, password: current });
       if (check.error) {
         triggerHaptic("heavy");
-        setError("Your current password is not correct.");
+        setError(t("Your current password is not correct."));
         return;
       }
       const update = await authClient.updateUser({ password: next });
@@ -141,7 +145,7 @@ function ChangePasswordScreen({ email }: { email: string }) {
       setDone(true);
     } catch (caught) {
       console.error("Password change request failed", caught);
-      setError("We couldn’t reach the account service. Please try again.");
+      setError(t("We couldn’t reach the account service. Please try again."));
     } finally {
       setPending(false);
     }
@@ -149,14 +153,14 @@ function ChangePasswordScreen({ email }: { email: string }) {
 
   if (done) {
     return (
-      <PageShell title="Change Password" width="max-w-xl">
+      <PageShell title={t("Change Password")} width="max-w-xl">
         <div className="flex flex-col items-center px-5 pt-16 text-center">
           <div className="flex size-20 items-center justify-center rounded-full bg-emerald-400/10 text-emerald-400">
             <CircleCheck className="size-10" strokeWidth={1.6} />
           </div>
-          <h2 className="mt-6 font-display text-2xl font-bold">Password updated</h2>
+          <h2 className="mt-6 font-display text-2xl font-bold">{t("Password updated")}</h2>
           <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-            Use your new password the next time you sign in on any device.
+            {t("Use your new password the next time you sign in on any device.")}
           </p>
           <button
             type="button"
@@ -166,7 +170,7 @@ function ChangePasswordScreen({ email }: { email: string }) {
             }}
             className="mt-8 flex h-14 w-full max-w-xs items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground transition active:scale-[0.98]"
           >
-            Back to settings
+            {t("Back to settings")}
           </button>
         </div>
       </PageShell>
@@ -174,38 +178,38 @@ function ChangePasswordScreen({ email }: { email: string }) {
   }
 
   return (
-    <PageShell title="Change Password" width="max-w-xl">
+    <PageShell title={t("Change Password")} width="max-w-xl">
       <form onSubmit={submit} className="space-y-6 px-5 pt-4">
         <div className="card-soft flex items-center gap-4 rounded-3xl p-4">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
             <UserRound className="size-6" strokeWidth={1.7} />
           </div>
           <div className="min-w-0">
-            <p className="eyebrow">Signed in as</p>
+            <p className="eyebrow">{t("Signed in as")}</p>
             <p className="mt-1 truncate text-[15px] font-semibold">{email}</p>
           </div>
         </div>
 
         <PasswordField
-          label="Current password"
+          label={t("Current password")}
           value={current}
           onChange={setCurrent}
           autoComplete="current-password"
-          placeholder="Enter current password"
+          placeholder={t("Enter current password")}
         />
 
         <div className="space-y-3">
           <PasswordField
-            label="New password"
+            label={t("New password")}
             value={next}
             onChange={setNext}
             autoComplete="new-password"
-            placeholder="Create a new password"
+            placeholder={t("Create a new password")}
             invalid={sameAsCurrent}
           />
           {sameAsCurrent && (
             <p className="text-xs text-destructive">
-              Your new password must be different from the current one.
+              {t("Your new password must be different from the current one.")}
             </p>
           )}
           <div aria-live="polite">
@@ -218,7 +222,9 @@ function ChangePasswordScreen({ email }: { email: string }) {
               ))}
             </div>
             <p className={`mt-2 text-xs font-semibold ${meter.text}`}>
-              {next ? `Password strength: ${meter.label}` : "Choose a strong password"}
+              {next
+                ? t("Password strength: {strength}", { strength: t(meter.label) })
+                : t("Choose a strong password")}
             </p>
           </div>
           <ul className="card-soft space-y-2.5 rounded-2xl p-4">
@@ -234,7 +240,7 @@ function ChangePasswordScreen({ email }: { email: string }) {
                   >
                     {met && <Check className="size-3.5" strokeWidth={3} />}
                   </span>
-                  {rule.label}
+                  {t(rule.label)}
                 </li>
               );
             })}
@@ -243,14 +249,16 @@ function ChangePasswordScreen({ email }: { email: string }) {
 
         <div className="space-y-2">
           <PasswordField
-            label="Confirm new password"
+            label={t("Confirm new password")}
             value={confirm}
             onChange={setConfirm}
             autoComplete="new-password"
-            placeholder="Repeat new password"
+            placeholder={t("Repeat new password")}
             invalid={mismatch}
           />
-          {mismatch && <p className="text-xs text-destructive">The passwords don’t match.</p>}
+          {mismatch && (
+            <p className="text-xs text-destructive">{t("The passwords don’t match.")}</p>
+          )}
         </div>
 
         <button
@@ -265,9 +273,9 @@ function ChangePasswordScreen({ email }: { email: string }) {
         >
           <ShieldCheck className="size-6 shrink-0 text-foreground" strokeWidth={1.7} />
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold">Sign out other devices</span>
+            <span className="block text-[15px] font-semibold">{t("Sign out other devices")}</span>
             <span className="mt-0.5 block text-xs text-muted-foreground">
-              Anyone using your old password is signed out.
+              {t("Anyone using your old password is signed out.")}
             </span>
           </span>
           <span

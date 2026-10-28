@@ -7,6 +7,7 @@ import { authClient, type AuthSession } from "../lib/auth-client";
 import { deleteAccount } from "../lib/delete-account";
 import { triggerHaptic } from "../lib/haptics";
 
+import { useTranslation } from "../lib/i18n";
 export const Route = createFileRoute("/delete-account")({
   ssr: false,
   head: () => ({
@@ -27,6 +28,7 @@ const LOSSES = [
 ];
 
 function DeleteAccountPage() {
+  const { t } = useTranslation();
   const [session, setSession] = useState<AuthSession | null | undefined>(undefined);
 
   useEffect(() => {
@@ -65,15 +67,15 @@ function DeleteAccountPage() {
           <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
             <LockKeyhole className="size-10" strokeWidth={1.5} />
           </div>
-          <h2 className="mt-6 font-display text-2xl font-bold">Sign in to continue</h2>
+          <h2 className="mt-6 font-display text-2xl font-bold">{t("Sign in to continue")}</h2>
           <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-            You need to be signed in to delete your account.
+            {t("You need to be signed in to delete your account.")}
           </p>
           <Link
             to="/signin"
             className="mt-8 flex h-14 w-full max-w-xs items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground transition active:scale-[0.98]"
           >
-            Sign in
+            {t("Sign in")}
           </Link>
         </div>
       </PageShell>
@@ -84,6 +86,7 @@ function DeleteAccountPage() {
 }
 
 function DeleteAccountScreen({ email }: { email: string }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -116,7 +119,7 @@ function DeleteAccountScreen({ email }: { email: string }) {
             <UserRound className="size-6" strokeWidth={1.7} />
           </div>
           <div className="min-w-0">
-            <p className="eyebrow">Signed in as</p>
+            <p className="eyebrow">{t("Signed in as")}</p>
             <p className="mt-1 truncate text-[15px] font-semibold">{email}</p>
           </div>
         </div>
@@ -124,10 +127,10 @@ function DeleteAccountScreen({ email }: { email: string }) {
         <div className="rounded-3xl border border-destructive/40 bg-destructive/10 p-5">
           <div className="flex items-center gap-3">
             <TriangleAlert className="size-6 shrink-0 text-destructive" strokeWidth={1.8} />
-            <h2 className="font-display text-lg font-bold">This can’t be undone</h2>
+            <h2 className="font-display text-lg font-bold">{t("This can’t be undone")}</h2>
           </div>
           <p className="mt-3 text-sm text-foreground/80">
-            Deleting your account permanently removes:
+            {t("Deleting your account permanently removes:")}
           </p>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-foreground/80">
             {LOSSES.map((loss) => (
@@ -135,21 +138,23 @@ function DeleteAccountScreen({ email }: { email: string }) {
             ))}
           </ul>
           <p className="mt-3 text-sm text-foreground/80">
-            You can create a new account with the same email later, but none of this comes back.
+            {t(
+              "You can create a new account with the same email later, but none of this comes back.",
+            )}
           </p>
         </div>
 
         <PasswordField
-          label="Your password"
+          label={t("Your password")}
           value={password}
           onChange={setPassword}
           autoComplete="current-password"
-          placeholder="Enter your password"
+          placeholder={t("Enter your password")}
         />
 
         <label className="block">
           <span className="mb-2 block text-sm font-semibold text-foreground">
-            Type DELETE to confirm
+            {t("Type DELETE to confirm")}
           </span>
           <input
             value={confirmation}
@@ -157,7 +162,7 @@ function DeleteAccountScreen({ email }: { email: string }) {
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            placeholder="DELETE"
+            placeholder={t("DELETE")}
             className="h-14 w-full rounded-2xl border border-foreground/15 bg-surface px-4 text-base outline-none transition placeholder:text-muted-foreground focus:border-destructive"
           />
         </label>
@@ -184,7 +189,7 @@ function DeleteAccountScreen({ email }: { email: string }) {
             }}
             className="flex h-14 w-full items-center justify-center rounded-full border border-foreground/15 text-base font-semibold transition active:scale-[0.98]"
           >
-            Keep my account
+            {t("Keep my account")}
           </button>
         </div>
       </form>

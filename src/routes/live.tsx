@@ -603,7 +603,7 @@ function LiveTvPage() {
 
   return (
     <>
-      <PageShell title="Live TV">
+      <PageShell title={t("Live TV")}>
         {/* Desktop and TV banner; phones have none */}
         <DesktopLiveHero
           channelCount={allChannels.length}
@@ -617,7 +617,7 @@ function LiveTvPage() {
           <SearchField
             value={query}
             onChange={setQuery}
-            placeholder="Search live channels…"
+            placeholder={t("Search live channels…")}
             className="min-w-0 flex-1"
           />
           {countryOptions.length > 1 && (
@@ -635,7 +635,7 @@ function LiveTvPage() {
           <SearchField
             value={query}
             onChange={setQuery}
-            placeholder="Search live channels…"
+            placeholder={t("Search live channels…")}
             className="flex-1"
           />
           <ImportPlaylistButton onImport={handleImport} isImporting={isImporting} />
@@ -705,14 +705,14 @@ function LiveTvPage() {
           {localFailed && channels.length === 0 && importedChannels.length === 0 && (
             <StateMessage
               icon={Tv}
-              title="Live TV is unavailable"
+              title={t("Live TV is unavailable")}
               text="The channel lists couldn't be loaded. Check your connection and try again."
             />
           )}
           {category === FAVORITES && favoriteChannelIds.size === 0 && !localLoading && (
             <StateMessage
               icon={Heart}
-              title="No favorite channels yet"
+              title={t("No favorite channels yet")}
               text="Tap the heart on a channel to save it here. Your favorites are saved to your profile."
             />
           )}
@@ -723,7 +723,7 @@ function LiveTvPage() {
             !(category === FAVORITES && favoriteChannelIds.size === 0) && (
               <StateMessage
                 icon={Tv}
-                title="No channels found"
+                title={t("No channels found")}
                 text="Try a different search, category or country."
               />
             )}
@@ -741,7 +741,11 @@ function LiveTvPage() {
                   />
                 ))}
               </div>
-              <LoadMore sentinelRef={loadMoreRef} loading={hasMore} label="Loading channels…" />
+              <LoadMore
+                sentinelRef={loadMoreRef}
+                loading={hasMore}
+                label={t("Loading channels…")}
+              />
             </>
           )}
         </section>

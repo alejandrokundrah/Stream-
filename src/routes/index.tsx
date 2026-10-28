@@ -425,7 +425,7 @@ function StreamApp() {
         {!kidsOnly && recentlyWatched.length > 0 && (
           <div className="text-left">
             <ContinueWatchingRail
-              title="Continue Watching"
+              title={t("Continue Watching")}
               items={recentlyWatched}
               onPlay={(item) => {
                 triggerHaptic("medium");
@@ -486,7 +486,7 @@ function StreamApp() {
         {/* Continue Watching Rail */}
         {!kidsOnly && recentlyWatched.length > 0 && (
           <ContinueWatchingRail
-            title="Continue Watching"
+            title={t("Continue Watching")}
             items={recentlyWatched}
             onPlay={(item) => {
               triggerHaptic("medium");
@@ -502,7 +502,7 @@ function StreamApp() {
 
         <div className="mt-7 space-y-8 sm:space-y-12">
           <TitleRail
-            title="Recommended for you"
+            title={t("Recommended for you")}
             items={recommended}
             seeMoreHref="/explore"
             savedTitles={savedTitles}
@@ -520,7 +520,7 @@ function StreamApp() {
           {/* Trending Now */}
           <div id="trending-section">
             <TitleRail
-              title="Trending Now"
+              title={t("Trending Now")}
               items={catalog.slice(0, 14)}
               seeMoreHref="/explore"
               savedTitles={savedTitles}
@@ -536,7 +536,7 @@ function StreamApp() {
           {/* Action Movies */}
           <div id="action-section">
             <TitleRail
-              title="Action & Adventure"
+              title={t("Action & Adventure")}
               items={visibleAction}
               seeMoreHref="/movies"
               savedTitles={savedTitles}
@@ -546,7 +546,7 @@ function StreamApp() {
 
           {/* Spotlight Features — wide backdrop rail */}
           <section>
-            <SectionHeading title="Spotlight Features" />
+            <SectionHeading title={t("Spotlight Features")} />
             <div className="touch-rail no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
               {catalog.slice(12, 20).map((item) => {
                 const mediaKind = item.mediaType === "tv" ? "tv" : "movie";
@@ -585,7 +585,7 @@ function StreamApp() {
           {/* Sci-Fi */}
           <div id="scifi-section">
             <TitleRail
-              title="Sci-Fi & Cyberpunk"
+              title={t("Sci-Fi & Cyberpunk")}
               items={visibleSciFi}
               seeMoreHref="/explore"
               savedTitles={savedTitles}
@@ -596,7 +596,7 @@ function StreamApp() {
           {/* Anime & Animation */}
           <div id="anime-section">
             <TitleRail
-              title="Top Anime Series"
+              title={t("Top Anime Series")}
               items={visibleAnime}
               seeMoreHref="/series"
               savedTitles={savedTitles}
@@ -607,7 +607,7 @@ function StreamApp() {
           {/* Horror */}
           <div id="horror-section">
             <TitleRail
-              title="Horror & Thrillers"
+              title={t("Horror & Thrillers")}
               items={visibleHorror}
               seeMoreHref="/explore"
               savedTitles={savedTitles}
@@ -617,7 +617,7 @@ function StreamApp() {
 
           {/* 90-Minute Movies */}
           <TitleRail
-            title="90-Minute Crazy Movies"
+            title={t("90-Minute Crazy Movies")}
             items={visibleNinetyMinute}
             seeMoreHref="/movies"
             savedTitles={savedTitles}
@@ -956,7 +956,7 @@ function TopSearches({ items, onPlay }: { items: Title[]; onPlay: (title: Title)
 
   return (
     <section>
-      <SectionHeading title="Top Searches" seeMoreHref="/top-searches" />
+      <SectionHeading title={t("Top Searches")} seeMoreHref="/top-searches" />
       <ul className="space-y-3 px-5">
         {items.map((title) => (
           <li key={title.id} className="flex items-center gap-4">
@@ -1013,7 +1013,7 @@ function TopTen({
   const { t } = useTranslation();
   return (
     <section>
-      <SectionHeading title="Top 10 Today" />
+      <SectionHeading title={t("Top 10 Today")} />
       <div className="touch-rail no-scrollbar flex snap-x snap-mandatory gap-1 overflow-x-auto px-5 pb-3 pt-2 [scrollbar-width:none]">
         {items.slice(0, 10).map((title, index) => {
           const mediaKind = title.mediaType === "tv" ? "tv" : "movie";

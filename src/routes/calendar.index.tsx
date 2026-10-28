@@ -18,6 +18,7 @@ import {
   type WatchPlan,
 } from "../lib/watch-plan";
 
+import { useTranslation } from "../lib/i18n";
 export const Route = createFileRoute("/calendar/")({
   head: () => ({
     meta: [
@@ -39,6 +40,7 @@ function download(plan: WatchPlan) {
 }
 
 function PlanCard({ plan, profileId }: { plan: WatchPlan; profileId: string | undefined }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const today = toDateString(new Date());
   const schedule = buildSchedule(plan.episodes, plan.startDate, plan.days, plan.perDay);
@@ -113,7 +115,7 @@ function PlanCard({ plan, profileId }: { plan: WatchPlan; profileId: string | un
                   className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground active:scale-95"
                 >
                   <Play className="size-4 fill-current" />
-                  Watch
+                  {t("Watch")}
                 </Link>
               ) : null;
             })()}
@@ -136,7 +138,7 @@ function PlanCard({ plan, profileId }: { plan: WatchPlan; profileId: string | un
             <li key={day.date} className={`px-5 py-3 ${day.date === today ? "bg-primary/10" : ""}`}>
               <p className="text-sm font-bold">
                 {formatDay(day.date)}
-                {day.date === today && <span className="ml-2 text-primary">Today</span>}
+                {day.date === today && <span className="ml-2 text-primary">{t("Today")}</span>}
               </p>
               <ul className="mt-1">
                 {day.items.map((ep) => {
@@ -184,15 +186,16 @@ function PlanCard({ plan, profileId }: { plan: WatchPlan; profileId: string | un
 }
 
 function CalendarPage() {
+  const { t } = useTranslation();
   const { activeProfile } = useProfiles();
   const { plans, ready } = useWatchPlans(activeProfile?.id);
 
   return (
-    <PageShell title="Watch calendar" width="max-w-3xl">
+    <PageShell title={t("Watch calendar")} width="max-w-3xl">
       {ready && plans.length === 0 ? (
         <StateMessage
           icon={CalendarDays}
-          title="No watch calendars yet"
+          title={t("No watch calendars yet")}
           text="Open a series and tap Plan to spread its episodes over the days you choose."
         />
       ) : (

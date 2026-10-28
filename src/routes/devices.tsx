@@ -22,6 +22,7 @@ import {
 } from "../lib/devices";
 import { supabase } from "../lib/supabase";
 
+import { useTranslation } from "../lib/i18n";
 export const Route = createFileRoute("/devices")({
   head: () => ({
     meta: [
@@ -50,6 +51,7 @@ function lastSeen(iso: string, now: number): string {
 }
 
 function DevicesPage() {
+  const { t } = useTranslation();
   const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
   const [devices, setDevices] = useState<DeviceRow[] | null>(null);
   const [error, setError] = useState("");
@@ -65,11 +67,13 @@ function DevicesPage() {
     } catch (failure) {
       console.error("Could not load devices:", failure);
       setError(
-        "Devices could not be loaded. If this keeps happening, the devices table may not be set up yet.",
+        t(
+          "Devices could not be loaded. If this keeps happening, the devices table may not be set up yet.",
+        ),
       );
       setDevices((current) => current ?? []);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let active = true;
@@ -95,7 +99,7 @@ function DevicesPage() {
       setDevices((current) => current?.filter((item) => item.id !== device.id) ?? null);
     } catch (failure) {
       console.error("Could not remove device:", failure);
-      setError("That device could not be removed. Please try again.");
+      setError(t("That device could not be removed. Please try again."));
     } finally {
       setBusyId(null);
     }
@@ -104,7 +108,9 @@ function DevicesPage() {
   const removeOthers = async () => {
     if (busyId) return;
     if (
-      !window.confirm("Sign out every other device? They will need the password to sign in again.")
+      !window.confirm(
+        t("Sign out every other device? They will need the password to sign in again."),
+      )
     )
       return;
     triggerHaptic("medium");
@@ -114,7 +120,7 @@ function DevicesPage() {
       await load();
     } catch (failure) {
       console.error("Could not sign out other devices:", failure);
-      setError("Other devices could not be signed out. Please try again.");
+      setError(t("Other devices could not be signed out. Please try again."));
     } finally {
       setBusyId(null);
     }
@@ -122,20 +128,20 @@ function DevicesPage() {
 
   if (signedIn === false) {
     return (
-      <PageShell title="Devices" width="max-w-xl">
+      <PageShell title={t("Devices")} width="max-w-xl">
         <div className="flex flex-col items-center px-5 pt-16 text-center">
           <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
             <LockKeyhole className="size-10" strokeWidth={1.5} />
           </div>
-          <h2 className="mt-6 font-display text-2xl font-bold">Sign in to continue</h2>
+          <h2 className="mt-6 font-display text-2xl font-bold">{t("Sign in to continue")}</h2>
           <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-            Sign in to see which devices are using your account.
+            {t("Sign in to see which devices are using your account.")}
           </p>
           <Link
             to="/signin"
             className="mt-8 flex h-14 w-full max-w-xs items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground"
           >
-            Sign in
+            {t("Sign in")}
           </Link>
         </div>
       </PageShell>
@@ -148,7 +154,7 @@ function DevicesPage() {
   ).length;
 
   return (
-    <PageShell title="Devices" width="max-w-xl">
+    <PageShell title={t("Devices")} width="max-w-xl">
       <div className="space-y-5 px-5 pt-4">
         <div className="card-soft flex items-center gap-4 rounded-3xl p-4">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -194,7 +200,7 @@ function DevicesPage() {
                     {device.name}
                     {mine && (
                       <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-primary">
-                        This device
+                        {t("This device")}
                       </span>
                     )}
                   </p>
@@ -233,9 +239,9 @@ function DevicesPage() {
         )}
 
         <p className="pb-4 text-xs leading-relaxed text-muted-foreground">
-          Don't recognise a device? Remove it and then change your password. A removed device signs
-          itself out the next time it opens STREAM+ (within a couple of minutes). "Sign out all
-          other devices" ends their sessions straight away.
+          {t(
+            'Don\'t recognise a device? Remove it and then change your password. A removed device signs itself out the next time it opens STREAM+ (within a couple of minutes). "Sign out all other devices" ends their sessions straight away.',
+          )}
         </p>
       </div>
     </PageShell>

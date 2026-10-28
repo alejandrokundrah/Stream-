@@ -17,6 +17,7 @@ import { filterMatureContent } from "../lib/library-supabase";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
 
+import { useTranslation } from "../lib/i18n";
 export const Route = createFileRoute("/series")({ ssr: false, component: SeriesPage });
 
 type Series = {
@@ -81,6 +82,7 @@ async function fetchSeries(
 }
 
 function SeriesPage() {
+  const { t } = useTranslation();
   const [selectedGenre, setSelectedGenre] = useState("All");
   const [query, setQuery] = useState("");
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -149,21 +151,21 @@ function SeriesPage() {
   }, [visibleSeries, query, selectedGenre, allowMature]);
 
   return (
-    <PageShell title="TV Series">
-      <SearchField value={query} onChange={setQuery} placeholder="Search TV series & shows…" />
+    <PageShell title={t("TV Series")}>
+      <SearchField value={query} onChange={setQuery} placeholder={t("Search TV series & shows…")} />
       <ChipRow options={genreOptions} value={selectedGenre} onChange={setSelectedGenre} />
 
       {isLoading && <GridSkeleton count={16} />}
 
       {isError && (
         <StateMessage
-          title="Series are temporarily unavailable."
+          title={t("Series are temporarily unavailable.")}
           text="Please try again in a moment."
         />
       )}
 
       {!isLoading && !isError && filteredSeries.length === 0 && (
-        <StateMessage icon={Search} title="No series match that search." />
+        <StateMessage icon={Search} title={t("No series match that search.")} />
       )}
 
       {filteredSeries.length > 0 && (
@@ -192,7 +194,7 @@ function SeriesPage() {
       <LoadMore
         sentinelRef={loadMoreRef}
         loading={isFetchingNextPage}
-        label="Loading more series…"
+        label={t("Loading more series…")}
       />
     </PageShell>
   );

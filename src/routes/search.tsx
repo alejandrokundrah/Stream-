@@ -20,6 +20,7 @@ import {
   trendingTitles,
 } from "../lib/tmdb-browse";
 
+import { useTranslation } from "../lib/i18n";
 export const Route = createFileRoute("/search")({
   head: () => ({
     meta: [
@@ -44,6 +45,7 @@ function posterUrl(path: string | null | undefined) {
 }
 
 function SearchPage() {
+  const { t } = useTranslation();
   const allowMature = useAllowMature();
   const { activeProfile } = useProfiles();
   const kidsOnly = activeProfile?.isKids === true;
@@ -101,7 +103,7 @@ function SearchPage() {
       <div className="hidden desk:block">
         <MobileHeader />
       </div>
-      <ScreenHeader title="Search" />
+      <ScreenHeader title={t("Search")} />
 
       <main className="mx-auto max-w-7xl">
         <div className="px-5 pt-1 desk:pt-6">
@@ -113,7 +115,7 @@ function SearchPage() {
             onToggleFilter={() => setFilterOpen((open) => !open)}
           />
           {filterOpen && (
-            <div className="mt-3 flex gap-2" role="group" aria-label="Show">
+            <div className="mt-3 flex gap-2" role="group" aria-label={t("Show")}>
               {FILTERS.map((option) => (
                 <button
                   key={option.value}
@@ -136,7 +138,7 @@ function SearchPage() {
         {query.trim().length >= 2 ? (
           <section className="mt-6 px-5" aria-live="polite">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-display text-xl font-bold">Results</h2>
+              <h2 className="font-display text-xl font-bold">{t("Results")}</h2>
               <span className="text-sm text-muted-foreground">
                 {search.isLoading || query.trim() !== debounced
                   ? "Searching…"
@@ -145,7 +147,7 @@ function SearchPage() {
             </div>
             {search.isError ? (
               <p className="py-12 text-center text-sm text-muted-foreground">
-                Search is temporarily unavailable.
+                {t("Search is temporarily unavailable.")}
               </p>
             ) : results.length ? (
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
@@ -186,8 +188,12 @@ function SearchPage() {
         ) : (
           <>
             {recent.items.length > 0 && (
-              <section className="mt-7" aria-label="Last searches">
-                <SectionBar title="Last Search" actionLabel="Clear All" onAction={recent.clear} />
+              <section className="mt-7" aria-label={t("Last searches")}>
+                <SectionBar
+                  title={t("Last Search")}
+                  actionLabel={t("Clear All")}
+                  onAction={recent.clear}
+                />
                 <ul className="flex flex-wrap gap-3 px-5">
                   {recent.items.map((term) => (
                     <li
@@ -215,8 +221,8 @@ function SearchPage() {
               </section>
             )}
 
-            <section className="mt-7" aria-label="Recommended for you">
-              <SectionBar title="Recommended for you" href="/explore" />
+            <section className="mt-7" aria-label={t("Recommended for you")}>
+              <SectionBar title={t("Recommended for you")} href="/explore" />
               {recommended.isLoading ? (
                 <PosterRailSkeleton />
               ) : recommendedTitles.length ? (
@@ -225,8 +231,8 @@ function SearchPage() {
             </section>
 
             {viewed.length > 0 && (
-              <section className="mt-5" aria-label="Recently viewed">
-                <h2 className="mb-3 px-5 font-display text-xl font-bold">Recently Viewed</h2>
+              <section className="mt-5" aria-label={t("Recently viewed")}>
+                <h2 className="mb-3 px-5 font-display text-xl font-bold">{t("Recently Viewed")}</h2>
                 <ul className="space-y-4 px-5">
                   {viewed.map((item) => (
                     <TitleRow

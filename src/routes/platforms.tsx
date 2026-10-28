@@ -4,6 +4,7 @@ import { ArrowLeft, Check, CreditCard, ShoppingCart, Trash2 } from "lucide-react
 import { MobileHeader } from "../components/MobileHeader";
 import { triggerHaptic } from "../lib/haptics";
 
+import { useTranslation } from "../lib/i18n";
 export const Route = createFileRoute("/platforms")({
   component: PlatformsPage,
   head: () => ({
@@ -77,6 +78,7 @@ const platforms: Platform[] = [
 ];
 
 function PlatformsPage() {
+  const { t } = useTranslation();
   const defaultPlatform = platforms[0] as Platform;
   const [selectedId, setSelectedId] = useState(defaultPlatform.id);
   const [monthsInput, setMonthsInput] = useState("1");
@@ -128,18 +130,20 @@ function PlatformsPage() {
           to="/profile"
           className="mb-5 inline-flex items-center gap-2 text-xs font-bold text-muted-foreground transition hover:text-foreground"
         >
-          <ArrowLeft className="size-4" /> Back to profile
+          <ArrowLeft className="size-4" />
+          {t("Back to profile")}
         </Link>
 
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
-            <p className="eyebrow text-primary/90">STREAM+ PLATFORMS</p>
+            <p className="eyebrow text-primary/90">{t("STREAM+ PLATFORMS")}</p>
             <h1 className="font-display mt-1 text-3xl font-black tracking-tight text-foreground sm:text-4xl">
-              Choose your service
+              {t("Choose your service")}
             </h1>
             <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-              Pick a streaming or music platform, choose the subscription length, and add it to your
-              cart.
+              {t(
+                "Pick a streaming or music platform, choose the subscription length, and add it to your cart.",
+              )}
             </p>
           </div>
           <div className="hidden shrink-0 rounded-2xl border border-foreground/[0.08] bg-foreground/[0.04] p-3 sm:block">
@@ -188,7 +192,7 @@ function PlatformsPage() {
 
           <aside className="rounded-3xl border border-foreground/[0.08] bg-foreground/[0.04] p-4 shadow-2xl shadow-black/20 lg:sticky lg:top-24">
             <h2 className="font-display text-lg font-extrabold text-foreground">
-              Build your order
+              {t("Build your order")}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">{selected.name}</p>
 
@@ -196,7 +200,7 @@ function PlatformsPage() {
               htmlFor="subscription-months"
               className="mb-2 mt-5 block text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground"
             >
-              Subscription length
+              {t("Subscription length")}
             </label>
             <div className="flex items-center rounded-2xl border border-white/[0.08] bg-black/15 px-3 focus-within:border-primary/60 focus-within:ring-1 focus-within:ring-primary/40">
               <input
@@ -210,14 +214,14 @@ function PlatformsPage() {
                 className="w-full bg-transparent py-3 text-sm font-bold text-foreground outline-none"
                 aria-describedby="subscription-months-help"
               />
-              <span className="shrink-0 text-xs text-muted-foreground">months</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{t("months")}</span>
             </div>
             <p id="subscription-months-help" className="mt-1.5 text-[10px] text-muted-foreground">
-              Enter the number of months you want.
+              {t("Enter the number of months you want.")}
             </p>
 
             <div className="mt-4 flex items-center justify-between border-t border-foreground/[0.08] pt-4">
-              <span className="text-xs text-muted-foreground">Current selection</span>
+              <span className="text-xs text-muted-foreground">{t("Current selection")}</span>
               <span className="text-base font-black text-foreground">
                 ${(selected.price * months).toFixed(2)}
               </span>
@@ -227,7 +231,8 @@ function PlatformsPage() {
               onClick={addToCart}
               className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-xs font-black text-white shadow-lg shadow-primary/20 transition hover:bg-primary/90 active:scale-[0.98]"
             >
-              <ShoppingCart className="size-4" /> Add to cart
+              <ShoppingCart className="size-4" />
+              {t("Add to cart")}
             </button>
 
             {cart.length > 0 && (
@@ -276,7 +281,8 @@ function PlatformsPage() {
                   }}
                   className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 py-3 text-xs font-black text-foreground hover:bg-primary/20"
                 >
-                  <CreditCard className="size-4" /> Continue to checkout
+                  <CreditCard className="size-4" />
+                  {t("Continue to checkout")}
                 </button>
               </div>
             )}

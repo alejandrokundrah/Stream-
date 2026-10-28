@@ -3,6 +3,7 @@ import { Download, RefreshCw, Share, Wifi, WifiOff, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useProfiles } from "../lib/profiles";
 
+import { useTranslation } from "../lib/i18n";
 /** Chromium's install prompt event; not part of lib.dom. */
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -273,6 +274,7 @@ const iconButton =
  * offline notice, "update ready", or an install prompt (a how-to hint on iOS).
  */
 export function PwaStatus() {
+  const { t } = useTranslation();
   const pwa = usePwaStatus();
   const { isKids } = useProfiles();
 
@@ -282,8 +284,8 @@ export function PwaStatus() {
     return (
       <Banner
         icon={<WifiOff className="size-5" strokeWidth={1.9} />}
-        title="You're offline"
-        text="Some titles and images may not load until you reconnect."
+        title={t("You're offline")}
+        text={t("Some titles and images may not load until you reconnect.")}
       />
     );
   }
@@ -292,8 +294,8 @@ export function PwaStatus() {
     return (
       <Banner
         icon={<Wifi className="size-5" strokeWidth={1.9} />}
-        title="Back online"
-        text="You're connected again."
+        title={t("Back online")}
+        text={t("You're connected again.")}
       />
     );
   }
@@ -302,16 +304,16 @@ export function PwaStatus() {
     return (
       <Banner
         icon={<RefreshCw className="size-5" strokeWidth={1.9} />}
-        title="Update ready"
-        text="Refresh to get the latest version."
+        title={t("Update ready")}
+        text={t("Refresh to get the latest version.")}
       >
         <button type="button" onClick={pwa.applyUpdate} className={primaryButton}>
-          Refresh
+          {t("Refresh")}
         </button>
         <button
           type="button"
           onClick={pwa.dismissUpdate}
-          aria-label="Dismiss"
+          aria-label={t("Dismiss")}
           className={iconButton}
         >
           <X className="size-5" />
@@ -327,16 +329,16 @@ export function PwaStatus() {
     return (
       <Banner
         icon={<Download className="size-5" strokeWidth={1.9} />}
-        title="Install STREAM+"
-        text="Get the full-screen app on your home screen."
+        title={t("Install STREAM+")}
+        text={t("Get the full-screen app on your home screen.")}
       >
         <button type="button" onClick={() => void pwa.install()} className={primaryButton}>
-          Install
+          {t("Install")}
         </button>
         <button
           type="button"
           onClick={pwa.dismissInstall}
-          aria-label="Not now"
+          aria-label={t("Not now")}
           className={iconButton}
         >
           <X className="size-5" />
@@ -349,13 +351,13 @@ export function PwaStatus() {
     return (
       <Banner
         icon={<Share className="size-5" strokeWidth={1.9} />}
-        title="Install STREAM+"
-        text="Tap Share, then Add to Home Screen."
+        title={t("Install STREAM+")}
+        text={t("Tap Share, then Add to Home Screen.")}
       >
         <button
           type="button"
           onClick={pwa.dismissInstall}
-          aria-label="Dismiss"
+          aria-label={t("Dismiss")}
           className={iconButton}
         >
           <X className="size-5" />

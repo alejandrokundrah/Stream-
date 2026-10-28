@@ -2,6 +2,7 @@ import { ArrowLeft, CalendarDays, Check, Play, Plus, Share2, Star } from "lucide
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { triggerHaptic } from "../../lib/haptics";
 
+import { useTranslation } from "../../lib/i18n";
 export type DesktopTitleEpisode = {
   episode_number: number;
   name: string;
@@ -109,6 +110,7 @@ export function DesktopTitleView({
   details,
   children,
 }: DesktopTitleViewProps) {
+  const { t } = useTranslation();
   const [shareNote, setShareNote] = useState("");
   const noteTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(noteTimer.current), []);
@@ -212,7 +214,7 @@ export function DesktopTitleView({
                 className="flex min-h-14 items-center gap-2.5 whitespace-nowrap rounded-full border-2 border-white/80 px-7 text-base font-bold text-white transition hover:bg-white/15 active:scale-95"
               >
                 <CalendarDays className="size-5" />
-                Plan
+                {t("Plan")}
               </button>
             )}
           </div>
@@ -229,11 +231,11 @@ export function DesktopTitleView({
         <button
           type="button"
           onClick={onBack}
-          aria-label="Back"
+          aria-label={t("Back")}
           className={`${glassButton} absolute left-8 top-7 z-20 min-h-12 gap-2 px-5 text-sm font-semibold`}
         >
           <ArrowLeft className="size-5" />
-          Back
+          {t("Back")}
         </button>
         <div className="absolute right-8 top-7 z-20 flex items-center gap-3">
           {shareNote && (
@@ -250,7 +252,7 @@ export function DesktopTitleView({
               triggerHaptic("light");
               void share();
             }}
-            aria-label="Share"
+            aria-label={t("Share")}
             className={`${glassButton} size-12`}
           >
             <Share2 className="size-5" />
@@ -259,7 +261,7 @@ export function DesktopTitleView({
       </section>
 
       <div className="mx-5 mt-8 space-y-6">
-        <div role="tablist" aria-label="Title sections" className="flex items-center gap-2">
+        <div role="tablist" aria-label={t("Title sections")} className="flex items-center gap-2">
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -278,7 +280,7 @@ export function DesktopTitleView({
         </div>
 
         {mediaType === "tv" && activeTab === "episodes" && (
-          <section className="space-y-5" aria-label="Episodes">
+          <section className="space-y-5" aria-label={t("Episodes")}>
             <div className="flex flex-wrap gap-2">
               {seasons.map((season) => (
                 <button
@@ -301,7 +303,7 @@ export function DesktopTitleView({
             </div>
 
             {episodesLoading ? (
-              <div className="grid grid-cols-2 gap-4" aria-label="Loading episodes">
+              <div className="grid grid-cols-2 gap-4" aria-label={t("Loading episodes")}>
                 {Array.from({ length: 4 }).map((_, index) => (
                   <div key={index} className="card-soft flex gap-4 rounded-[1.5rem] p-3">
                     <div className="skeleton aspect-video w-52 shrink-0 rounded-2xl" />
@@ -348,7 +350,7 @@ export function DesktopTitleView({
                               Episode {episode.episode_number}
                               {lastWatchedEpisode === episode.episode_number && (
                                 <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] normal-case tracking-normal">
-                                  Last watched
+                                  {t("Last watched")}
                                 </span>
                               )}
                             </span>
@@ -378,7 +380,7 @@ export function DesktopTitleView({
           (cast.length > 0 ? (
             <ul
               className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-6"
-              aria-label="Cast"
+              aria-label={t("Cast")}
             >
               {cast.map((person) => (
                 <li key={person.id} className="text-center">

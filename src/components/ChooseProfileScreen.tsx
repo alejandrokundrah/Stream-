@@ -10,6 +10,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { useProfiles, type StreamProfile } from "../lib/profiles-supabase";
 import { tmdbFetch } from "../lib/tmdb-client";
 
+import { useTranslation } from "../lib/i18n";
 type HeroRow = { poster_path?: string | null; adult?: boolean };
 
 /**
@@ -115,6 +116,7 @@ function ActionTile({
 }
 
 export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string | undefined }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { profiles, activeProfile, loading, canAddProfile, setActiveProfile, profileNeedsPin } =
     useProfiles();
@@ -141,13 +143,13 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
         })
         .catch((error: unknown) => {
           console.error("Could not load profile PIN state:", error);
-          if (active) setError("Could not check this profile's PIN. Please try again.");
+          if (active) setError(t("Could not check this profile's PIN. Please try again."));
         });
     }
     return () => {
       active = false;
     };
-  }, [pinFor]);
+  }, [pinFor, t]);
 
   const poster = useHeroPoster(activeProfile.isKids);
   const selected =
@@ -163,7 +165,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
       // The PIN (if one is needed) has already been checked by this screen.
       const ok = await setActiveProfile(profile.id, { skipPin: true });
       if (!ok) {
-        setError("That profile could not be opened. Please try again.");
+        setError(t("That profile could not be opened. Please try again."));
         return;
       }
       triggerHaptic("medium");
@@ -182,7 +184,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
       }
     } catch (error) {
       console.error("Could not open the selected profile:", error);
-      setError("That profile could not be opened. Please try again.");
+      setError(t("That profile could not be opened. Please try again."));
     } finally {
       setEntering(false);
     }
@@ -204,7 +206,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
     if (managing) {
       // Cannot edit local fallback profiles
       if (profile.id.startsWith("standard-session") || profile.id.startsWith("kids-session")) {
-        setError("Cannot edit default profiles. Create a new profile instead.");
+        setError(t("Cannot edit default profiles. Create a new profile instead."));
         return;
       }
       void navigate({ to: "/profiles/new", search: { edit: profile.id } });
@@ -245,7 +247,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
         <button
           type="button"
           onClick={goBack}
-          aria-label="Go back"
+          aria-label={t("Go back")}
           className="fixed left-4 top-[max(0.75rem,env(safe-area-inset-top))] z-20 flex size-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md transition active:scale-90"
         >
           <ArrowLeft className="size-6" strokeWidth={1.8} />
@@ -266,7 +268,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
         <div className="mx-auto w-full max-w-md rounded-t-[50%_3rem] bg-surface px-5 pt-4 shadow-[0_-24px_60px_-24px_rgba(0,0,0,0.8)] [@media(max-height:520px)]:max-w-2xl desk:flex desk:max-w-[78rem] desk:flex-col desk:items-center desk:rounded-none desk:bg-transparent desk:px-12 desk:pt-0 desk:shadow-none">
           <div
             role="group"
-            aria-label="Profiles"
+            aria-label={t("Profiles")}
             className="relative -mt-11 grid grid-cols-3 justify-items-center gap-x-3 gap-y-5 [@media(max-height:520px)]:grid-cols-[repeat(auto-fit,6rem)] [@media(max-height:520px)]:justify-center [@media(max-height:520px)]:gap-x-2 desk:mt-0 desk:flex desk:flex-wrap desk:justify-center desk:gap-x-9 desk:gap-y-10"
           >
             {loading
@@ -291,7 +293,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
                 ))}
             {!loading && canAddProfile && (
               <ActionTile
-                label="Add"
+                label={t("Add")}
                 icon={<Plus className="size-9" strokeWidth={1.6} />}
                 onPress={() => {
                   triggerHaptic("light");
@@ -324,13 +326,13 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
             {error ||
               (managing ? (
                 <>
-                  <span className="desk:hidden">Tap a profile to edit it</span>
-                  <span className="hidden desk:inline">Manage profiles</span>
+                  <span className="desk:hidden">{t("Tap a profile to edit it")}</span>
+                  <span className="hidden desk:inline">{t("Manage profiles")}</span>
                 </>
               ) : (
                 <>
-                  <span className="desk:hidden">Choose Your Profile</span>
-                  <span className="hidden desk:inline">Who’s watching?</span>
+                  <span className="desk:hidden">{t("Choose Your Profile")}</span>
+                  <span className="hidden desk:inline">{t("Who’s watching?")}</span>
                 </>
               ))}
           </p>

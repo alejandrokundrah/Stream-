@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SectionBar } from "./browse";
 import type { LiveScoreMatch } from "../lib/livescores";
 
+import { useTranslation } from "../lib/i18n";
 async function fetchLiveScores(): Promise<LiveScoreMatch[]> {
   const response = await fetch("/api/livescores");
   if (!response.ok) throw new Error("unavailable");
@@ -61,6 +62,7 @@ function TeamRow({
 
 /** Football scores for the matches on now, about to start, or just finished. */
 export function LiveScoresSection() {
+  const { t } = useTranslation();
   const { data, isLoading, error } = useQuery({
     queryKey: ["football-livescores"],
     queryFn: fetchLiveScores,
@@ -83,16 +85,16 @@ export function LiveScoresSection() {
   const liveCount = (data ?? []).filter((match) => match.live).length;
 
   return (
-    <section className="mt-6 desk:mt-10" aria-label="Football live scores">
+    <section className="mt-6 desk:mt-10" aria-label={t("Football live scores")}>
       <SectionBar
         title={liveCount > 0 ? `Football Scores · ${liveCount} live` : "Football Scores"}
       />
-      {isLoading && <p className={note}>Loading scores…</p>}
+      {isLoading && <p className={note}>{t("Loading scores…")}</p>}
       {error && !isLoading && (
-        <p className={note}>Live scores are unavailable. Please try again shortly.</p>
+        <p className={note}>{t("Live scores are unavailable. Please try again shortly.")}</p>
       )}
       {!isLoading && !error && leagues.size === 0 && (
-        <p className={note}>No football matches are on right now.</p>
+        <p className={note}>{t("No football matches are on right now.")}</p>
       )}
       <div className="space-y-4 px-5 desk:space-y-7">
         {[...leagues.values()].map((league) => (

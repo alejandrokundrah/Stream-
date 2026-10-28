@@ -536,7 +536,7 @@ function HomeTab({
           <VideosHomeButton />
         </h1>
         <span className="contents desk:hidden">
-          <RoundIconButton label="Search videos" onClick={onSearch}>
+          <RoundIconButton label={t("Search videos")} onClick={onSearch}>
             <Search className="size-6" strokeWidth={1.8} />
           </RoundIconButton>
         </span>
@@ -614,7 +614,7 @@ function HomeTab({
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
         )}
         {!query.isLoading && !query.isError && videos.length === 0 && (
-          <EmptyState icon={Video} title="No videos here yet" text="Try another category." />
+          <EmptyState icon={Video} title={t("No videos here yet")} text="Try another category." />
         )}
         <div className="space-y-8 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] desk:gap-x-5 desk:gap-y-9 desk:space-y-0">
           {videos.map((video) => (
@@ -738,7 +738,7 @@ function ExploreTab({
         <h1 className="sr-only">{t("Explore")}</h1>
         {changed ? (
           <RoundIconButton
-            label="Reset search and filters"
+            label={t("Reset search and filters")}
             onClick={() => {
               setDraft("");
               setState(DEFAULT_EXPLORE);
@@ -891,7 +891,7 @@ function ExploreTab({
         {!query.isLoading && !query.isError && videos.length === 0 && (
           <EmptyState
             icon={Search}
-            title="No videos found"
+            title={t("No videos found")}
             text="Try a different search, date or category."
           />
         )}
@@ -928,7 +928,7 @@ function ChannelsTab({
         {library.channels.length === 0 ? (
           <EmptyState
             icon={Users}
-            title="No channels yet"
+            title={t("No channels yet")}
             text="Follow a channel from a video and it will show up here."
           />
         ) : (

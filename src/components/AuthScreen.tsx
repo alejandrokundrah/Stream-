@@ -66,7 +66,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
         console.error("Could not check authentication status:", err);
         if (active) {
           setAuthChecked(true);
-          setError("Could not verify your sign-in status. Please try again.");
+          setError(t("Could not verify your sign-in status. Please try again."));
         }
       });
 
@@ -74,7 +74,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [navigate, mode]);
+  }, [navigate, mode, t]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -82,8 +82,8 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     setError("");
     setMessage("");
     const trimmedEmail = email.trim();
-    if (mode === "signup" && !name.trim()) return setError("Enter your name.");
-    if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) return setError("Enter a valid email address.");
+    if (mode === "signup" && !name.trim()) return setError(t("Enter your name."));
+    if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) return setError(t("Enter a valid email address."));
     if (forgotPassword) {
       setBusy(true);
       try {
@@ -94,16 +94,16 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           setError(resetError.message || "Could not send the password reset email.");
           return;
         }
-        setMessage("If an account exists for that email, a password reset link has been sent.");
+        setMessage(t("If an account exists for that email, a password reset link has been sent."));
       } catch (err) {
         console.error("Password recovery error:", err);
-        setError("Could not send the password reset email. Please try again.");
+        setError(t("Could not send the password reset email. Please try again."));
       } finally {
         setBusy(false);
       }
       return;
     }
-    if (password.length < 8) return setError("Password must be at least 8 characters.");
+    if (password.length < 8) return setError(t("Password must be at least 8 characters."));
 
     setBusy(true);
     triggerHaptic("light");
@@ -169,7 +169,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
         <form onSubmit={submit} noValidate className="mt-24 flex flex-col gap-4">
           {mode === "signup" && (
             <PillField
-              label="Name"
+              label={t("Name")}
               value={name}
               onChange={setName}
               autoComplete="name"
@@ -177,17 +177,17 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             />
           )}
           <PillField
-            label="Email"
+            label={t("Email")}
             type="email"
             value={email}
             onChange={setEmail}
             autoComplete="email"
             inputMode="email"
-            placeholder="you@example.com"
+            placeholder={t("you@example.com")}
           />
           {!forgotPassword && (
             <PillField
-              label="Password"
+              label={t("Password")}
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={setPassword}

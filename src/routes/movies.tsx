@@ -17,6 +17,7 @@ import { filterMatureContent } from "../lib/library-supabase";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
 
+import { useTranslation } from "../lib/i18n";
 export const Route = createFileRoute("/movies")({ ssr: false, component: MoviesPage });
 
 type Movie = {
@@ -95,6 +96,7 @@ async function fetchMovies(
 }
 
 function MoviesPage() {
+  const { t } = useTranslation();
   const [selectedGenre, setSelectedGenre] = useState("All");
   const [query, setQuery] = useState("");
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -167,8 +169,8 @@ function MoviesPage() {
   }, [visibleMovies, query, selectedGenre, allowMature]);
 
   return (
-    <PageShell title="Movies">
-      <SearchField value={query} onChange={setQuery} placeholder="Search all movies…" />
+    <PageShell title={t("Movies")}>
+      <SearchField value={query} onChange={setQuery} placeholder={t("Search all movies…")} />
       <ChipRow
         options={["All", ...visibleGenreOptions.map((genre) => genre.name)]}
         value={selectedGenre}
@@ -179,13 +181,13 @@ function MoviesPage() {
 
       {isError && (
         <StateMessage
-          title="Movies are temporarily unavailable."
+          title={t("Movies are temporarily unavailable.")}
           text="Please try again in a moment."
         />
       )}
 
       {!isLoading && !isError && filteredMovies.length === 0 && (
-        <StateMessage icon={Search} title="No movies match that search." />
+        <StateMessage icon={Search} title={t("No movies match that search.")} />
       )}
 
       {filteredMovies.length > 0 && (
@@ -214,7 +216,7 @@ function MoviesPage() {
       <LoadMore
         sentinelRef={loadMoreRef}
         loading={isFetchingNextPage}
-        label="Loading more movies…"
+        label={t("Loading more movies…")}
       />
     </PageShell>
   );

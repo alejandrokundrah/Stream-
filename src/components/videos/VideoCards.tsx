@@ -18,6 +18,7 @@ import {
 } from "../../lib/youtube";
 import { openOnYoutube } from "../../lib/youtube-share";
 
+import { useTranslation } from "../../lib/i18n";
 export function ChannelAvatar({
   channel,
   name,
@@ -55,6 +56,7 @@ function Thumbnail({
   rounded: string;
   className?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className={`relative aspect-video overflow-hidden bg-foreground/10 ${rounded} ${className}`}
@@ -70,7 +72,7 @@ function Thumbnail({
       )}
       {video.live ? (
         <span className="absolute left-3 top-3 rounded-full bg-primary px-3.5 py-1 text-sm font-semibold text-primary-foreground shadow">
-          Live
+          {t("Live")}
         </span>
       ) : (
         video.durationSeconds > 0 && (
@@ -245,6 +247,7 @@ export function VideoActionSheet({
   onShare: (video: YtVideo) => void;
   onOpenChannel: (video: YtVideo) => void;
 }) {
+  const { t } = useTranslation();
   if (!video) return null;
   const rowClass =
     "flex h-14 w-full items-center gap-4 rounded-2xl px-4 text-left text-[16px] font-medium transition hover:bg-foreground/[0.06] active:scale-[0.99]";
@@ -256,7 +259,7 @@ export function VideoActionSheet({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Video options"
+        aria-label={t("Video options")}
         onClick={(event) => event.stopPropagation()}
         className="app-canvas mx-auto w-full max-w-xl rounded-t-[2rem] border-t border-border px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 animate-in slide-in-from-bottom duration-200"
       >
@@ -286,7 +289,7 @@ export function VideoActionSheet({
           }}
         >
           <Share2 className="size-6" />
-          Share
+          {t("Share")}
         </button>
         <button
           type="button"
@@ -308,7 +311,7 @@ export function VideoActionSheet({
           }}
         >
           <ExternalLink className="size-6" />
-          Open on YouTube
+          {t("Open on YouTube")}
         </button>
       </div>
     </div>

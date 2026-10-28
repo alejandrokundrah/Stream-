@@ -20,6 +20,7 @@ import {
   type PlanEpisode,
 } from "../lib/watch-plan";
 
+import { useTranslation } from "../lib/i18n";
 export const Route = createFileRoute("/calendar/plan/$id")({
   head: () => ({
     meta: [
@@ -83,6 +84,7 @@ async function loadEpisodes(
 }
 
 function PlanPage() {
+  const { t } = useTranslation();
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const { activeProfile } = useProfiles();
@@ -141,15 +143,17 @@ function PlanPage() {
   const label = "mb-2 block text-sm font-semibold text-foreground/80";
 
   return (
-    <PageShell title="Plan to watch" width="max-w-3xl">
-      {isLoading && <p className="px-5 py-10 text-sm text-muted-foreground">Loading episodes…</p>}
+    <PageShell title={t("Plan to watch")} width="max-w-3xl">
+      {isLoading && (
+        <p className="px-5 py-10 text-sm text-muted-foreground">{t("Loading episodes…")}</p>
+      )}
       {isError && (
-        <StateMessage title="Couldn't load this series" text="Please try again in a moment." />
+        <StateMessage title={t("Couldn't load this series")} text="Please try again in a moment." />
       )}
       {data && episodes.length === 0 && (
         <StateMessage
           icon={CalendarDays}
-          title="No episodes to plan yet"
+          title={t("No episodes to plan yet")}
           text="None of this series' episodes have aired."
         />
       )}
@@ -177,7 +181,7 @@ function PlanPage() {
           <div className="grid gap-5 desk:grid-cols-2">
             <div>
               <label className={label} htmlFor="plan-start">
-                Start on
+                {t("Start on")}
               </label>
               <input
                 id="plan-start"
@@ -189,7 +193,7 @@ function PlanPage() {
             </div>
 
             <div>
-              <span className={label}>Watch on</span>
+              <span className={label}>{t("Watch on")}</span>
               <div className="flex flex-wrap gap-2">
                 {ORDER.map((day) => (
                   <button
@@ -238,7 +242,7 @@ function PlanPage() {
               <div className="flex items-center gap-4">
                 <button
                   type="button"
-                  aria-label="Fewer episodes per day"
+                  aria-label={t("Fewer episodes per day")}
                   onClick={() => setPerDayPick((n) => Math.max(1, n - 1))}
                   className="flex size-12 items-center justify-center rounded-full border border-foreground/15 active:scale-90"
                 >
@@ -249,7 +253,7 @@ function PlanPage() {
                 </p>
                 <button
                   type="button"
-                  aria-label="More episodes per day"
+                  aria-label={t("More episodes per day")}
                   onClick={() => setPerDayPick((n) => Math.min(12, n + 1))}
                   className="flex size-12 items-center justify-center rounded-full border border-foreground/15 active:scale-90"
                 >
@@ -259,7 +263,7 @@ function PlanPage() {
             ) : (
               <div className="max-w-xs">
                 <label className={label} htmlFor="plan-end">
-                  Finish by
+                  {t("Finish by")}
                 </label>
                 <input
                   id="plan-end"
@@ -275,10 +279,12 @@ function PlanPage() {
 
           <div className="card-soft rounded-3xl p-5">
             {days.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Pick at least one day to watch on.</p>
+              <p className="text-sm text-muted-foreground">
+                {t("Pick at least one day to watch on.")}
+              </p>
             ) : perDay === 0 || !lastDay ? (
               <p className="text-sm text-muted-foreground">
-                That finish date has no watching days. Pick a later date or more days.
+                {t("That finish date has no watching days. Pick a later date or more days.")}
               </p>
             ) : (
               <>
@@ -300,7 +306,7 @@ function PlanPage() {
             className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-base font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-40"
           >
             <CalendarDays className="size-5" />
-            Create watch calendar
+            {t("Create watch calendar")}
           </button>
         </div>
       )}

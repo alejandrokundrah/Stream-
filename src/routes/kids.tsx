@@ -118,11 +118,11 @@ function KidsPage() {
   );
 
   return (
-    <PageShell title="Kids">
+    <PageShell title={t("Kids")}>
       <SearchField
         value={query}
         onChange={setQuery}
-        placeholder="Search kids animation and series…"
+        placeholder={t("Search kids animation and series…")}
       />
       <ChipRow options={genreOptions} value={selectedGenre} onChange={setSelectedGenre} />
 
@@ -130,13 +130,13 @@ function KidsPage() {
 
       {isError && (
         <StateMessage
-          title="Kids catalog is temporarily unavailable."
+          title={t("Kids catalog is temporarily unavailable.")}
           text="Please try again in a moment."
         />
       )}
 
       {!isLoading && !isError && filtered.length === 0 && (
-        <StateMessage icon={Search} title="No kids series match that search." />
+        <StateMessage icon={Search} title={t("No kids series match that search.")} />
       )}
 
       {filtered.length > 0 && (
@@ -159,7 +159,7 @@ function KidsPage() {
       <LoadMore
         sentinelRef={loadMoreRef}
         loading={isFetchingNextPage}
-        label="Loading more kids content…"
+        label={t("Loading more kids content…")}
       />
     </PageShell>
   );

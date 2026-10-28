@@ -3,6 +3,7 @@ import { Search, X } from "lucide-react";
 import { tmdbFetch } from "../lib/tmdb-client";
 import { posterUrl, searchTitles, type BrowseTitle } from "../lib/tmdb-browse";
 
+import { useTranslation } from "../lib/i18n";
 /** Stored value for a blocked title. The profile filter understands `movie:123` / `tv:123`. */
 const blockKey = (title: Pick<BrowseTitle, "id" | "type">) => `${title.type}:${title.id}`;
 
@@ -59,6 +60,7 @@ export function BlockedTitlesPicker({
   blocked: string[];
   onChange: (next: string[]) => void;
 }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<BrowseTitle[]>([]);
   const [loading, setLoading] = useState(false);
@@ -108,15 +110,15 @@ export function BlockedTitlesPicker({
   return (
     <div className="p-4">
       <p className="text-xs text-muted-foreground">
-        Search for a movie or series to block it for this profile.
+        {t("Search for a movie or series to block it for this profile.")}
       </p>
       <div className="relative mt-3">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/40" />
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search movies & series"
-          aria-label="Search titles to block"
+          placeholder={t("Search movies & series")}
+          aria-label={t("Search titles to block")}
           className="h-10 w-full rounded-xl border border-white/10 bg-black/20 pl-9 pr-3 text-sm text-white outline-none focus:border-primary"
         />
       </div>
@@ -124,11 +126,13 @@ export function BlockedTitlesPicker({
       {query.trim().length >= 2 && (
         <div className="mt-2 overflow-hidden rounded-xl border border-white/10 bg-black/20">
           {loading && results.length === 0 && (
-            <p className="px-3 py-3 text-xs text-muted-foreground">Searching…</p>
+            <p className="px-3 py-3 text-xs text-muted-foreground">{t("Searching…")}</p>
           )}
-          {failed && <p className="px-3 py-3 text-xs text-red-200">Search failed. Try again.</p>}
+          {failed && (
+            <p className="px-3 py-3 text-xs text-red-200">{t("Search failed. Try again.")}</p>
+          )}
           {!loading && !failed && results.length === 0 && (
-            <p className="px-3 py-3 text-xs text-muted-foreground">No matches.</p>
+            <p className="px-3 py-3 text-xs text-muted-foreground">{t("No matches.")}</p>
           )}
           {results.map((title) => {
             const already = isBlocked(title);
