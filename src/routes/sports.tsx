@@ -112,6 +112,8 @@ type SportsMatch = {
       }
     | undefined;
   sources: MatchSource[];
+  /** Streams already known without another request (StreamFree lists them with the match). */
+  streams?: SportsStream[] | undefined;
 };
 
 async function sportsFetch(path: string): Promise<unknown> {
@@ -128,6 +130,114 @@ async function sportsFetch(path: string): Promise<unknown> {
   }
   if (!response.ok) throw new Error("Live sports are unavailable right now.");
   return response.json();
+}
+
+/** Our sport filters mapped to StreamFree's category names ("football" there means American football). */
+const STREAMFREE_CATEGORY: Record<string, string | undefined> = {
+  live: undefined,
+  football: "soccer",
+  basketball: "basketball",
+  tennis: "tennis",
+  mma: "combat",
+};
+
+const normalizeTitle = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/\bvs?\.?\b/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+async function streamFreeFetch(sport: string): Promise<unknown> {
+  const category = STREAMFREE_CATEGORY[sport];
+  if (sport !== "live" && !category) return { streams: [] };
+  const url = Capacitor.isNativePlatform()
+    ? `https://streamfree.top/api/v1/streams${category ? `?category=${category}` : ""}`
+    : `/api/sports?provider=streamfree${category ? `&category=${category}` : ""}`;
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 8_000);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error("StreamFree is unavailable right now.");
+    return await response.json();
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+/** "…/ghana-vs-england1080p2" → "1080p · Backup". Unknown shapes keep a plain numbered name. */
+function streamFreeLabel(url: string, index: number, t: (text: string) => string): string {
+  const quality = /(\d{3,4}p)(\d?)$/i.exec(url);
+  const base = `${t("Source")} ${index + 1}`;
+  return quality ? `${base} · ${quality[1]}${quality[2] ? ` (${quality[2]})` : ""}` : base;
+}
+
+function normalizeStreamFree(payload: unknown, t: (text: string) => string): SportsMatch[] {
+  const rows =
+    typeof payload === "object" && payload !== null
+      ? (payload as { streams?: unknown }).streams
+      : undefined;
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((row): SportsMatch[] => {
+    if (typeof row !== "object" || row === null) return [];
+    const item = row as Record<string, unknown>;
+    const key = item["stream_key"];
+    const name = item["name"];
+    if (typeof key !== "string" || typeof name !== "string") return [];
+    const urls = (list: unknown) =>
+      Array.isArray(list)
+        ? list.filter((u): u is string => typeof u === "string" && u.startsWith("http"))
+        : [];
+    // Live variants first; the 1080p embeds start by themselves once the stream is up.
+    const live = urls(item["live_sources"]);
+    const urlList = live.length > 0 ? live : urls(item["sources"]);
+    if (urlList.length === 0) return [];
+    const ts = item["match_timestamp"];
+    const league = item["league"];
+    const category = item["category"];
+    const [home, away] = name.split(/\s+vs\.?\s+/i);
+    return [
+      {
+        id: `sf:${key}`,
+        title: name,
+        category:
+          typeof league === "string" && league
+            ? league
+            : typeof category === "string"
+              ? category
+              : "sports",
+        date: typeof ts === "number" ? ts * 1000 : 0,
+        popular: false,
+        teams:
+          home && away
+            ? { home: { name: home, badge: "" }, away: { name: away, badge: "" } }
+            : undefined,
+        sources: [],
+        streams: urlList.map((url, i) => ({ name: streamFreeLabel(url, i, t), url })),
+      },
+    ];
+  });
+}
+
+/** StreamFree matches first (its streams are checked live); a streamed.pk twin adds its sources to the same card. */
+function mergeMatches(free: SportsMatch[], streamed: SportsMatch[]): SportsMatch[] {
+  const byTitle = new Map(free.map((match) => [normalizeTitle(match.title), match]));
+  const rest: SportsMatch[] = [];
+  const merged = new Map<string, SportsMatch>();
+  for (const match of streamed) {
+    const twin = byTitle.get(normalizeTitle(match.title));
+    if (twin) {
+      merged.set(twin.id, {
+        ...twin,
+        popular: match.popular,
+        teams: match.teams ?? twin.teams,
+        sources: match.sources,
+      });
+    } else {
+      rest.push(match);
+    }
+  }
+  return [...free.map((match) => merged.get(match.id) ?? match), ...rest];
 }
 
 function normalizeMatches(payload: unknown): SportsMatch[] {
@@ -206,7 +316,8 @@ async function resolveStreams(
   const results = await Promise.all(
     match.sources.map(async (source, index) => {
       if (typeof source.source !== "string" || typeof source.id !== "string") return [];
-      const payload = await sportsFetch(`stream/${source.source}/${source.id}`);
+      // One dead streamed.pk source must not throw away the others (or the StreamFree streams).
+      const payload = await sportsFetch(`stream/${source.source}/${source.id}`).catch(() => []);
       const streams = Array.isArray(payload) ? payload : [];
       return streams.flatMap((stream, streamIndex) => {
         if (typeof stream !== "object" || stream === null) return [];
@@ -228,7 +339,7 @@ async function resolveStreams(
       });
     }),
   );
-  return results.flat();
+  return [...(match.streams ?? []), ...results.flat()];
 }
 
 const SPORT_FILTERS = [
@@ -295,7 +406,20 @@ function SportsPage() {
     retry: 1,
     refetchOnWindowFocus: false,
   });
-  const matches = normalizeMatches(matchPayload);
+  const { data: freePayload, isLoading: freeLoading } = useQuery({
+    queryKey: ["streamfree-matches", activeSport],
+    queryFn: () => streamFreeFetch(activeSport),
+    refetchInterval: 90_000,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+  const matches = mergeMatches(normalizeStreamFree(freePayload, t), normalizeMatches(matchPayload));
+  // Either provider may be down. Matches from the other still show; the notice appears only when
+  // there is nothing to list and the main provider failed.
+  const loading = isLoading || freeLoading;
+  const failed = Boolean(error) && matches.length === 0 && !loading;
   const { data: streams = [], isLoading: streamsLoading } = useQuery({
     queryKey: ["streamed-streams", selectedMatch?.id],
     queryFn: () => resolveStreams(selectedMatch!, t),
@@ -316,7 +440,7 @@ function SportsPage() {
         {/* Desktop and TV banner; phones have none */}
         <DesktopSportsHero
           matchLabel={
-            isLoading || error
+            loading || failed
               ? null
               : activeSport === "live"
                 ? t("{count} live matches", { count: matches.length })
@@ -345,11 +469,11 @@ function SportsPage() {
           aria-label={t("Live matches")}
         >
           <SectionBar title={t("Live Matches")} />
-          {isLoading && <p className={note}>{t("Loading live matches…")}</p>}
-          {error && (
+          {loading && matches.length === 0 && <p className={note}>{t("Loading live matches…")}</p>}
+          {failed && (
             <p className={note}>{t("Live match data is unavailable. Please try again shortly.")}</p>
           )}
-          {!isLoading && !error && matches.length === 0 && (
+          {!loading && !failed && matches.length === 0 && (
             <p className={note}>
               {t("No live {sport} matches are listed right now.", { sport: activeSport })}
             </p>
