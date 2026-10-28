@@ -21,6 +21,7 @@ import { ChipRow, LoadMore, PageShell, SearchField, StateMessage } from "../comp
 import { LivePlayerModal } from "../components/LivePlayerModal";
 import { DesktopLiveHero } from "../components/desktop/DesktopLiveHero";
 import { useProfiles } from "../lib/profiles-supabase";
+import { useTranslation } from "../lib/i18n";
 import {
   addToLiveFavorites,
   loadLiveFavorites,
@@ -78,6 +79,7 @@ function ChannelTile({
   isFavorite: boolean;
   onToggleFavorite: () => void;
 }) {
+  const { t } = useTranslation();
   const detail = [channel.categories[0], channel.country ? countryName(channel.country) : null]
     .filter(Boolean)
     .join(" · ");
@@ -123,7 +125,7 @@ function ChannelTile({
               onToggleFavorite();
             }}
             onKeyDown={(e) => e.stopPropagation()}
-            aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+            aria-label={isFavorite ? t("Remove from favorites") : t("Add to favorites")}
             aria-pressed={isFavorite}
             className="flex size-10 items-center justify-center rounded-full text-white transition active:scale-90 desk:size-12"
           >
@@ -139,11 +141,11 @@ function ChannelTile({
         <span className="absolute bottom-4 left-4 hidden items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 text-xs font-bold text-white backdrop-blur-md desk:flex">
           {channel.kind === "external" ? (
             <>
-              <ExternalLink className="size-3" /> Web
+              <ExternalLink className="size-3" /> {t("Web")}
             </>
           ) : (
             <>
-              <span className="size-2 rounded-full bg-red-500" /> LIVE
+              <span className="size-2 rounded-full bg-red-500" /> {t("LIVE")}
             </>
           )}
         </span>
@@ -181,6 +183,7 @@ function ImportPlaylistButton({
   onImport: (file: File) => void;
   isImporting: boolean;
 }) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleClick = () => {
@@ -198,7 +201,7 @@ function ImportPlaylistButton({
 
   return (
     <label
-      title="Import an M3U playlist file"
+      title={t("Import an M3U playlist file")}
       className="flex size-10 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-surface transition hover:border-primary/50 hover:bg-surface/80 cursor-pointer active:scale-95 desk:size-14 focus-within:border-primary"
     >
       <input
@@ -224,6 +227,7 @@ function ImportPlaylistUrl({
   /** Replaces the default phone wrapper, e.g. to sit inside the desktop toolbar. */
   className?: string;
 }) {
+  const { t } = useTranslation();
   const [url, setUrl] = useState("");
   return (
     <form
@@ -238,11 +242,11 @@ function ImportPlaylistUrl({
         <input
           value={url}
           onChange={(event) => setUrl(event.target.value)}
-          placeholder="Paste an M3U playlist URL"
+          placeholder={t("Paste an M3U playlist URL")}
           type="url"
           inputMode="url"
           className="h-10 w-full rounded-full border border-foreground/15 bg-surface pl-9 pr-4 text-sm outline-none focus:border-primary desk:h-14 desk:pl-11 desk:text-base"
-          aria-label="M3U playlist URL"
+          aria-label={t("M3U playlist URL")}
         />
       </div>
       <button
@@ -255,7 +259,7 @@ function ImportPlaylistUrl({
         ) : (
           <Plus className="size-4" />
         )}
-        Add
+        {t("Add")}
       </button>
     </form>
   );
@@ -270,6 +274,7 @@ function CountryFilter({
   options: { code: string; name: string }[];
   onChange: (country: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -278,13 +283,13 @@ function CountryFilter({
           className={`relative inline-flex h-11 items-center gap-2 rounded-full border bg-surface pl-4 pr-10 text-sm font-semibold desk:h-14 desk:pl-5 desk:pr-12 desk:text-base ${
             country !== ALL_COUNTRIES ? "border-primary text-primary" : "border-foreground/15"
           }`}
-          aria-label="Filter by country"
+          aria-label={t("Filter by country")}
         >
           <Globe className="size-4 shrink-0" />
           <span className="max-w-[60vw] truncate desk:max-w-[14rem]">
             {country === ALL_COUNTRIES
-              ? "All countries"
-              : (options.find((c) => c.code === country)?.name ?? "All countries")}
+              ? t("All countries")
+              : (options.find((c) => c.code === country)?.name ?? t("All countries"))}
           </span>
           <ChevronDown className="pointer-events-none absolute right-3.5 hidden size-4 desk:block" />
           <ChevronRight className="pointer-events-none absolute right-3.5 size-4 desk:hidden" />
@@ -298,7 +303,7 @@ function CountryFilter({
           }}
           className={country === ALL_COUNTRIES ? "bg-accent" : ""}
         >
-          All countries
+          {t("All countries")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {options.map(({ code, name }) => (
@@ -319,6 +324,7 @@ function CountryFilter({
 }
 
 function LiveTvPage() {
+  const { t } = useTranslation();
   const { activeProfile } = useProfiles();
   const isKids = activeProfile?.isKids ?? false;
 
@@ -376,9 +382,9 @@ function LiveTvPage() {
       }
     } catch (error) {
       console.error("Could not load live channel favorites:", error);
-      setFavoriteError("Your favorite channels could not be loaded. Please try again.");
+      setFavoriteError(t("Your favorite channels could not be loaded. Please try again."));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void refreshFavorites();
@@ -444,19 +450,19 @@ function LiveTvPage() {
           : await addToLiveFavorites(entry);
         if (!success) {
           undo();
-          showNotice("Sign in to save favorite channels.");
+          showNotice(t("Sign in to save favorite channels."));
           return;
         }
-        showNotice(wasFavorite ? "Removed from favorites" : "Added to favorites");
+        showNotice(wasFavorite ? t("Removed from favorites") : t("Added to favorites"));
       } catch (error) {
         console.error("Could not update live channel favorite:", error);
         undo();
-        const message = "This channel favorite could not be saved. Please try again.";
+        const message = t("This channel favorite could not be saved. Please try again.");
         setFavoriteError(message);
         showNotice(message);
       }
     },
-    [favoriteChannelIds, showNotice],
+    [favoriteChannelIds, showNotice, t],
   );
 
   const categoryOptions = useMemo(() => {
@@ -529,60 +535,69 @@ function LiveTvPage() {
     setSelectedId(channel.id);
   };
 
-  const handleImport = useCallback(async (file: File) => {
-    setIsImporting(true);
-    setImportMessage(null);
-    try {
-      const text = await file.text();
-      const parsed = parsePlaylist(text, "imported");
-      if (parsed.length > 0) {
-        // Generate unique IDs for imported channels
-        const withIds = parsed.map((channel, index) => ({
-          ...channel,
-          id: `imported-${Date.now()}-${index}`,
-          source: "imported" as const,
-        }));
-        setImportedChannels((prev) => [...prev, ...withIds]);
-        setImportMessage(`Added ${parsed.length} channels from ${file.name}.`);
-      } else {
-        setImportMessage("No playable channels were found in that playlist.");
+  const handleImport = useCallback(
+    async (file: File) => {
+      setIsImporting(true);
+      setImportMessage(null);
+      try {
+        const text = await file.text();
+        const parsed = parsePlaylist(text, "imported");
+        if (parsed.length > 0) {
+          // Generate unique IDs for imported channels
+          const withIds = parsed.map((channel, index) => ({
+            ...channel,
+            id: `imported-${Date.now()}-${index}`,
+            source: "imported" as const,
+          }));
+          setImportedChannels((prev) => [...prev, ...withIds]);
+          setImportMessage(
+            t("Added {count} channels from {name}.", { count: parsed.length, name: file.name }),
+          );
+        } else {
+          setImportMessage(t("No playable channels were found in that playlist."));
+        }
+      } catch {
+        // Error handled silently
+      } finally {
+        setIsImporting(false);
       }
-    } catch {
-      // Error handled silently
-    } finally {
-      setIsImporting(false);
-    }
-  }, []);
+    },
+    [t],
+  );
 
-  const handleImportUrl = useCallback(async (url: string) => {
-    setIsImporting(true);
-    setImportMessage(null);
-    try {
-      const parsedUrl = new URL(url);
-      if (!/^https?:$/.test(parsedUrl.protocol))
-        throw new Error("Only HTTP(S) playlist URLs are supported.");
-      const response = await fetch(parsedUrl.href);
-      if (!response.ok) throw new Error("The playlist could not be downloaded.");
-      const parsed = parsePlaylist(await response.text(), "imported");
-      if (parsed.length === 0) throw new Error("No playable channels were found in that playlist.");
-      const stamp = Date.now();
-      setImportedChannels((prev) => [
-        ...prev,
-        ...parsed.map((channel, index) => ({
-          ...channel,
-          id: `imported-${stamp}-${index}`,
-          source: "imported" as const,
-        })),
-      ]);
-      setImportMessage(`Added ${parsed.length} channels from the URL.`);
-    } catch (error) {
-      setImportMessage(
-        error instanceof Error ? error.message : "The playlist could not be imported.",
-      );
-    } finally {
-      setIsImporting(false);
-    }
-  }, []);
+  const handleImportUrl = useCallback(
+    async (url: string) => {
+      setIsImporting(true);
+      setImportMessage(null);
+      try {
+        const parsedUrl = new URL(url);
+        if (!/^https?:$/.test(parsedUrl.protocol))
+          throw new Error(t("Only HTTP(S) playlist URLs are supported."));
+        const response = await fetch(parsedUrl.href);
+        if (!response.ok) throw new Error(t("The playlist could not be downloaded."));
+        const parsed = parsePlaylist(await response.text(), "imported");
+        if (parsed.length === 0)
+          throw new Error(t("No playable channels were found in that playlist."));
+        const stamp = Date.now();
+        setImportedChannels((prev) => [
+          ...prev,
+          ...parsed.map((channel, index) => ({
+            ...channel,
+            id: `imported-${stamp}-${index}`,
+            source: "imported" as const,
+          })),
+        ]);
+        setImportMessage(t("Added {count} channels from the URL.", { count: parsed.length }));
+      } catch (error) {
+        setImportMessage(
+          error instanceof Error ? error.message : t("The playlist could not be imported."),
+        );
+      } finally {
+        setIsImporting(false);
+      }
+    },
+    [t],
+  );
 
   const note = "card-soft mx-5 mb-3 p-4 text-sm text-muted-foreground";
 
@@ -653,7 +668,7 @@ function LiveTvPage() {
               className={`size-5 ${favoriteChannelIds.size > 0 ? "fill-primary text-primary" : ""}`}
               strokeWidth={2}
             />
-            <span className="flex-1 text-sm font-semibold">My Favorite Channels</span>
+            <span className="flex-1 text-sm font-semibold">{t("My Favorite Channels")}</span>
             <span className="rounded-full bg-foreground/10 px-2.5 py-0.5 text-xs font-bold">
               {favoriteChannelIds.size}
             </span>
@@ -662,7 +677,7 @@ function LiveTvPage() {
         <ChipRow options={categoryOptions} value={category} onChange={setCategory} />
         {favoriteError && (
           <p role="alert" className="px-6 pt-2 text-sm text-destructive">
-            {favoriteError}
+            {t(favoriteError)}
           </p>
         )}
 
@@ -672,15 +687,17 @@ function LiveTvPage() {
           </div>
         )}
 
-        <section className="mt-6 desk:mt-8" aria-label="Channels">
+        <section className="mt-6 desk:mt-8" aria-label={t("Channels")}>
           <SectionBar title={category === ALL ? "All Channels" : category} />
 
           {remoteLoading && !localLoading && (
-            <p className={note}>Loading more channels from online lists…</p>
+            <p className={note}>{t("Loading more channels from online lists…")}</p>
           )}
           {remoteFailed && !remoteLoading && (
             <p className={note}>
-              Some online channel lists couldn't be loaded. Showing the channels that are available.
+              {t(
+                "Some online channel lists couldn't be loaded. Showing the channels that are available.",
+              )}
             </p>
           )}
 
@@ -736,7 +753,7 @@ function LiveTvPage() {
           className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-5 desk:bottom-8 desk:pl-[var(--desk-sidebar-w)]"
         >
           <p className="rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-lg">
-            {favoriteNotice}
+            {t(favoriteNotice)}
           </p>
         </div>
       )}

@@ -37,6 +37,7 @@ import { loadYouTubeApi, YT_ENDED, YT_PLAYING, type YtPlayer } from "../../lib/y
 import { useChannels, type useVideoLibrary } from "../../lib/youtube-library";
 import { openOnYoutube, shareVideo } from "../../lib/youtube-share";
 import { ChannelAvatar, VideoRow } from "./VideoCards";
+import { useTranslation } from "../../lib/i18n";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -55,7 +56,8 @@ const QUALITY_LABELS: Record<string, string> = {
   auto: "Auto",
 };
 
-const qualityLabel = (id: string) => QUALITY_LABELS[id] ?? id;
+const qualityLabel = (id: string, t: (text: string) => string) =>
+  id === "auto" ? t("Auto") : (QUALITY_LABELS[id] ?? id);
 
 type MenuView = "root" | "speed" | "quality";
 
@@ -74,6 +76,7 @@ export function WatchScreen({
   onClose: () => void;
   onOpenChannel: (channel: { id: string; title: string }) => void;
 }) {
+  const { t } = useTranslation();
   const [video, setVideo] = useState(initial);
   const [trail, setTrail] = useState<YtVideo[]>([]);
   const [ready, setReady] = useState(false);
@@ -357,7 +360,9 @@ export function WatchScreen({
   const saved = library.isSaved(video.id);
   const liked = library.isLiked(video.id);
   const subscribers =
-    channel?.subscribers !== undefined ? `${compactNumber(channel.subscribers)} subscribers` : "";
+    channel?.subscribers !== undefined
+      ? t("{count} subscribers", { count: compactNumber(channel.subscribers) })
+      : "";
 
   const controlButton =
     "flex items-center justify-center rounded-full text-white transition active:scale-90";
@@ -382,14 +387,14 @@ export function WatchScreen({
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/85 px-8 text-center text-white">
               <TriangleAlert className="size-9 text-white/70" strokeWidth={1.6} />
               <p className="text-sm font-medium">
-                This video can’t be played here. The owner only allows it on YouTube.
+                {t("This video can’t be played here. The owner only allows it on YouTube.")}
               </p>
               <button
                 type="button"
                 onClick={() => openOnYoutube(video)}
                 className="flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-black active:scale-95"
               >
-                <ExternalLink className="size-4" /> Watch on YouTube
+                <ExternalLink className="size-4" /> {t("Watch on YouTube")}
               </button>
             </div>
           )}
@@ -398,7 +403,7 @@ export function WatchScreen({
           {!failed && (
             <button
               type="button"
-              aria-label="Show or hide controls"
+              aria-label={t("Show or hide controls")}
               onClick={() => {
                 closeMenu();
                 setControlsVisible((visible) => !visible);
@@ -421,7 +426,7 @@ export function WatchScreen({
                 <button
                   type="button"
                   onClick={fullscreen ? () => void exitFullscreen() : onClose}
-                  aria-label={fullscreen ? "Exit full screen" : "Close player"}
+                  aria-label={fullscreen ? t("Exit full screen") : t("Close player")}
                   className={`${controlButton} absolute left-3 top-3 size-11`}
                 >
                   <ChevronDown className="size-7" strokeWidth={1.8} />
@@ -429,7 +434,7 @@ export function WatchScreen({
                 <button
                   type="button"
                   onClick={lockScreen}
-                  aria-label="Lock screen"
+                  aria-label={t("Lock screen")}
                   className={`${controlButton} absolute right-[3.75rem] top-3 size-11`}
                 >
                   <LockKeyhole className="size-6" strokeWidth={1.8} />
@@ -437,7 +442,7 @@ export function WatchScreen({
                 <button
                   type="button"
                   onClick={toggleMenu}
-                  aria-label="Settings"
+                  aria-label={t("Settings")}
                   aria-expanded={speedOpen}
                   className={`${controlButton} absolute right-3 top-3 size-11`}
                 >
@@ -457,9 +462,9 @@ export function WatchScreen({
                           onClick={() => setMenuView("quality")}
                           className="flex h-11 w-full items-center justify-between rounded-xl px-3 hover:bg-white/10"
                         >
-                          Quality
+                          {t("Quality")}
                           <span className="flex items-center gap-1 text-white/60">
-                            {qualityLabel(quality)}
+                            {qualityLabel(quality, t)}
                             <ChevronRight className="size-4" />
                           </span>
                         </button>
@@ -469,9 +474,9 @@ export function WatchScreen({
                           onClick={() => setMenuView("speed")}
                           className="flex h-11 w-full items-center justify-between rounded-xl px-3 hover:bg-white/10"
                         >
-                          Playback speed
+                          {t("Playback speed")}
                           <span className="flex items-center gap-1 text-white/60">
-                            {rate === 1 ? "Normal" : `${rate}×`}
+                            {rate === 1 ? t("Normal") : `${rate}×`}
                             <ChevronRight className="size-4" />
                           </span>
                         </button>
@@ -485,7 +490,7 @@ export function WatchScreen({
                           onClick={() => setMenuView("root")}
                           className="flex w-full items-center gap-1 px-2 pb-1 pt-1.5 text-xs text-white/60"
                         >
-                          <ChevronDown className="size-4 rotate-90" /> Quality
+                          <ChevronDown className="size-4 rotate-90" /> {t("Quality")}
                         </button>
                         {["auto", ...qualityOptions].map((option) => (
                           <button
@@ -496,7 +501,7 @@ export function WatchScreen({
                             onClick={() => chooseQuality(option)}
                             className="flex h-10 w-full items-center justify-between rounded-xl px-3 hover:bg-white/10"
                           >
-                            {qualityLabel(option)}
+                            {qualityLabel(option, t)}
                             {quality === option && <Check className="size-4" />}
                           </button>
                         ))}
@@ -510,7 +515,7 @@ export function WatchScreen({
                           onClick={() => setMenuView("root")}
                           className="flex w-full items-center gap-1 px-2 pb-1 pt-1.5 text-xs text-white/60"
                         >
-                          <ChevronDown className="size-4 rotate-90" /> Playback speed
+                          <ChevronDown className="size-4 rotate-90" /> {t("Playback speed")}
                         </button>
                         {SPEEDS.map((speed) => (
                           <button
@@ -521,7 +526,7 @@ export function WatchScreen({
                             onClick={() => chooseSpeed(speed)}
                             className="flex h-10 w-full items-center justify-between rounded-xl px-3 hover:bg-white/10"
                           >
-                            {speed === 1 ? "Normal" : `${speed}×`}
+                            {speed === 1 ? t("Normal") : `${speed}×`}
                             {rate === speed && <Check className="size-4" />}
                           </button>
                         ))}
@@ -534,7 +539,7 @@ export function WatchScreen({
                   <button
                     type="button"
                     onClick={goPrevious}
-                    aria-label="Previous video"
+                    aria-label={t("Previous video")}
                     className={`${controlButton} size-12`}
                   >
                     <SkipBack className="size-8 fill-current" />
@@ -542,7 +547,7 @@ export function WatchScreen({
                   <button
                     type="button"
                     onClick={togglePlayback}
-                    aria-label={playing ? "Pause" : "Play"}
+                    aria-label={playing ? t("Pause") : t("Play")}
                     className={`${controlButton} size-16`}
                   >
                     {playing ? (
@@ -555,7 +560,7 @@ export function WatchScreen({
                     type="button"
                     onClick={goNext}
                     disabled={!nextCandidate}
-                    aria-label="Next video"
+                    aria-label={t("Next video")}
                     className={`${controlButton} size-12 disabled:opacity-35`}
                   >
                     <SkipForward className="size-8 fill-current" />
@@ -570,7 +575,7 @@ export function WatchScreen({
                       <button
                         type="button"
                         onClick={() => void toggleFullscreen()}
-                        aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+                        aria-label={fullscreen ? t("Exit full screen") : t("Full screen")}
                         className={`${controlButton} size-9`}
                       >
                         {fullscreen ? (
@@ -590,7 +595,7 @@ export function WatchScreen({
           {!failed && (
             <div
               role="slider"
-              aria-label="Video progress"
+              aria-label={t("Video progress")}
               aria-valuemin={0}
               aria-valuemax={Math.round(progress.duration)}
               aria-valuenow={Math.round(progress.current)}
@@ -613,7 +618,7 @@ export function WatchScreen({
               <button
                 type="button"
                 onClick={() => onOpenChannel({ id: video.channelId, title: video.channelTitle })}
-                aria-label={`More from ${video.channelTitle}`}
+                aria-label={t("More from {channel}", { channel: video.channelTitle })}
                 className="active:scale-90"
               >
                 <ChannelAvatar channel={channel} name={video.channelTitle} className="size-12" />
@@ -627,7 +632,7 @@ export function WatchScreen({
               <button
                 type="button"
                 onClick={() => setDescOpen((open) => !open)}
-                aria-label={descOpen ? "Hide details" : "Show details"}
+                aria-label={descOpen ? t("Hide details") : t("Show details")}
                 aria-expanded={descOpen}
                 className="flex size-9 shrink-0 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
               >
@@ -652,7 +657,7 @@ export function WatchScreen({
 
             <div className="mt-5 grid grid-cols-4 gap-1 text-center text-[13px] text-foreground/80">
               <ActionButton
-                label={video.likes === undefined ? "Like" : compactNumber(video.likes)}
+                label={video.likes === undefined ? t("Like") : compactNumber(video.likes)}
                 active={liked}
                 onClick={() => {
                   triggerHaptic("light");
@@ -662,14 +667,14 @@ export function WatchScreen({
               >
                 <ThumbsUp className={`size-6 ${liked ? "fill-primary text-primary" : ""}`} />
               </ActionButton>
-              <ActionButton label="Share" onClick={() => void shareVideo(video)}>
+              <ActionButton label={t("Share")} onClick={() => void shareVideo(video)}>
                 <Share2 className="size-6" />
               </ActionButton>
               <ActionButton label="YouTube" onClick={() => openOnYoutube(video)}>
                 <ExternalLink className="size-6" />
               </ActionButton>
               <ActionButton
-                label={saved ? "Saved" : "Save"}
+                label={saved ? t("Saved") : t("Save")}
                 active={saved}
                 onClick={() => {
                   triggerHaptic("light");
@@ -700,12 +705,14 @@ export function WatchScreen({
                   : "bg-primary text-primary-foreground"
               }`}
             >
-              {following ? "Following" : "Follow channel"}
+              {following ? t("Following") : t("Follow channel")}
             </button>
           </section>
 
           <section className="px-4 pb-4 pt-8">
-            <h3 className="mb-4 text-sm font-semibold text-muted-foreground">More like this</h3>
+            <h3 className="mb-4 text-sm font-semibold text-muted-foreground">
+              {t("More like this")}
+            </h3>
             <div className="space-y-5">
               {related.map((entry) => (
                 <VideoRow
@@ -736,10 +743,10 @@ export function WatchScreen({
                 event.stopPropagation();
                 unlockScreen();
               }}
-              aria-label="Unlock screen"
+              aria-label={t("Unlock screen")}
               className="absolute left-1/2 top-1/2 flex h-12 -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-black/80 px-5 text-sm font-semibold text-white shadow-lg backdrop-blur animate-in fade-in zoom-in-95 duration-150 active:scale-95"
             >
-              <LockKeyholeOpen className="size-5" /> Tap to unlock
+              <LockKeyholeOpen className="size-5" /> {t("Tap to unlock")}
             </button>
           )}
         </div>

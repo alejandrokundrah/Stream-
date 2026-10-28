@@ -43,6 +43,7 @@ import { PosterRail, SectionBar } from "../components/browse";
 import { DesktopTitleView } from "../components/desktop/DesktopTitleView";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
+import { useTranslation } from "../lib/i18n";
 import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings-supabase";
 import { applyBrowseFilters, titlesFromRows, type TmdbRow } from "../lib/tmdb-browse";
 
@@ -70,18 +71,21 @@ export const Route = createFileRoute("/title/$id/$type")({
   errorComponent: TitleErrorComponent,
 });
 
+type TFunction = ReturnType<typeof useTranslation>["t"];
+
 const PRIMARY_SERVER = "vidfast";
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
 function TitleErrorComponent({ error, reset }: ErrorComponentProps) {
+  const { t } = useTranslation();
   return (
     <div className="app-canvas flex min-h-screen flex-col items-center justify-center px-6 text-center text-foreground">
       <div className="mb-5 flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
         <Film className="size-10" strokeWidth={1.6} />
       </div>
-      <h1 className="font-display text-2xl font-bold">Unable to load title</h1>
+      <h1 className="font-display text-2xl font-bold">{t("Unable to load title")}</h1>
       <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-        {error instanceof Error ? error.message : "Something went wrong loading this title."}
+        {error instanceof Error ? error.message : t("Something went wrong loading this title.")}
       </p>
       <div className="mt-8 flex w-full max-w-xs flex-col gap-3">
         <button
@@ -89,13 +93,13 @@ function TitleErrorComponent({ error, reset }: ErrorComponentProps) {
           onClick={() => reset()}
           className="flex h-14 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground transition active:scale-[0.98]"
         >
-          Try again
+          {t("Try again")}
         </button>
         <Link
           to="/"
           className="card-soft flex h-14 items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.98]"
         >
-          Go home
+          {t("Go home")}
         </Link>
       </div>
     </div>
@@ -147,11 +151,11 @@ async function fetchSeason(id: string, season: number): Promise<{ episodes: Epis
   return tmdbFetch<{ episodes: Episode[] }>(`tv/${encodeURIComponent(id)}/season/${season}`);
 }
 
-function formatRuntime(minutes: number) {
-  if (minutes < 60) return `${minutes} min`;
+function formatRuntime(minutes: number, t: TFunction) {
+  if (minutes < 60) return t("{minutes} min", { minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest ? `${hours}h ${rest}m` : `${hours}h`;
+  return rest ? t("{hours}h {minutes}m", { hours, minutes: rest }) : t("{hours}h", { hours });
 }
 
 function formatDate(value?: string | null) {
@@ -193,6 +197,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 function TitleDetailsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { id, type } = Route.useParams();
   const mediaType = toMediaKind(type);
@@ -386,8 +391,10 @@ function TitleDetailsPage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: data.title ?? data.name ?? "Untitled",
-          text: `Check out ${data.title ?? data.name ?? "Untitled"} on STREAM+`,
+          title: data.title ?? data.name ?? t("Untitled"),
+          text: t("Check out {title} on STREAM+", {
+            title: data.title ?? data.name ?? t("Untitled"),
+          }),
           url: window.location.href,
         });
         return "shared";
@@ -491,19 +498,19 @@ function TitleDetailsPage() {
           <div className="mx-auto mb-5 flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Film className="size-10" strokeWidth={1.6} />
           </div>
-          <p className="font-display text-2xl font-bold">Title unavailable</p>
+          <p className="font-display text-2xl font-bold">{t("Title unavailable")}</p>
           <Link
             to="/"
             className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition active:scale-95"
           >
-            <ArrowLeft className="size-4" /> Return to Home
+            <ArrowLeft className="size-4" /> {t("Return to Home")}
           </Link>
         </div>
       </div>
     );
   }
 
-  const name = data.title ?? data.name ?? "Untitled";
+  const name = data.title ?? data.name ?? t("Untitled");
   const libraryEntry = {
     mediaId: id,
     mediaType,
@@ -552,7 +559,7 @@ function TitleDetailsPage() {
 
         {/* On desktop and TV the sidebar sits above this bar, so start the button right of it. */}
         <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))] desk:pl-[calc(var(--desk-sidebar-w)+1.5rem)] desk:pt-6">
-          <FloatingButton label="Back" onClick={goBack}>
+          <FloatingButton label={t("Back")} onClick={goBack}>
             <ArrowLeft className="size-5" strokeWidth={1.8} />
           </FloatingButton>
         </div>
@@ -563,11 +570,13 @@ function TitleDetailsPage() {
               <ShieldAlert className="size-10" strokeWidth={1.6} />
             </div>
             <h1 className="mt-5 font-display text-2xl font-extrabold tracking-tight">
-              18+ PIN required
+              {t("18+ PIN required")}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              &ldquo;{name}&rdquo; has been flagged as mature (18+) content. To continue you need to
-              enter the access PIN.
+              {t(
+                "“{name}” has been flagged as mature (18+) content. To continue you need to enter the access PIN.",
+                { name },
+              )}
             </p>
 
             <div className="mt-7 flex flex-col gap-3">
@@ -579,7 +588,7 @@ function TitleDetailsPage() {
                 }}
                 className="flex h-14 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground transition active:scale-[0.98]"
               >
-                Enter 18+ PIN
+                {t("Enter 18+ PIN")}
               </button>
               <button
                 type="button"
@@ -589,7 +598,7 @@ function TitleDetailsPage() {
                 }}
                 className="flex h-14 items-center justify-center rounded-full bg-foreground/[0.07] text-base font-semibold transition active:scale-[0.98]"
               >
-                Return to Home
+                {t("Return to Home")}
               </button>
             </div>
 
@@ -598,7 +607,7 @@ function TitleDetailsPage() {
               onClick={() => triggerHaptic("light")}
               className="mt-5 inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground hover:text-foreground"
             >
-              Manage PIN settings
+              {t("Manage PIN settings")}
             </Link>
           </div>
         </main>
@@ -606,7 +615,7 @@ function TitleDetailsPage() {
         <PinGateSheet
           open={pinGateOpen}
           mode="verify"
-          context="Enter your 4–8 digit access PIN to view this mature title."
+          context={t("Enter your 4–8 digit access PIN to view this mature title.")}
           onOpenChange={(open) => {
             setPinGateOpen(open);
             if (!open && canAccessAdultContent()) setBypassTick((n) => n + 1);
@@ -625,8 +634,10 @@ function TitleDetailsPage() {
     lastWatched?.season === selectedSeason && lastWatched.episode === selectedEpisode;
   const tvPlayLabel =
     type === "tv"
-      ? `${resuming ? "Resume" : "Play"} S${selectedSeason} E${selectedEpisode}`
-      : "Play now";
+      ? resuming
+        ? t("Resume S{season} E{episode}", { season: selectedSeason, episode: selectedEpisode })
+        : t("Play S{season} E{episode}", { season: selectedSeason, episode: selectedEpisode })
+      : t("Play now");
   const lastEpisodeInSeason = lastWatched?.season === selectedSeason ? lastWatched.episode : null;
   const runtime = data.runtime ?? data.episode_run_time?.[0];
   const hasRating = typeof data.vote_average === "number" && data.vote_average > 0;
@@ -637,42 +648,52 @@ function TitleDetailsPage() {
       .slice(0, 3) ?? [];
   const cast = data.credits?.cast?.slice(0, 10) ?? [];
   const heroPath = data.backdrop_path ?? data.poster_path;
-  const overview = data.overview || "No overview available for this title.";
+  const overview = data.overview || t("No overview available for this title.");
   const longOverview = overview.length > 180;
   const lengthLabel = runtime
-    ? formatRuntime(runtime)
+    ? formatRuntime(runtime, t)
     : type === "tv" && data.number_of_seasons
-      ? `${data.number_of_seasons} ${data.number_of_seasons === 1 ? "Season" : "Seasons"}`
+      ? data.number_of_seasons === 1
+        ? t("{count} Season", { count: data.number_of_seasons })
+        : t("{count} Seasons", { count: data.number_of_seasons })
       : "";
 
   const tabs: { id: "episodes" | "cast" | "details"; label: string }[] = [
-    ...(mediaType === "tv" ? [{ id: "episodes" as const, label: "Episodes" }] : []),
-    { id: "cast", label: "Cast" },
-    { id: "details", label: "Details" },
+    ...(mediaType === "tv" ? [{ id: "episodes" as const, label: t("Episodes") }] : []),
+    { id: "cast", label: t("Cast") },
+    { id: "details", label: t("Details") },
   ];
 
   const releaseLabel = formatDate(data.release_date ?? data.first_air_date);
+  const seasonsValue = data.number_of_seasons
+    ? (() => {
+        const seasonsText =
+          data.number_of_seasons === 1
+            ? t("{count} season", { count: data.number_of_seasons })
+            : t("{count} seasons", { count: data.number_of_seasons });
+        return data.number_of_episodes
+          ? t("{seasons} · {count} episodes", {
+              seasons: seasonsText,
+              count: data.number_of_episodes,
+            })
+          : seasonsText;
+      })()
+    : "";
+  const infoUnavailable = t("Information not available");
   const detailRows: { label: string; value: string }[] = [
-    ...(releaseLabel ? [{ label: "Release date", value: releaseLabel }] : []),
+    ...(releaseLabel ? [{ label: t("Release date"), value: releaseLabel }] : []),
     ...(mediaType === "tv" && data.number_of_seasons
-      ? [
-          {
-            label: "Seasons",
-            value: `${data.number_of_seasons} ${data.number_of_seasons === 1 ? "season" : "seasons"}${
-              data.number_of_episodes ? ` · ${data.number_of_episodes} episodes` : ""
-            }`,
-          },
-        ]
+      ? [{ label: t("Seasons"), value: seasonsValue }]
       : []),
-    ...(runtime ? [{ label: "Runtime", value: formatRuntime(runtime) }] : []),
+    ...(runtime ? [{ label: t("Runtime"), value: formatRuntime(runtime, t) }] : []),
     ...(data.genres && data.genres.length > 0
-      ? [{ label: "Genres", value: data.genres.map((genre) => genre.name).join(", ") }]
+      ? [{ label: t("Genres"), value: data.genres.map((genre) => genre.name).join(", ") }]
       : []),
     {
-      label: "Directors / Creators",
-      value: directors.map((d) => d.name).join(", ") || "Information not available",
+      label: t("Directors / Creators"),
+      value: directors.map((d) => d.name).join(", ") || infoUnavailable,
     },
-    ...(hasRating ? [{ label: "Rating", value: `${rating} / 10 on TMDB` }] : []),
+    ...(hasRating ? [{ label: t("Rating"), value: t("{rating} / 10 on TMDB", { rating }) }] : []),
   ];
 
   return (
@@ -720,8 +741,8 @@ function TitleDetailsPage() {
         details={detailRows}
       >
         {moreLikeThis.length > 0 && (
-          <section className="pt-8" aria-label="More like this">
-            <SectionBar title="More like this" />
+          <section className="pt-8" aria-label={t("More like this")}>
+            <SectionBar title={t("More like this")} />
             <PosterRail titles={moreLikeThis} />
           </section>
         )}
@@ -729,10 +750,10 @@ function TitleDetailsPage() {
 
       {/* Floating controls over the artwork */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] desk:hidden">
-        <FloatingButton label="Back" onClick={goBack}>
+        <FloatingButton label={t("Back")} onClick={goBack}>
           <ArrowLeft className="size-5" strokeWidth={1.8} />
         </FloatingButton>
-        <FloatingButton label="Share" onClick={() => void handleShare()}>
+        <FloatingButton label={t("Share")} onClick={() => void handleShare()}>
           <Share2 className="size-5" strokeWidth={1.8} />
         </FloatingButton>
       </div>
@@ -752,7 +773,7 @@ function TitleDetailsPage() {
           <button
             type="button"
             onClick={() => play(type === "tv" ? selectedEpisode : undefined)}
-            aria-label="Play title"
+            aria-label={t("Play title")}
             className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-2xl shadow-primary/50 transition-transform hover:scale-105 active:scale-90"
           >
             <Play className="size-7 translate-x-0.5 fill-current" />
@@ -809,7 +830,7 @@ function TitleDetailsPage() {
               type="button"
               onClick={() => void toggleSaved()}
               aria-pressed={saved}
-              aria-label={saved ? "Remove from my list" : "Add to my list"}
+              aria-label={saved ? t("Remove from my list") : t("Add to my list")}
               className={`flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border px-[1.125rem] text-sm font-semibold transition active:scale-95 min-[440px]:px-5 ${
                 saved
                   ? "border-primary bg-primary/10 text-primary"
@@ -821,17 +842,17 @@ function TitleDetailsPage() {
               ) : (
                 <WatchlistIcon className="size-5" strokeWidth={1.8} />
               )}
-              <span className="hidden min-[440px]:inline">{saved ? "Saved" : "My List"}</span>
+              <span className="hidden min-[440px]:inline">{saved ? t("Saved") : t("My List")}</span>
             </button>
             {mediaType === "tv" && (
               <button
                 type="button"
                 onClick={() => void navigate({ to: "/calendar/plan/$id", params: { id } })}
-                aria-label="Plan when to watch this series"
+                aria-label={t("Plan when to watch this series")}
                 className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border border-foreground/15 px-[1.125rem] text-sm font-semibold text-foreground transition active:scale-95 min-[440px]:px-5"
               >
                 <CalendarDays className="size-5" strokeWidth={1.8} />
-                <span className="hidden min-[440px]:inline">Plan</span>
+                <span className="hidden min-[440px]:inline">{t("Plan")}</span>
               </button>
             )}
           </div>
@@ -853,7 +874,7 @@ function TitleDetailsPage() {
               aria-expanded={overviewOpen}
               className="mt-1 flex min-h-11 items-center text-sm font-semibold text-primary"
             >
-              {overviewOpen ? "Show less" : "Read more"}
+              {overviewOpen ? t("Show less") : t("Read more")}
             </button>
           )}
         </section>
@@ -861,7 +882,7 @@ function TitleDetailsPage() {
         {/* Section tabs */}
         <div
           role="tablist"
-          aria-label="Title sections"
+          aria-label={t("Title sections")}
           className="card-soft flex gap-1 rounded-full p-1"
         >
           {tabs.map((tab) => (
@@ -905,14 +926,14 @@ function TitleDetailsPage() {
                       : "bg-foreground/[0.07] text-foreground/75"
                   }`}
                 >
-                  Season {season.season_number}
+                  {t("Season {number}", { number: season.season_number })}
                 </button>
               ))}
             </div>
 
             <div className="space-y-3">
               {episodesLoading ? (
-                <div className="space-y-3" aria-label="Loading episodes">
+                <div className="space-y-3" aria-label={t("Loading episodes")}>
                   {Array.from({ length: 3 }).map((_, i) => (
                     <div key={i} className="card-soft flex gap-3 rounded-2xl p-3">
                       <div className="skeleton aspect-video w-32 shrink-0 rounded-xl" />
@@ -957,10 +978,10 @@ function TitleDetailsPage() {
                       <span className="flex min-w-0 flex-1 flex-col justify-center">
                         <span className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold uppercase tracking-wide text-primary">
-                            Episode {ep.episode_number}
+                            {t("Episode {number}", { number: ep.episode_number })}
                             {lastEpisodeInSeason === ep.episode_number && (
                               <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] normal-case tracking-normal">
-                                Last watched
+                                {t("Last watched")}
                               </span>
                             )}
                           </span>
@@ -971,10 +992,10 @@ function TitleDetailsPage() {
                           )}
                         </span>
                         <span className="mt-1 block truncate text-[15px] font-semibold">
-                          {ep.name || `Episode ${ep.episode_number}`}
+                          {ep.name || t("Episode {number}", { number: ep.episode_number })}
                         </span>
                         <span className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                          {ep.overview || "No overview available for this episode."}
+                          {ep.overview || t("No overview available for this episode.")}
                         </span>
                       </span>
                     </button>
@@ -1012,7 +1033,7 @@ function TitleDetailsPage() {
             </section>
           ) : (
             <p className="card-soft rounded-3xl p-6 text-center text-sm text-muted-foreground">
-              Cast information isn&apos;t available for this title.
+              {t("Cast information isn't available for this title.")}
             </p>
           ))}
 
@@ -1021,34 +1042,34 @@ function TitleDetailsPage() {
           <section className="card-soft divide-y divide-border overflow-hidden rounded-3xl">
             {formatDate(data.release_date ?? data.first_air_date) && (
               <DetailRow
-                label="Release date"
+                label={t("Release date")}
                 value={formatDate(data.release_date ?? data.first_air_date)}
               />
             )}
             {mediaType === "tv" && data.number_of_seasons ? (
-              <DetailRow
-                label="Seasons"
-                value={`${data.number_of_seasons} ${data.number_of_seasons === 1 ? "season" : "seasons"}${
-                  data.number_of_episodes ? ` · ${data.number_of_episodes} episodes` : ""
-                }`}
-              />
+              <DetailRow label={t("Seasons")} value={seasonsValue} />
             ) : null}
-            {runtime ? <DetailRow label="Runtime" value={formatRuntime(runtime)} /> : null}
+            {runtime ? <DetailRow label={t("Runtime")} value={formatRuntime(runtime, t)} /> : null}
             {data.genres && data.genres.length > 0 && (
-              <DetailRow label="Genres" value={data.genres.map((genre) => genre.name).join(", ")} />
+              <DetailRow
+                label={t("Genres")}
+                value={data.genres.map((genre) => genre.name).join(", ")}
+              />
             )}
             <DetailRow
-              label="Directors / Creators"
-              value={directors.map((d) => d.name).join(", ") || "Information not available"}
+              label={t("Directors / Creators")}
+              value={directors.map((d) => d.name).join(", ") || infoUnavailable}
             />
-            {hasRating && <DetailRow label="Rating" value={`${rating} / 10 on TMDB`} />}
+            {hasRating && (
+              <DetailRow label={t("Rating")} value={t("{rating} / 10 on TMDB", { rating })} />
+            )}
           </section>
         )}
 
         {/* More like this */}
         {moreLikeThis.length > 0 && (
-          <section className="-mx-4 pt-3" aria-label="More like this">
-            <SectionBar title="More like this" />
+          <section className="-mx-4 pt-3" aria-label={t("More like this")}>
+            <SectionBar title={t("More like this")} />
             <PosterRail titles={moreLikeThis} />
           </section>
         )}
@@ -1080,7 +1101,7 @@ function TitleDetailsPage() {
       <PinGateSheet
         open={pinGateOpen}
         mode="verify"
-        context="Enter your 4–8 digit access PIN to view this mature title."
+        context={t("Enter your 4–8 digit access PIN to view this mature title.")}
         onOpenChange={(open) => {
           setPinGateOpen(open);
           if (!open && canAccessAdultContent()) setBypassTick((n) => n + 1);

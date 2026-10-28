@@ -71,13 +71,13 @@ export function DesktopSidebar() {
 
   return (
     <aside
-      aria-label="Sidebar"
+      aria-label={t("Sidebar")}
       className="desk-sidebar fixed inset-y-0 left-0 z-50 hidden w-[var(--desk-sidebar-w)] flex-col overflow-y-auto overflow-x-hidden px-4 pb-6 pt-7 backdrop-blur-xl desk:flex"
     >
       <Link
         to="/"
         onClick={() => triggerHaptic("light")}
-        aria-label="STREAM+ Home"
+        aria-label={t("STREAM+ Home")}
         className="mb-8 flex h-10 items-center px-3"
       >
         <img
@@ -95,7 +95,7 @@ export function DesktopSidebar() {
         />
       </Link>
 
-      <nav aria-label="Primary" className="space-y-1.5">
+      <nav aria-label={t("Primary")} className="space-y-1.5">
         {items.map((item) => {
           const Icon = item.icon;
           const active = item.match(pathname);
@@ -114,7 +114,7 @@ export function DesktopSidebar() {
         })}
       </nav>
 
-      <section aria-label="Who's watching" className="mt-9">
+      <section aria-label={t("Who's watching")} className="mt-9">
         <h2 className="desk-sidebar-label mb-3 px-4 font-display text-lg font-extrabold">
           {t("Who's Watching")}
         </h2>
@@ -127,7 +127,7 @@ export function DesktopSidebar() {
                   to="/profiles"
                   search={{ selected: profile.id }}
                   onClick={() => triggerHaptic("selection")}
-                  aria-label={`Switch to ${profile.name}`}
+                  aria-label={t("Switch to {name}", { name: profile.name })}
                   aria-current={active ? "true" : undefined}
                   className={linkClass(active)}
                 >

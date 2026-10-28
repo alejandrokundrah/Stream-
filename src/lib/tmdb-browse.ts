@@ -68,10 +68,11 @@ export const CATEGORIES = [
 ] as const;
 
 /** De-duplicated display names for TMDB genre ids ("Action", "Sci-Fi", …). */
-export function genreLabels(genreIds: number[]): string[] {
+export function genreLabels(genreIds: number[], t?: (text: string) => string): string[] {
   const genres: string[] = [];
   for (const id of genreIds) {
-    const name = GENRE_NAMES[id];
+    const raw = GENRE_NAMES[id];
+    const name = raw && t ? t(raw) : raw;
     if (name && !genres.includes(name)) genres.push(name);
   }
   return genres;
@@ -141,10 +142,11 @@ export function applyBrowseFilters(
 }
 
 /** "Drama, Romance" style line, falling back to the year and type. */
-export function genreLine(title: BrowseTitle): string {
+export function genreLine(title: BrowseTitle, t?: (text: string) => string): string {
+  const tr = t ?? ((text: string) => text);
   return (
-    title.genres.slice(0, 2).join(", ") ||
-    [title.year, title.type === "tv" ? "Series" : "Movie"].filter(Boolean).join(" • ")
+    (t ? genreLabels(title.genreIds, t) : title.genres).slice(0, 2).join(", ") ||
+    [title.year, title.type === "tv" ? tr("Series") : tr("Movie")].filter(Boolean).join(" • ")
   );
 }
 

@@ -56,6 +56,8 @@ export function SearchField({
   /** Replaces the default page-gutter wrapper, e.g. to sit inside a toolbar row. */
   className?: string;
 }) {
+  const { t } = useTranslation();
+  const translatedPlaceholder = t(placeholder);
   return (
     <div className={className ?? "px-5 pt-1 desk:pt-4"}>
       <label className="flex h-14 items-center gap-3 rounded-full border border-foreground/15 bg-surface px-5 focus-within:border-primary">
@@ -63,15 +65,15 @@ export function SearchField({
         <input
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder}
-          aria-label={placeholder}
+          placeholder={translatedPlaceholder}
+          aria-label={translatedPlaceholder}
           className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
         />
         {value && (
           <button
             type="button"
             onClick={() => onChange("")}
-            aria-label="Clear search"
+            aria-label={t("Clear search")}
             className="rounded-full p-1 text-foreground/50 hover:text-foreground"
           >
             <X className="size-5" />
@@ -92,6 +94,7 @@ export function ChipRow({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
       {options.map((option) => (
@@ -109,7 +112,7 @@ export function ChipRow({
               : "text-foreground/80 desk:bg-foreground/[0.08] desk:hover:bg-foreground/[0.14]"
           }`}
         >
-          {option}
+          {t(option)}
         </button>
       ))}
     </div>
@@ -156,6 +159,7 @@ export function PosterTile({
   /** Extra control layered over the poster, e.g. a remove button. */
   action?: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="group relative min-w-0">
       <Link
@@ -174,7 +178,7 @@ export function PosterTile({
             />
           ) : (
             <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
-              No image
+              {t("No image")}
             </div>
           )}
           {/* Desktop and TV: details sit on the artwork, like the Home cards */}
@@ -219,6 +223,7 @@ export function StateMessage({
   text?: string;
   children?: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="mx-auto flex max-w-sm flex-col items-center px-5 py-16 text-center">
       {Icon && (
@@ -226,8 +231,8 @@ export function StateMessage({
           <Icon className="size-8" strokeWidth={1.6} />
         </div>
       )}
-      <h2 className="font-display text-lg font-bold">{title}</h2>
-      {text && <p className="mt-2 text-sm text-muted-foreground">{text}</p>}
+      <h2 className="font-display text-lg font-bold">{t(title)}</h2>
+      {text && <p className="mt-2 text-sm text-muted-foreground">{t(text)}</p>}
       {children && <div className="mt-6">{children}</div>}
     </div>
   );
@@ -265,12 +270,13 @@ export function LoadMore({
   loading: boolean;
   label: string;
 }) {
+  const { t } = useTranslation();
   return (
     <div ref={sentinelRef} className="flex min-h-16 items-center justify-center py-8">
       {loading && (
         <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
           <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          {label}
+          {t(label)}
         </div>
       )}
     </div>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { tmdbFetch } from "../lib/tmdb-client";
+import { useTranslation } from "../lib/i18n";
 import {
   ChipRow,
   GridSkeleton,
@@ -70,6 +71,7 @@ async function fetchKids(
 }
 
 function KidsPage() {
+  const { t } = useTranslation();
   const [selectedGenre, setSelectedGenre] = useState("All");
   const [query, setQuery] = useState("");
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -87,7 +89,7 @@ function KidsPage() {
   const titles = useMemo(() => data?.pages.flatMap((page) => page.titles) ?? [], [data]);
 
   const genreOptions = useMemo(
-    () => ["All", ...Array.from(new Set(titles.flatMap((t) => t.genres)))],
+    () => ["All", ...Array.from(new Set(titles.flatMap((title) => title.genres)))],
     [titles],
   );
 
@@ -146,7 +148,9 @@ function KidsPage() {
               params={{ id: String(item.id), type: "tv" }}
               image={item.poster}
               name={item.name}
-              detail={[item.year, item.genres[0]].filter(Boolean).join(" • ")}
+              detail={[item.year, item.genres[0] ? t(item.genres[0]) : undefined]
+                .filter(Boolean)
+                .join(" • ")}
             />
           ))}
         </PosterGrid>

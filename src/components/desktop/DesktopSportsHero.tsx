@@ -1,5 +1,6 @@
 import { ArrowDown, CalendarDays, Radio, Trophy, Tv } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
+import { useTranslation } from "../../lib/i18n";
 import { BannerChip, DesktopBanner } from "./DesktopBanner";
 
 type DesktopSportsHeroProps = {
@@ -10,24 +11,25 @@ type DesktopSportsHeroProps = {
 
 /** The Sports banner for desktop and TV: what the page offers and a jump to the match list. */
 export function DesktopSportsHero({ matchLabel, onJumpToMatches }: DesktopSportsHeroProps) {
+  const { t } = useTranslation();
   return (
     <DesktopBanner
-      ariaLabel="Sports desk"
+      ariaLabel={t("Sports desk")}
       icon={Trophy}
       tag={
         <>
           <Trophy className="size-4 text-amber-400" />
-          Sports Desk
+          {t("Sports Desk")}
         </>
       }
-      title="Live Sports & Scores"
-      subtitle="Official live streaming hubs, scoreboards, and league platforms."
+      title={t("Live Sports & Scores")}
+      subtitle={t("Official live streaming hubs, scoreboards, and league platforms.")}
     >
       <BannerChip>
-        <CalendarDays className="size-4" /> Match Schedules
+        <CalendarDays className="size-4" /> {t("Match Schedules")}
       </BannerChip>
       <BannerChip>
-        <Tv className="size-4" /> Official Partners
+        <Tv className="size-4" /> {t("Official Partners")}
       </BannerChip>
       {matchLabel && (
         <button

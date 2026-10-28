@@ -6,6 +6,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { sendSecurityAlert } from "../lib/security-alerts";
 import { takeReturnPath } from "../lib/auth-gate";
 import { supabase } from "../lib/supabase";
+import { useTranslation } from "../lib/i18n";
 
 type AuthMode = "signin" | "signup";
 
@@ -28,6 +29,7 @@ const copy = {
 
 export function AuthScreen({ mode }: { mode: AuthMode }) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const text = copy[mode];
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -133,7 +135,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     } catch (err) {
       console.error("Auth error:", err);
       const message = err instanceof Error ? err.message : "Unknown error";
-      setError(`Something went wrong: ${message}`);
+      setError(t("Something went wrong: {message}", { message }));
     } finally {
       setBusy(false);
     }
@@ -142,7 +144,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   if (!authChecked) {
     return (
       <main className="grid min-h-dvh place-items-center bg-[#13171f] text-white">
-        <Loader2 className="size-7 animate-spin" aria-label="Checking sign-in status" />
+        <Loader2 className="size-7 animate-spin" aria-label={t("Checking sign-in status")} />
       </main>
     );
   }
@@ -151,9 +153,9 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     <main className="flex min-h-dvh justify-center bg-[#13171f] text-white">
       <div className="flex w-full max-w-md flex-col px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(4.5rem,calc(env(safe-area-inset-top)+3rem))]">
         <header className="text-center">
-          <p className="text-xs font-medium text-white">Welcome To Streamplus</p>
+          <p className="text-xs font-medium text-white">{t("Welcome To Streamplus")}</p>
           <h1 className="mt-2 text-lg font-semibold text-balance">
-            {forgotPassword ? "Reset your password" : text.heading}
+            {forgotPassword ? t("Reset your password") : t(text.heading)}
           </h1>
           <img
             src="/stream-logo.svg"
@@ -171,7 +173,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
               value={name}
               onChange={setName}
               autoComplete="name"
-              placeholder="Your name"
+              placeholder={t("Your name")}
             />
           )}
           <PillField
@@ -190,12 +192,12 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
               value={password}
               onChange={setPassword}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
+              placeholder={mode === "signup" ? t("At least 8 characters") : t("Your password")}
               trailing={
                 <button
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? t("Hide password") : t("Show password")}
                   aria-pressed={showPassword}
                   className="grid size-10 place-items-center rounded-full text-white/50 transition hover:text-white"
                 >
@@ -206,11 +208,11 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           )}
 
           <p role="alert" aria-live="polite" className="min-h-5 text-sm text-[#ff4d55]">
-            {error}
+            {t(error)}
           </p>
           {message && (
             <p role="status" className="text-sm text-emerald-300">
-              {message}
+              {t(message)}
             </p>
           )}
 
@@ -220,7 +222,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             className="flex h-14 items-center justify-center gap-2 rounded-full bg-[#ff0a16] text-base font-semibold text-white transition active:scale-[0.98] disabled:opacity-70"
           >
             {busy && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
-            {busy ? "Please wait…" : forgotPassword ? "Send reset link" : text.submit}
+            {busy ? t("Please wait…") : forgotPassword ? t("Send reset link") : t(text.submit)}
           </button>
         </form>
 
@@ -234,15 +236,15 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             }}
             className="mt-5 self-center text-sm font-medium text-white/70 hover:text-white"
           >
-            {forgotPassword ? "Back to sign in" : "Forgot password?"}
+            {forgotPassword ? t("Back to sign in") : t("Forgot password?")}
           </button>
         )}
 
         {!forgotPassword && (
           <p className="mt-10 text-center text-sm text-white/90">
-            {text.prompt}{" "}
+            {t(text.prompt)}{" "}
             <Link to={text.switchTo} className="font-medium text-[#ff0a16] hover:underline">
-              {text.switchLabel}
+              {t(text.switchLabel)}
             </Link>
           </p>
         )}
@@ -269,11 +271,12 @@ function PillField({
   placeholder?: string;
 }) {
   const id = useId();
+  const { t } = useTranslation();
   return (
     <div className="flex h-14 items-center gap-2 rounded-full bg-[#1e232d] pl-6 pr-2 focus-within:ring-2 focus-within:ring-[#ff0a16]/60">
       <div className="flex min-w-0 flex-1 flex-col">
         <label htmlFor={id} className="text-[10px] leading-tight text-white/50">
-          {label}
+          {t(label)}
         </label>
         <input
           id={id}
@@ -282,6 +285,7 @@ function PillField({
           onChange={(event) => onChange(event.target.value)}
           className="w-full appearance-none border-0 !bg-transparent p-0 text-[15px] shadow-none text-white outline-none placeholder:text-white/30"
           {...inputProps}
+          placeholder={inputProps.placeholder ? t(inputProps.placeholder) : undefined}
         />
       </div>
       {trailing}

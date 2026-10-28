@@ -64,6 +64,7 @@ import {
 } from "../lib/youtube";
 import { useChannels, useVideoLibrary } from "../lib/youtube-library";
 import { shareVideo } from "../lib/youtube-share";
+import { useTranslation } from "../lib/i18n";
 
 export const Route = createFileRoute("/videos")({
   ssr: false,
@@ -138,13 +139,14 @@ function useLoadMore(hasNext: boolean, fetching: boolean, fetchNext: () => void)
 }
 
 function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const { t } = useTranslation();
   const code = error instanceof YoutubeError ? error.code : "failed";
   const text =
     code === "quota"
-      ? "Video requests are at their daily limit. Please try again later."
+      ? t("Video requests are at their daily limit. Please try again later.")
       : code === "not_configured"
-        ? "Videos aren’t set up yet."
-        : "Videos couldn’t be loaded. Check your connection and try again.";
+        ? t("Videos aren’t set up yet.")
+        : t("Videos couldn’t be loaded. Check your connection and try again.");
   return (
     <div className="flex flex-col items-center px-6 pt-16 text-center">
       <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -157,7 +159,7 @@ function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void })
           onClick={onRetry}
           className="mt-6 h-12 rounded-full bg-primary px-8 text-sm font-semibold text-primary-foreground active:scale-95"
         >
-          Try again
+          {t("Try again")}
         </button>
       )}
     </div>
@@ -173,13 +175,14 @@ function EmptyState({
   title: string;
   text?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col items-center px-6 pt-20 text-center">
       <div className="flex size-20 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/60">
         <Icon className="size-9" strokeWidth={1.5} />
       </div>
-      <h3 className="mt-5 font-display text-xl font-bold">{title}</h3>
-      {text && <p className="mt-2 max-w-xs text-sm text-muted-foreground">{text}</p>}
+      <h3 className="mt-5 font-display text-xl font-bold">{t(title)}</h3>
+      {text && <p className="mt-2 max-w-xs text-sm text-muted-foreground">{t(text)}</p>}
     </div>
   );
 }
@@ -193,10 +196,11 @@ function RoundIconButton({
   onClick: () => void;
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
-      aria-label={label}
+      aria-label={t(label)}
       onClick={() => {
         triggerHaptic("light");
         onClick();
@@ -211,6 +215,7 @@ function RoundIconButton({
 /* ----------------------------------- Page ---------------------------------- */
 
 function VideosPage() {
+  const { t } = useTranslation();
   const { isKids, activeProfile } = useProfiles();
   const library = useVideoLibrary(activeProfile?.id);
   const region = useMemo(() => viewerRegion(), []);
@@ -247,15 +252,17 @@ function VideosPage() {
           <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Video className="size-10" strokeWidth={1.5} />
           </div>
-          <h1 className="mt-5 font-display text-2xl font-bold">Not available in Kids Mode</h1>
+          <h1 className="mt-5 font-display text-2xl font-bold">
+            {t("Not available in Kids Mode")}
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Videos from YouTube aren’t shown on Kids profiles.
+            {t("Videos from YouTube aren’t shown on Kids profiles.")}
           </p>
           <Link
             to="/kids"
             className="mt-6 inline-flex h-12 items-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground active:scale-95"
           >
-            Back to Kids
+            {t("Back to Kids")}
           </Link>
         </div>
       </div>
@@ -347,9 +354,10 @@ function DeskTabs({
   onTab: (tab: Tab) => void;
   onSearch: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <nav
-      aria-label="Videos sections"
+      aria-label={t("Videos sections")}
       className="hidden items-center gap-3 px-5 pb-5 pt-2 desk:flex"
     >
       {TABS.map((entry) => {
@@ -371,7 +379,7 @@ function DeskTabs({
             }`}
           >
             <Icon className="size-5" strokeWidth={active ? 2.1 : 1.8} />
-            {entry.label}
+            {t(entry.label)}
           </button>
         );
       })}
@@ -381,7 +389,7 @@ function DeskTabs({
         className="ml-auto inline-flex min-h-11 items-center gap-2.5 rounded-full bg-primary px-5 text-[0.9375rem] font-semibold text-primary-foreground transition hover:opacity-90"
       >
         <Search className="size-5" strokeWidth={2} />
-        Search videos
+        {t("Search videos")}
       </button>
     </nav>
   );
@@ -396,6 +404,7 @@ function BottomBar({
   onTab: (tab: Tab) => void;
   onPlus: () => void;
 }) {
+  const { t } = useTranslation();
   const item = (entry: (typeof TABS)[number]) => {
     const active = tab === entry.id;
     const Icon = entry.icon;
@@ -408,7 +417,7 @@ function BottomBar({
             triggerHaptic("selection");
             onTab(entry.id);
           }}
-          aria-label={entry.label}
+          aria-label={t(entry.label)}
           className={`group relative mx-auto flex h-12 w-16 items-center justify-center rounded-2xl transition-colors active:scale-90 ${
             active ? "text-primary" : "text-foreground/45 hover:text-foreground/70"
           }`}
@@ -427,7 +436,7 @@ function BottomBar({
 
   return (
     <nav
-      aria-label="Videos navigation"
+      aria-label={t("Videos navigation")}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:hidden"
     >
       <div className="relative mx-auto max-w-md px-4 pt-2">
@@ -440,7 +449,7 @@ function BottomBar({
         </ul>
         <button
           type="button"
-          aria-label="Start a search"
+          aria-label={t("Start a search")}
           onClick={onPlus}
           className="absolute left-1/2 top-0 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/40 ring-4 ring-surface transition active:scale-90"
         >
@@ -455,13 +464,14 @@ function BottomBar({
 
 /** The "Videos" title: tapping it glows briefly, then returns to the main homepage. */
 function VideosHomeButton() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [glowing, setGlowing] = useState(false);
 
   return (
     <button
       type="button"
-      aria-label="Videos, back to home"
+      aria-label={t("Videos, back to home")}
       onClick={() => {
         triggerHaptic("light");
         setGlowing(true);
@@ -471,7 +481,7 @@ function VideosHomeButton() {
         glowing ? "title-glow" : ""
       }`}
     >
-      Videos
+      {t("Videos")}
     </button>
   );
 }
@@ -493,6 +503,7 @@ function HomeTab({
   onSearch: () => void;
   onFollowing: () => void;
 }) {
+  const { t } = useTranslation();
   const [category, setCategory] = useState<YtCategory>("trending");
 
   const query = useInfiniteQuery({
@@ -529,7 +540,11 @@ function HomeTab({
             <Search className="size-6" strokeWidth={1.8} />
           </RoundIconButton>
         </span>
-        <Link to="/profile" aria-label="Profile" className="ml-1 mr-1 active:scale-90 desk:hidden">
+        <Link
+          to="/profile"
+          aria-label={t("Profile")}
+          className="ml-1 mr-1 active:scale-90 desk:hidden"
+        >
           <ProfileAvatar profile={profile} className="size-10 rounded-full" />
         </Link>
       </header>
@@ -550,7 +565,7 @@ function HomeTab({
             </span>
           </span>
           <span className="w-full truncate text-center text-[13px] text-foreground/80">
-            Following
+            {t("Following")}
           </span>
         </button>
         {stories.map(([id, title]) => (
@@ -588,7 +603,7 @@ function HomeTab({
                 : "text-foreground/55 hover:text-foreground desk:bg-foreground/[0.08] desk:text-foreground/80 desk:hover:bg-foreground/[0.14]"
             }`}
           >
-            {entry.id === "trending" ? "All" : entry.label}
+            {entry.id === "trending" ? t("All") : t(entry.label)}
           </button>
         ))}
       </div>
@@ -638,6 +653,7 @@ function ExploreTab({
   onOpen: (video: YtVideo) => void;
   onMenu: (video: YtVideo) => void;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(state.query);
   const [filtersOpen, setFiltersOpen] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -719,7 +735,7 @@ function ExploreTab({
   return (
     <>
       <header className="flex min-h-11 items-center justify-end px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <h1 className="sr-only">Explore</h1>
+        <h1 className="sr-only">{t("Explore")}</h1>
         {changed ? (
           <RoundIconButton
             label="Reset search and filters"
@@ -744,8 +760,8 @@ function ExploreTab({
             ref={inputRef}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Search videos…"
-            aria-label="Search videos"
+            placeholder={t("Search videos…")}
+            aria-label={t("Search videos")}
             enterKeyHint="search"
             maxLength={100}
             className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
@@ -753,7 +769,7 @@ function ExploreTab({
           {draft && (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={t("Clear search")}
               onClick={() => {
                 setDraft("");
                 setState({ ...state, query: "" });
@@ -767,7 +783,7 @@ function ExploreTab({
         </form>
         <button
           type="button"
-          aria-label="Filters"
+          aria-label={t("Filters")}
           aria-pressed={filtersOpen}
           onClick={() => {
             triggerHaptic("selection");
@@ -799,7 +815,7 @@ function ExploreTab({
               }`}
             >
               <Icon className={`size-5 ${active ? "text-primary" : ""}`} strokeWidth={1.8} />
-              {entry.label}
+              {t(entry.label)}
               {active && (
                 <span className="absolute inset-x-3 -bottom-0.5 h-[3px] rounded-full bg-primary" />
               )}
@@ -811,39 +827,39 @@ function ExploreTab({
       {filtersOpen && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 text-sm text-muted-foreground">
           <label className="relative flex items-center gap-2">
-            Date:
+            {t("Date:")}
             <span className="flex items-center gap-1 font-medium text-foreground">
-              {YT_DATES.find((entry) => entry.id === state.date)?.label}
+              {t(YT_DATES.find((entry) => entry.id === state.date)?.label ?? "")}
               <ChevronDown className="size-4" />
             </span>
             <select
-              aria-label="Date"
+              aria-label={t("Date")}
               value={state.date}
               onChange={(event) => setState({ ...state, date: event.target.value as YtDate })}
               className={selectClass}
             >
               {YT_DATES.map((entry) => (
                 <option key={entry.id} value={entry.id}>
-                  {entry.label}
+                  {t(entry.label)}
                 </option>
               ))}
             </select>
           </label>
           <label className="relative flex items-center gap-2">
-            Sort by:
+            {t("Sort by:")}
             <span className="flex items-center gap-1 font-medium text-foreground">
-              {YT_SORTS.find((entry) => entry.id === state.sort)?.label}
+              {t(YT_SORTS.find((entry) => entry.id === state.sort)?.label ?? "")}
               <ChevronDown className="size-4" />
             </span>
             <select
-              aria-label="Sort by"
+              aria-label={t("Sort by")}
               value={state.sort}
               onChange={(event) => setState({ ...state, sort: event.target.value as YtSort })}
               className={selectClass}
             >
               {YT_SORTS.map((entry) => (
                 <option key={entry.id} value={entry.id}>
-                  {entry.label}
+                  {t(entry.label)}
                 </option>
               ))}
             </select>
@@ -857,7 +873,7 @@ function ExploreTab({
             <span className="truncate">{state.channel.title}</span>
             <button
               type="button"
-              aria-label="Remove channel filter"
+              aria-label={t("Remove channel filter")}
               onClick={() => setState({ ...state, channel: null })}
               className="flex size-6 items-center justify-center rounded-full hover:bg-foreground/10"
             >
@@ -900,11 +916,12 @@ function ChannelsTab({
   library: ReturnType<typeof useVideoLibrary>;
   onOpenChannel: (channel: ChannelFilter) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       <header className="px-5 pt-[max(1rem,env(safe-area-inset-top))]">
         <h1 className="font-display text-2xl font-extrabold tracking-tight desk:text-4xl">
-          Channels
+          {t("Channels")}
         </h1>
       </header>
       <div className="mt-4 px-4">
@@ -930,7 +947,7 @@ function ChannelsTab({
                     </span>
                     {channel.subscribers !== undefined && (
                       <span className="block text-xs text-muted-foreground">
-                        {compactNumber(channel.subscribers)} subscribers
+                        {t("{count} subscribers", { count: compactNumber(channel.subscribers) })}
                       </span>
                     )}
                   </span>
@@ -943,7 +960,7 @@ function ChannelsTab({
                   }}
                   className="h-9 shrink-0 rounded-full border border-foreground/20 px-4 text-sm font-semibold active:scale-95"
                 >
-                  Following
+                  {t("Following")}
                 </button>
               </li>
             ))}
@@ -967,6 +984,7 @@ function LibraryTab({
   onOpen: (video: YtVideo) => void;
   onMenu: (video: YtVideo) => void;
 }) {
+  const { t } = useTranslation();
   const [section, setSection] = useState<LibrarySection>("saved");
   const items = library[section];
   const sections: { id: LibrarySection; label: string }[] = [
@@ -979,7 +997,7 @@ function LibraryTab({
     <>
       <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
         <h1 className="font-display text-2xl font-extrabold tracking-tight desk:text-4xl">
-          Library
+          {t("Library")}
         </h1>
         {section === "history" && items.length > 0 && (
           <button
@@ -990,7 +1008,7 @@ function LibraryTab({
             }}
             className="text-sm font-semibold text-primary active:scale-95"
           >
-            Clear history
+            {t("Clear history")}
           </button>
         )}
       </header>
@@ -1011,7 +1029,7 @@ function LibraryTab({
                 : "bg-foreground/[0.07] text-foreground/70"
             }`}
           >
-            {entry.label}
+            {t(entry.label)}
           </button>
         ))}
       </div>

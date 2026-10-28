@@ -50,6 +50,7 @@ export function PosterRail({ titles }: { titles: BrowseTitle[] }) {
 }
 
 export function PosterCard({ title, className = "" }: { title: BrowseTitle; className?: string }) {
+  const { t } = useTranslation();
   return (
     <Link
       {...titleLinkProps(title)}
@@ -75,7 +76,7 @@ export function PosterCard({ title, className = "" }: { title: BrowseTitle; clas
             <p className="line-clamp-2 break-words font-display text-base font-bold leading-tight text-white">
               {title.name}
             </p>
-            <p className="mt-1 truncate text-xs text-white/70">{genreLine(title)}</p>
+            <p className="mt-1 truncate text-xs text-white/70">{genreLine(title, t)}</p>
           </div>
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black">
             <Play className="size-4 fill-current" />
@@ -84,7 +85,7 @@ export function PosterCard({ title, className = "" }: { title: BrowseTitle; clas
       </div>
       <p className="mt-2.5 truncate text-[15px] font-bold desk:hidden">{title.name}</p>
       <p className="mt-0.5 truncate text-xs text-muted-foreground desk:hidden">
-        {genreLine(title)}
+        {genreLine(title, t)}
       </p>
     </Link>
   );
@@ -142,6 +143,7 @@ export function TitleRow({
 
 /** Wide cards that snap to centre, with the neighbours peeking in and dots below. */
 export function FeaturedCarousel({ titles }: { titles: BrowseTitle[] }) {
+  const { t } = useTranslation();
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
 
@@ -165,7 +167,7 @@ export function FeaturedCarousel({ titles }: { titles: BrowseTitle[] }) {
   if (titles.length === 0) return null;
 
   return (
-    <section aria-label="Featured titles">
+    <section aria-label={t("Featured titles")}>
       <div
         ref={trackRef}
         onScroll={onScroll}

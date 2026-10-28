@@ -29,6 +29,7 @@ import { setImmersiveMode } from "../lib/immersive";
 import { registerOverlayClose } from "../lib/overlay";
 import { enterLandscapeTheatre, exitLandscapeTheatre } from "../lib/screen-orientation";
 import { triggerHaptic } from "../lib/haptics";
+import { useTranslation } from "../lib/i18n";
 import {
   addToLiveFavorites,
   loadLiveFavorites,
@@ -89,6 +90,7 @@ const glass =
   "border border-white/15 bg-black/55 text-white shadow-lg backdrop-blur-xl transition hover:bg-white/20 active:scale-90";
 
 function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayerModalProps) {
+  const { t } = useTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatus] = useState<Status>("loading");
@@ -296,7 +298,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
       }
     } catch (error) {
       console.error("Could not update live channel favorite:", error);
-      setFavoriteError("Could not save favorite.");
+      setFavoriteError(t("Could not save favorite."));
     } finally {
       setIsFavoriteLoading(false);
     }
@@ -443,7 +445,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
       className="force-dark fixed inset-0 z-[70] bg-black text-white"
       role="dialog"
       aria-modal="true"
-      aria-label={`${channel.name} live player`}
+      aria-label={t("{name} live player", { name: channel.name })}
       onPointerMove={revealControls}
     >
       {/* Stage: the picture fills the screen and a tap shows or hides the chrome. */}
@@ -455,7 +457,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
             style={{ filter: `brightness(${brightness}%)` }}
             autoPlay
             playsInline
-            aria-label={`${channel.name} live stream`}
+            aria-label={t("{name} live stream", { name: channel.name })}
           />
         )}
       </div>
@@ -470,7 +472,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
           />
           <div className="flex items-center gap-2 text-sm font-medium text-white/80">
             <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            Tuning in…
+            {t("Tuning in…")}
           </div>
         </div>
       )}
@@ -495,7 +497,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
               close();
             }}
             className={`${chromeInteractive} ${glass} flex size-10 shrink-0 items-center justify-center rounded-full`}
-            aria-label="Close player"
+            aria-label={t("Close player")}
           >
             <ChevronLeft className="size-6" />
           </button>
@@ -509,7 +511,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
             <p className="flex min-w-0 items-center gap-2 text-[11px] font-semibold text-white/70">
               <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-primary-foreground">
                 <span className="size-1.5 animate-pulse rounded-full bg-white" />
-                Live
+                {t("Live")}
               </span>
               <span className="truncate">{meta.join(" · ")}</span>
             </p>
@@ -533,7 +535,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
             onClick={toggleFavorite}
             disabled={isFavoriteLoading}
             className={`${glass} flex size-10 items-center justify-center rounded-full`}
-            aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+            aria-label={isFavorite ? t("Remove from favorites") : t("Add to favorites")}
             aria-pressed={isFavorite}
           >
             {isFavorite ? (
@@ -549,7 +551,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
               void openExternal(channel.url);
             }}
             className={`${glass} flex size-10 items-center justify-center rounded-full`}
-            aria-label="Open stream in browser"
+            aria-label={t("Open stream in browser")}
           >
             <ExternalLink className="size-4" />
           </button>
@@ -560,7 +562,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
               close();
             }}
             className={`${glass} hidden size-10 items-center justify-center rounded-full sm:flex`}
-            aria-label="Close"
+            aria-label={t("Close")}
           >
             <X className="size-[18px]" />
           </button>
@@ -583,7 +585,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
             }}
             disabled={!onPrevious}
             className={`${chromeInteractive} ${glass} flex size-12 items-center justify-center rounded-full disabled:opacity-30`}
-            aria-label="Previous channel"
+            aria-label={t("Previous channel")}
           >
             <SkipBack className="size-5 fill-current" />
           </button>
@@ -596,7 +598,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
               revealControls();
             }}
             className={`${chromeInteractive} ${glass} flex size-12 items-center justify-center rounded-full`}
-            aria-label="Rewind 10 seconds"
+            aria-label={t("Rewind 10 seconds")}
           >
             <RotateCcw className="size-5" />
             <span className="absolute text-[9px] font-bold">10</span>
@@ -606,7 +608,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
             onPointerDown={(event) => event.stopPropagation()}
             onClick={togglePlayback}
             className={`${chromeInteractive} flex size-[72px] items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_12px_32px_-8px_var(--primary)] transition active:scale-90`}
-            aria-label={paused ? "Play" : "Pause"}
+            aria-label={paused ? t("Play") : t("Pause")}
           >
             {paused ? (
               <Play className="size-8 translate-x-0.5 fill-current" />
@@ -623,7 +625,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
               revealControls();
             }}
             className={`${chromeInteractive} ${glass} flex size-12 items-center justify-center rounded-full`}
-            aria-label="Forward 10 seconds"
+            aria-label={t("Forward 10 seconds")}
           >
             <RotateCw className="size-5" />
             <span className="absolute text-[9px] font-bold">10</span>
@@ -636,7 +638,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
             }}
             disabled={!onNext}
             className={`${chromeInteractive} ${glass} flex size-12 items-center justify-center rounded-full disabled:opacity-30`}
-            aria-label="Next channel"
+            aria-label={t("Next channel")}
           >
             <SkipForward className="size-5 fill-current" />
           </button>
@@ -656,7 +658,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
             value={brightness}
             onChange={(event) => setBrightness(Number(event.target.value))}
             className="h-32 w-1 accent-white [writing-mode:vertical-lr] [direction:rtl]"
-            aria-label="Brightness"
+            aria-label={t("Brightness")}
           />
         </div>
       )}
@@ -669,10 +671,10 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
               <ExternalLink className="size-7" />
             </div>
             <h3 className="mt-4 font-display text-lg font-bold text-foreground">
-              Continue in browser
+              {t("Continue in browser")}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              This channel streams from another site and can’t play inside STREAM+.
+              {t("This channel streams from another site and can’t play inside STREAM+.")}
             </p>
             <button
               type="button"
@@ -680,7 +682,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
               className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 active:scale-[0.98]"
             >
               <ExternalLink className="size-4" />
-              Open live channel
+              {t("Open live channel")}
             </button>
           </div>
         </div>
@@ -694,11 +696,12 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
               <TriangleAlert className="size-7" />
             </div>
             <h3 className="mt-4 font-display text-lg font-bold text-foreground">
-              This channel isn’t responding
+              {t("This channel isn’t responding")}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Free live channels go offline or block in-app playback from time to time. Try again,
-              or switch to another channel.
+              {t(
+                "Free live channels go offline or block in-app playback from time to time. Try again, or switch to another channel.",
+              )}
             </p>
             <div className="mt-5 flex gap-2">
               <button
@@ -710,12 +713,12 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
                 className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground active:scale-[0.98]"
               >
                 <RotateCw className="size-4" />
-                Try again
+                {t("Try again")}
               </button>
               {onNext && (
                 <button
                   type="button"
-                  aria-label="Next channel"
+                  aria-label={t("Next channel")}
                   onClick={() => {
                     triggerHaptic("selection");
                     onNext();
@@ -723,7 +726,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-semibold text-foreground active:scale-[0.98]"
                 >
                   <SkipForward className="size-4" />
-                  <span className="whitespace-nowrap">Next</span>
+                  <span className="whitespace-nowrap">{t("Next")}</span>
                 </button>
               )}
             </div>
@@ -743,7 +746,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
               onClick={() => selectQuality(option)}
               className={`block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${quality === option ? "bg-primary text-primary-foreground" : "text-white/85 hover:bg-white/10"}`}
             >
-              {option}
+              {t(option)}
             </button>
           ))}
         </div>
@@ -779,12 +782,12 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
               }
               onChange={(event) => seekToProgress(Number(event.target.value))}
               className="live-progress min-w-0 flex-1 accent-primary"
-              aria-label="Seek live stream"
+              aria-label={t("Seek live stream")}
             />
             <span className="rounded-md bg-primary px-2 py-1 text-[10px] font-black uppercase tracking-wider text-primary-foreground">
               {timeline.end > timeline.start
                 ? formatPlayerTime(timeline.end - timeline.start)
-                : "Live"}
+                : t("Live")}
             </span>
           </div>
           <div
@@ -796,7 +799,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
                 type="button"
                 onClick={toggleMute}
                 className={`${glass} flex size-10 items-center justify-center rounded-full`}
-                aria-label={muted ? "Unmute" : "Mute"}
+                aria-label={muted ? t("Unmute") : t("Mute")}
                 aria-pressed={muted}
               >
                 {muted ? <VolumeX className="size-[18px]" /> : <Volume2 className="size-[18px]" />}
@@ -805,7 +808,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
                 type="button"
                 onClick={() => setPlaybackSpeed(speed === 1 ? 1.5 : 1)}
                 className="inline-flex h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-white"
-                aria-label="Playback speed"
+                aria-label={t("Playback speed")}
               >
                 <Gauge className="size-5" /> {speed}x
               </button>
@@ -815,15 +818,15 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
                 type="button"
                 onClick={() => setQualityMenuOpen((open) => !open)}
                 className={`${glass} flex h-10 items-center gap-2 rounded-full px-3 sm:px-4`}
-                aria-label="Video quality"
+                aria-label={t("Video quality")}
               >
-                <Settings className="size-4" /> {quality}
+                <Settings className="size-4" /> {t(quality)}
               </button>
               <button
                 type="button"
                 onClick={() => setLocked((value) => !value)}
                 className={`${glass} flex size-10 items-center justify-center rounded-full`}
-                aria-label={locked ? "Unlock controls" : "Lock controls"}
+                aria-label={locked ? t("Unlock controls") : t("Lock controls")}
                 aria-pressed={locked}
               >
                 <LockKeyhole className="size-[18px]" />
@@ -832,7 +835,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
                 type="button"
                 onClick={enterFullscreen}
                 className={`${glass} flex size-10 items-center justify-center rounded-full`}
-                aria-label="Fullscreen"
+                aria-label={t("Fullscreen")}
               >
                 <Maximize className="size-[18px]" />
               </button>

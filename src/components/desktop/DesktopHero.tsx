@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Check, Flame, MoreHorizontal, Play, Plus } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
+import { useTranslation } from "../../lib/i18n";
 
 export type DesktopHeroTitle = {
   id: number;
@@ -34,6 +35,7 @@ export function DesktopHero<T extends DesktopHeroTitle>({
   isSaved,
   onToggleWatchlist,
 }: DesktopHeroProps<T>) {
+  const { t } = useTranslation();
   const hero = titles[index] ?? titles[0];
   if (!hero) return null;
 
@@ -47,7 +49,7 @@ export function DesktopHero<T extends DesktopHeroTitle>({
 
   return (
     <section
-      aria-label="Featured titles"
+      aria-label={t("Featured titles")}
       className="force-dark relative isolate mx-5 hidden h-[31rem] overflow-hidden rounded-[2rem] bg-black text-foreground shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)] desk:block"
     >
       <img
@@ -63,21 +65,22 @@ export function DesktopHero<T extends DesktopHeroTitle>({
 
       <div className="absolute left-8 top-7 flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md">
         <Flame className="size-4 text-amber-400" />
-        Now Trending
+        {t("Now Trending")}
       </div>
 
       <div className="absolute inset-y-0 left-0 z-10 flex w-[64%] flex-col xl:w-[58%] justify-end gap-4 p-10 pb-12">
         <div className="flex flex-wrap gap-2">
-          {[hero.mediaType === "tv" ? "Series" : "Movie", ...hero.genres.slice(0, 2)].map(
-            (label) => (
-              <span
-                key={label}
-                className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-md"
-              >
-                {label}
-              </span>
-            ),
-          )}
+          {[
+            hero.mediaType === "tv" ? t("Series") : t("Movie"),
+            ...hero.genres.slice(0, 2).map((g) => t(g)),
+          ].map((label) => (
+            <span
+              key={label}
+              className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-md"
+            >
+              {label}
+            </span>
+          ))}
         </div>
         <h1 className="line-clamp-2 font-display text-4xl font-bold xl:text-5xl leading-[1.1] tracking-tight text-white">
           {hero.name}
@@ -92,7 +95,7 @@ export function DesktopHero<T extends DesktopHeroTitle>({
             className="flex min-h-14 items-center gap-2.5 whitespace-nowrap rounded-full bg-white px-8 text-base font-bold text-black transition hover:bg-white/90 active:scale-95"
           >
             <Play className="size-5 fill-current" />
-            Watch
+            {t("Watch")}
           </button>
           <button
             type="button"
@@ -104,12 +107,12 @@ export function DesktopHero<T extends DesktopHeroTitle>({
             className="flex min-h-14 items-center gap-2.5 whitespace-nowrap rounded-full border-2 border-white/80 px-7 text-base font-bold text-white transition hover:bg-white/15 active:scale-95"
           >
             {saved ? <Check className="size-5" /> : <Plus className="size-5" />}
-            {saved ? "In My List" : "My List"}
+            {saved ? t("In My List") : t("My List")}
           </button>
           <Link
             to="/title/$id/$type"
             params={params}
-            aria-label={`More about ${hero.name}`}
+            aria-label={t("More about {name}", { name: hero.name })}
             onClick={() => triggerHaptic("light")}
             className="flex size-14 items-center justify-center rounded-full border-2 border-white/80 text-white transition hover:bg-white/15 active:scale-95"
           >
@@ -120,14 +123,18 @@ export function DesktopHero<T extends DesktopHeroTitle>({
 
       {titles.length > 1 && (
         <div className="absolute bottom-8 right-8 z-10 flex items-center gap-3">
-          <div role="tablist" aria-label="Choose a featured title" className="flex items-center">
+          <div
+            role="tablist"
+            aria-label={t("Choose a featured title")}
+            className="flex items-center"
+          >
             {titles.map((item, idx) => (
               <button
                 key={item.id}
                 type="button"
                 role="tab"
                 aria-selected={idx === index}
-                aria-label={`Show ${item.name}`}
+                aria-label={t("Show {name}", { name: item.name })}
                 onClick={() => {
                   triggerHaptic("selection");
                   onSelect(idx);
@@ -145,7 +152,7 @@ export function DesktopHero<T extends DesktopHeroTitle>({
           <button
             type="button"
             onClick={() => go(-1)}
-            aria-label="Previous title"
+            aria-label={t("Previous title")}
             className="flex size-12 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25"
           >
             <ChevronLeft className="size-5" />
@@ -153,7 +160,7 @@ export function DesktopHero<T extends DesktopHeroTitle>({
           <button
             type="button"
             onClick={() => go(1)}
-            aria-label="Next title"
+            aria-label={t("Next title")}
             className="flex size-12 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25"
           >
             <ChevronRight className="size-5" />

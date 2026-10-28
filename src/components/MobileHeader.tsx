@@ -119,7 +119,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
   const searchButton = (
     <button
       type="button"
-      aria-label="Search"
+      aria-label={t("Search")}
       onClick={handleSearchClick}
       className="flex size-11 items-center justify-center rounded-full text-foreground transition hover:bg-foreground/[0.06] active:scale-90"
     >
@@ -135,12 +135,14 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
         setNotifOpen(true);
       }}
       className="relative flex size-11 items-center justify-center rounded-full text-foreground transition hover:bg-foreground/[0.06] active:scale-90"
-      aria-label="Notifications"
+      aria-label={t("Notifications")}
     >
       <Bell className="size-[26px]" strokeWidth={1.8} />
       {unreadCount > 0 && (
         <span className="absolute right-2.5 top-2.5 size-2.5 rounded-full bg-destructive ring-2 ring-background">
-          <span className="sr-only">{unreadCount} unread notifications</span>
+          <span className="sr-only">
+            {t("{count} unread notifications", { count: unreadCount })}
+          </span>
         </span>
       )}
     </button>
@@ -157,7 +159,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
         <div className="flex items-center gap-3 px-5 pb-3 pt-2 desk:hidden">
           <Link
             to="/profiles"
-            aria-label="Switch profile"
+            aria-label={t("Switch profile")}
             onClick={() => triggerHaptic("light")}
             className="shrink-0 rounded-full transition active:scale-90"
           >
@@ -166,9 +168,11 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-lg font-bold leading-tight text-foreground">
               {isKids
-                ? "Hi, superstar"
+                ? t("Hi, superstar")
                 : profileSettings.settings?.display_name || activeProfile?.name
-                  ? `Hi, ${profileSettings.settings?.display_name || activeProfile?.name}`
+                  ? t("Hi, {name}", {
+                      name: profileSettings.settings?.display_name || activeProfile?.name || "",
+                    })
                   : t("Hi there")}
             </p>
             <p className="truncate text-sm text-muted-foreground">
@@ -188,7 +192,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
           moreLinks={categories.filter((cat) => ["/kids", "/mature"].includes(cat.href))}
           profile={activeProfile}
           displayName={
-            isKids ? "Kids" : profileSettings.settings?.display_name || activeProfile?.name || ""
+            isKids ? t("Kids") : profileSettings.settings?.display_name || activeProfile?.name || ""
           }
           isKids={isKids}
           bell={bellButton}

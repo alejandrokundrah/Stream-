@@ -1,5 +1,6 @@
 import { Globe, Heart, Radio, SatelliteDish } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
+import { useTranslation } from "../../lib/i18n";
 import { BannerChip, DesktopBanner } from "./DesktopBanner";
 
 type DesktopLiveHeroProps = {
@@ -18,9 +19,10 @@ export function DesktopLiveHero({
   favoritesActive,
   onToggleFavorites,
 }: DesktopLiveHeroProps) {
+  const { t } = useTranslation();
   return (
     <DesktopBanner
-      ariaLabel="Live TV"
+      ariaLabel={t("Live TV")}
       icon={SatelliteDish}
       tag={
         <>
@@ -28,17 +30,19 @@ export function DesktopLiveHero({
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-500 opacity-75" />
             <span className="relative inline-flex size-2.5 rounded-full bg-red-500" />
           </span>
-          Live now
+          {t("Live now")}
         </>
       }
-      title="Free Channels, Live Now"
-      subtitle="News, sports, kids, movies and music from around the world."
+      title={t("Free Channels, Live Now")}
+      subtitle={t("News, sports, kids, movies and music from around the world.")}
     >
       <BannerChip>
-        <Radio className="size-4" /> {channelCount.toLocaleString()} Channels
+        <Radio className="size-4" />{" "}
+        {t("{count} Channels", { count: channelCount.toLocaleString() })}
       </BannerChip>
       <BannerChip>
-        <Globe className="size-4" /> {countryCount || "Global"} Countries
+        <Globe className="size-4" />{" "}
+        {t("{count} Countries", { count: countryCount || t("Global") })}
       </BannerChip>
       <button
         type="button"
@@ -57,7 +61,7 @@ export function DesktopLiveHero({
           className={`size-4 ${favoriteCount > 0 ? "fill-primary text-primary" : ""}`}
           strokeWidth={2.2}
         />
-        My Favorites
+        {t("My Favorites")}
         <span
           className={`rounded-full px-2 py-0.5 text-xs font-bold ${
             favoritesActive ? "bg-black/10" : "bg-white/20"

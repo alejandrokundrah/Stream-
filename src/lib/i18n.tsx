@@ -13,14 +13,24 @@ const dictionaries: Record<InterfaceLanguage, Record<string, string>> = {
   Portuguese: pt,
 };
 
+export type TranslationVars = Record<string, string | number>;
+
+/** Fills `{name}` placeholders: t("{count} results", { count: 3 }). */
+function interpolate(text: string, vars?: TranslationVars) {
+  if (!vars) return text;
+  return text.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in vars ? String(vars[key]) : match,
+  );
+}
+
 type TranslationContext = {
   language: InterfaceLanguage;
-  t: (value: string) => string;
+  t: (value: string, vars?: TranslationVars) => string;
 };
 
 const I18nContext = createContext<TranslationContext>({
   language: "English",
-  t: (value) => value,
+  t: (value, vars) => interpolate(value, vars),
 });
 
 export function I18nProvider({
@@ -47,7 +57,10 @@ export function I18nProvider({
   }, [selected]);
 
   const value = useMemo<TranslationContext>(
-    () => ({ language: selected, t: (text) => dictionaries[selected][text] ?? text }),
+    () => ({
+      language: selected,
+      t: (text, vars) => interpolate(dictionaries[selected][text] ?? text, vars),
+    }),
     [selected],
   );
 

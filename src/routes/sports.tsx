@@ -10,6 +10,7 @@ import { LiveScoresSection } from "../components/LiveScoresSection";
 import { DesktopSportsHero } from "../components/desktop/DesktopSportsHero";
 import { SportsPlayerModal, type SportsStream } from "../components/SportsPlayerModal";
 import { useProfiles } from "../lib/profiles-supabase";
+import { useTranslation } from "../lib/i18n";
 
 export const Route = createFileRoute("/sports")({
   head: () => ({
@@ -198,7 +199,10 @@ function TeamBadge({ badge, name }: { badge: string | undefined; name: string })
   );
 }
 
-async function resolveStreams(match: SportsMatch): Promise<SportsStream[]> {
+async function resolveStreams(
+  match: SportsMatch,
+  t: (text: string, vars?: Record<string, string | number>) => string,
+): Promise<SportsStream[]> {
   const results = await Promise.all(
     match.sources.map(async (source, index) => {
       if (typeof source.source !== "string" || typeof source.id !== "string") return [];
@@ -214,7 +218,10 @@ async function resolveStreams(match: SportsMatch): Promise<SportsStream[]> {
         const rawName = row["name"];
         return [
           {
-            name: typeof rawName === "string" ? rawName : `Source ${index + 1}.${streamIndex + 1}`,
+            name:
+              typeof rawName === "string"
+                ? rawName
+                : t("Source {number}", { number: `${index + 1}.${streamIndex + 1}` }),
             url,
           },
         ];
@@ -238,6 +245,7 @@ const DESK_CARD =
 const DESK_GRID = "desk:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] desk:gap-5";
 
 function ResourceCard({ resource }: { resource: Resource }) {
+  const { t } = useTranslation();
   return (
     <a
       href={resource.href}
@@ -249,7 +257,7 @@ function ResourceCard({ resource }: { resource: Resource }) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-primary desk:text-xs">
-            {resource.tag}
+            {t(resource.tag)}
           </span>
           <h3 className="mt-1 font-display text-base font-bold group-hover:text-primary desk:text-xl">
             {resource.name}
@@ -258,13 +266,14 @@ function ResourceCard({ resource }: { resource: Resource }) {
         <ArrowUpRight className="size-5 text-muted-foreground transition-transform group-hover:text-primary desk:size-6" />
       </div>
       <p className="mt-2 text-sm text-muted-foreground desk:mt-3 desk:text-[0.9375rem]">
-        {resource.description}
+        {t(resource.description)}
       </p>
     </a>
   );
 }
 
 function SportsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { activeProfile } = useProfiles();
   useEffect(() => {
@@ -289,7 +298,7 @@ function SportsPage() {
   const matches = normalizeMatches(matchPayload);
   const { data: streams = [], isLoading: streamsLoading } = useQuery({
     queryKey: ["streamed-streams", selectedMatch?.id],
-    queryFn: () => resolveStreams(selectedMatch!),
+    queryFn: () => resolveStreams(selectedMatch!, t),
     enabled: selectedMatch !== null,
     staleTime: 5 * 60_000,
     retry: 1,
@@ -303,13 +312,15 @@ function SportsPage() {
 
   return (
     <>
-      <PageShell title="Sports">
+      <PageShell title={t("Sports")}>
         {/* Desktop and TV banner; phones have none */}
         <DesktopSportsHero
           matchLabel={
             isLoading || error
               ? null
-              : `${matches.length} ${activeSport === "live" ? "live" : activeLabel} matches`
+              : activeSport === "live"
+                ? t("{count} live matches", { count: matches.length })
+                : t("{count} {sport} matches", { count: matches.length, sport: t(activeLabel) })
           }
           onJumpToMatches={() =>
             document
@@ -318,10 +329,10 @@ function SportsPage() {
           }
         />
         <ChipRow
-          options={SPORT_FILTERS.map((filter) => filter.label)}
-          value={activeLabel}
+          options={SPORT_FILTERS.map((filter) => t(filter.label))}
+          value={t(activeLabel)}
           onChange={(label) => {
-            const next = SPORT_FILTERS.find((filter) => filter.label === label);
+            const next = SPORT_FILTERS.find((filter) => t(filter.label) === label);
             if (next) setActiveSport(next.value);
           }}
         />
@@ -331,15 +342,17 @@ function SportsPage() {
         <section
           id="live-matches"
           className="mt-6 scroll-mt-24 desk:mt-10"
-          aria-label="Live matches"
+          aria-label={t("Live matches")}
         >
-          <SectionBar title="Live Matches" />
-          {isLoading && <p className={note}>Loading live matches…</p>}
+          <SectionBar title={t("Live Matches")} />
+          {isLoading && <p className={note}>{t("Loading live matches…")}</p>}
           {error && (
-            <p className={note}>Live match data is unavailable. Please try again shortly.</p>
+            <p className={note}>{t("Live match data is unavailable. Please try again shortly.")}</p>
           )}
           {!isLoading && !error && matches.length === 0 && (
-            <p className={note}>No live {activeSport} matches are listed right now.</p>
+            <p className={note}>
+              {t("No live {sport} matches are listed right now.", { sport: activeSport })}
+            </p>
           )}
           <div className={`grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3 ${DESK_GRID}`}>
             {matches.map((match) => (
@@ -356,7 +369,7 @@ function SportsPage() {
                   <div className="min-w-0">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-primary desk:text-xs">
                       {match.category}
-                      {match.popular ? " · Popular" : ""}
+                      {match.popular ? ` · ${t("Popular")}` : ""}
                     </p>
                     <h3 className="mt-1 truncate font-display text-base font-bold desk:text-xl">
                       {match.title}
@@ -365,13 +378,19 @@ function SportsPage() {
                       <div className="mt-2 flex items-center gap-3 text-xs font-medium text-muted-foreground desk:mt-3 desk:text-sm">
                         {match.teams.home && (
                           <span className="flex min-w-0 items-center gap-1.5">
-                            <TeamBadge badge={match.teams.home.badge} name={match.teams.home.name} />
+                            <TeamBadge
+                              badge={match.teams.home.badge}
+                              name={match.teams.home.name}
+                            />
                             <span className="truncate">{match.teams.home.name}</span>
                           </span>
                         )}
                         {match.teams.away && (
                           <span className="flex min-w-0 items-center gap-1.5">
-                            <TeamBadge badge={match.teams.away.badge} name={match.teams.away.name} />
+                            <TeamBadge
+                              badge={match.teams.away.badge}
+                              name={match.teams.away.name}
+                            />
                             <span className="truncate">{match.teams.away.name}</span>
                           </span>
                         )}
@@ -385,15 +404,17 @@ function SportsPage() {
                 <p className="mt-3 text-xs text-muted-foreground desk:mt-4 desk:text-sm">
                   {match.date
                     ? new Date(match.date).toLocaleString()
-                    : `${match.sources.length} stream source${match.sources.length === 1 ? "" : "s"}`}
+                    : match.sources.length === 1
+                      ? t("{count} stream source", { count: match.sources.length })
+                      : t("{count} stream sources", { count: match.sources.length })}
                 </p>
               </button>
             ))}
           </div>
         </section>
 
-        <section className="mt-8 desk:mt-10" aria-label="Live broadcasters and streams">
-          <SectionBar title="Live Broadcasters & Streams" />
+        <section className="mt-8 desk:mt-10" aria-label={t("Live broadcasters and streams")}>
+          <SectionBar title={t("Live Broadcasters & Streams")} />
           <div className={`grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3 ${DESK_GRID}`}>
             {liveCoverage.map((r) => (
               <ResourceCard key={r.name} resource={r} />
@@ -401,8 +422,8 @@ function SportsPage() {
           </div>
         </section>
 
-        <section className="mt-8 desk:mt-10" aria-label="Official league hubs">
-          <SectionBar title="Official League Hubs" />
+        <section className="mt-8 desk:mt-10" aria-label={t("Official league hubs")}>
+          <SectionBar title={t("Official League Hubs")} />
           <div className={`grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-4 ${DESK_GRID}`}>
             {officialHubs.map((r) => (
               <ResourceCard key={r.name} resource={r} />
@@ -420,22 +441,22 @@ function SportsPage() {
       )}
       {selectedMatch && streamsLoading && (
         <div className="fixed inset-0 z-[70] grid place-items-center bg-black/90 text-sm text-white">
-          Finding live streams…
+          {t("Finding live streams…")}
         </div>
       )}
       {selectedMatch && !streamsLoading && streams.length === 0 && (
         <div className="fixed inset-0 z-[70] grid place-items-center bg-black/90 p-5 text-center text-sm text-white">
           <div className="max-w-sm rounded-3xl border border-white/10 bg-surface p-6">
-            <h2 className="font-display text-lg font-bold">No playable stream found</h2>
+            <h2 className="font-display text-lg font-bold">{t("No playable stream found")}</h2>
             <p className="mt-2 text-xs text-white/60">
-              This event is listed, but the provider has not published a working stream yet.
+              {t("This event is listed, but the provider has not published a working stream yet.")}
             </p>
             <button
               type="button"
               onClick={() => setSelectedMatch(null)}
               className="mt-5 rounded-full bg-primary px-5 py-2.5 text-xs font-bold text-white"
             >
-              Close
+              {t("Close")}
             </button>
           </div>
         </div>

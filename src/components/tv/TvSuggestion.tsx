@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { DISPLAY_MODE_EVENT, isTvActive, setDisplayMode } from "../../lib/display-mode";
+import { useTranslation } from "../../lib/i18n";
 
 const HINT_KEY = "streamplus:tv-hint-dismissed";
 
@@ -8,6 +9,7 @@ const HINT_KEY = "streamplus:tv-hint-dismissed";
  * landscape screen without a mouse, offer the TV layout once.
  */
 export function TvSuggestion() {
+  const { t } = useTranslation();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -45,13 +47,14 @@ export function TvSuggestion() {
   return (
     <div
       role="dialog"
-      aria-label="Switch to the TV layout"
+      aria-label={t("Switch to the TV layout")}
       className="fixed inset-x-4 bottom-24 z-[60] mx-auto flex max-w-md flex-col gap-3 rounded-3xl border border-border bg-surface p-4 text-foreground shadow-2xl"
     >
-      <p className="text-sm font-semibold">Watching on a TV?</p>
+      <p className="text-sm font-semibold">{t("Watching on a TV?")}</p>
       <p className="text-xs text-muted-foreground">
-        Switch to the TV layout for big text and remote-friendly navigation. You can change this any
-        time in Settings, under Appearance.
+        {t(
+          "Switch to the TV layout for big text and remote-friendly navigation. You can change this any time in Settings, under Appearance.",
+        )}
       </p>
       <div className="flex gap-2">
         <button
@@ -63,14 +66,14 @@ export function TvSuggestion() {
           }}
           className="min-h-11 flex-1 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground"
         >
-          Use TV layout
+          {t("Use TV layout")}
         </button>
         <button
           type="button"
           onClick={dismiss}
           className="min-h-11 flex-1 rounded-full bg-foreground/[0.08] px-4 text-sm font-bold"
         >
-          Not now
+          {t("Not now")}
         </button>
       </div>
     </div>

@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { WatchlistIcon } from "./WatchlistIcon";
+import { useTranslation } from "../lib/i18n";
 import { triggerHaptic } from "../lib/haptics";
 import { openExternal } from "../lib/external-link";
 import { setImmersiveMode } from "../lib/immersive";
@@ -181,6 +182,7 @@ function StreamPlayerModalInner({
   isSaved,
   onToggleWatchlist,
 }: StreamPlayerModalProps) {
+  const { t } = useTranslation();
   const [currentEpisode, setCurrentEpisode] = useState(episode);
   const [activeServerKey, setActiveServerKey] = useState(PRIMARY_SERVER_KEY);
   const [isIframeLoading, setIsIframeLoading] = useState(true);
@@ -658,7 +660,7 @@ function StreamPlayerModalInner({
       try {
         await navigator.share({
           title,
-          text: `Streaming ${title} on STREAM+`,
+          text: t("Streaming {title} on STREAM+", { title }),
           url: window.location.href,
         });
       } catch {
@@ -672,7 +674,7 @@ function StreamPlayerModalInner({
       className="force-dark fixed inset-0 z-[70] bg-black"
       role="dialog"
       aria-modal="true"
-      aria-label={`${title} player`}
+      aria-label={t("{title} player", { title })}
     >
       {/* Player Container — always a full-bleed theatre */}
       <div
@@ -698,8 +700,8 @@ function StreamPlayerModalInner({
                   ? "border-primary/60 bg-primary text-white shadow-[0_0_24px_rgba(229,9,20,0.6)]"
                   : "border-white/15 bg-black/60 text-white shadow-2xl backdrop-blur-xl hover:border-white/30 hover:bg-black/80"
               }`}
-              title="Streaming Servers & Sources"
-              aria-label="Choose a streaming server"
+              title={t("Streaming Servers & Sources")}
+              aria-label={t("Choose a streaming server")}
               aria-expanded={isServerMenuOpen}
               aria-controls="floating-player-server-menu"
             >
@@ -733,10 +735,10 @@ function StreamPlayerModalInner({
                       </div>
                       <div>
                         <h3 className="font-display text-xs font-extrabold uppercase tracking-wider text-white">
-                          Streaming Servers
+                          {t("Streaming Servers")}
                         </h3>
                         <p className="text-[10px] font-medium text-muted-foreground">
-                          Switch if video buffers or stops
+                          {t("Switch if video buffers or stops")}
                         </p>
                       </div>
                     </div>
@@ -744,7 +746,7 @@ function StreamPlayerModalInner({
                       type="button"
                       onClick={() => setIsServerMenuOpen(false)}
                       className="flex size-7 items-center justify-center rounded-full bg-white/5 text-muted-foreground transition hover:bg-white/15 hover:text-white active:scale-95"
-                      aria-label="Close server menu"
+                      aria-label={t("Close server menu")}
                     >
                       <X className="size-3.5" />
                     </button>
@@ -793,7 +795,7 @@ function StreamPlayerModalInner({
                               </div>
                               {server.description && (
                                 <p className="truncate text-[10px] font-medium text-muted-foreground">
-                                  {server.description}
+                                  {t(server.description)}
                                 </p>
                               )}
                             </div>
@@ -809,7 +811,7 @@ function StreamPlayerModalInner({
                                     : "border-amber-500/30 bg-amber-500/10 text-amber-400"
                               }`}
                             >
-                              {server.tag}
+                              {t(server.tag)}
                             </span>
                             {isSelected && (
                               <Check className="size-3.5 text-primary" strokeWidth={3} />
@@ -826,8 +828,8 @@ function StreamPlayerModalInner({
         ) : (
           <div
             className="absolute right-0 top-1/2 z-40 size-16 -translate-y-1/2"
-            title="Double-click to show server controls"
-            aria-label="Double-click to show server controls"
+            title={t("Double-click to show server controls")}
+            aria-label={t("Double-click to show server controls")}
           />
         )}
 
@@ -850,7 +852,7 @@ function StreamPlayerModalInner({
                 close();
               }}
               className={`${chromeInteractive} pointer-events-auto flex size-9 items-center justify-center rounded-full bg-foreground/[0.08] text-foreground transition hover:bg-foreground/15 active:scale-90`}
-              aria-label="Close player"
+              aria-label={t("Close player")}
             >
               <ChevronDown className="size-5" />
             </button>
@@ -881,7 +883,7 @@ function StreamPlayerModalInner({
                 type="button"
                 onClick={onToggleWatchlist}
                 className="flex size-8 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground hover:bg-foreground/10 active:scale-90"
-                title={isSaved ? "Saved in My List" : "Add to My List"}
+                title={isSaved ? t("Saved in My List") : t("Add to My List")}
               >
                 {isSaved ? (
                   <Check className="size-3.5 text-primary" />
@@ -896,7 +898,7 @@ function StreamPlayerModalInner({
               type="button"
               onClick={handleShare}
               className="flex size-8 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground hover:bg-foreground/10 active:scale-90"
-              title="Share"
+              title={t("Share")}
             >
               <Share2 className="size-3.5" />
             </button>
@@ -911,7 +913,7 @@ function StreamPlayerModalInner({
               className={`flex size-8 items-center justify-center rounded-full transition hover:bg-white/10 active:scale-90 ${
                 isServerMenuOpen ? "bg-primary text-white" : "bg-foreground/[0.06] text-foreground"
               }`}
-              title="Choose a streaming server"
+              title={t("Choose a streaming server")}
               aria-expanded={isServerMenuOpen}
               aria-controls="player-server-menu"
             >
@@ -926,7 +928,7 @@ function StreamPlayerModalInner({
                 void openExternal(activeServer.url);
               }}
               className="flex size-8 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground hover:bg-foreground/10 active:scale-90"
-              title="Open in Browser"
+              title={t("Open in Browser")}
             >
               <ExternalLink className="size-3.5" />
             </button>
@@ -939,7 +941,7 @@ function StreamPlayerModalInner({
                 close();
               }}
               className="flex size-8 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground hover:bg-foreground/10 active:scale-90"
-              aria-label="Close"
+              aria-label={t("Close")}
             >
               <X className="size-4" />
             </button>
@@ -968,13 +970,13 @@ function StreamPlayerModalInner({
                 )}
                 <p className="text-[11px] font-medium tracking-wide text-foreground/70">
                   {loadFailed
-                    ? `${activeServer.name} isn't responding`
-                    : `Loading ${activeServer.name}…`}
+                    ? t("{name} isn't responding", { name: activeServer.name })
+                    : t("Loading {name}…", { name: activeServer.name })}
                 </p>
                 <p className="text-[10px] text-foreground/40">
                   {loadFailed
-                    ? "Pick another server from the menu"
-                    : "If nothing loads, choose another server from the menu"}
+                    ? t("Pick another server from the menu")
+                    : t("If nothing loads, choose another server from the menu")}
                 </p>
                 {loadFailed && (
                   <div className="pointer-events-auto flex items-center gap-2">
@@ -983,7 +985,7 @@ function StreamPlayerModalInner({
                       onClick={retryActiveServer}
                       className="rounded-lg bg-foreground/10 px-3 py-2 text-[10px] font-bold text-foreground hover:bg-foreground/15"
                     >
-                      Retry server
+                      {t("Retry server")}
                     </button>
                     <button
                       type="button"
@@ -991,7 +993,7 @@ function StreamPlayerModalInner({
                       className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-[10px] font-bold text-white hover:bg-primary/90"
                     >
                       <ExternalLink className="size-3" />
-                      Open externally
+                      {t("Open externally")}
                     </button>
                   </div>
                 )}
@@ -1026,7 +1028,7 @@ function StreamPlayerModalInner({
         >
           <div className={`${chromeInteractive} flex items-center justify-between gap-2`}>
             <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              <Layers className="size-3 text-primary" /> Playback controls
+              <Layers className="size-3 text-primary" /> {t("Playback controls")}
             </span>
 
             {/* Quick next episode for TV */}
@@ -1039,7 +1041,7 @@ function StreamPlayerModalInner({
                     className="flex items-center gap-1 rounded-lg border border-foreground/10 bg-foreground/[0.06] px-2.5 py-1 text-[10px] font-bold text-foreground transition active:scale-95 hover:bg-foreground/10"
                   >
                     <ListVideo className="size-3 text-primary" />
-                    <span>Episodes ({episodesList.length})</span>
+                    <span>{t("Episodes ({count})", { count: episodesList.length })}</span>
                   </button>
                 )}
 
@@ -1048,7 +1050,7 @@ function StreamPlayerModalInner({
                   onClick={handleNextEpisode}
                   className="flex items-center gap-1 rounded-lg bg-primary/20 border border-primary/40 px-2.5 py-1 text-[10px] font-bold text-primary transition active:scale-95 hover:bg-primary/30"
                 >
-                  <span>Next Ep</span>
+                  <span>{t("Next Ep")}</span>
                   <SkipForward className="size-3 fill-current" />
                 </button>
               </div>
@@ -1057,7 +1059,7 @@ function StreamPlayerModalInner({
 
           {/* Helpful stream advice */}
           <p className={`${chromeInteractive} text-[10px] text-muted-foreground`}>
-            💡 If playback stalls, open the server menu and choose another available source.
+            {t("💡 If playback stalls, open the server menu and choose another available source.")}
           </p>
         </div>
 
@@ -1069,14 +1071,14 @@ function StreamPlayerModalInner({
           >
             <div className="flex items-center justify-between border-b border-foreground/10 pb-2">
               <h3 className="font-display text-xs font-bold text-foreground">
-                Season {season} Episodes
+                {t("Season {season} Episodes", { season })}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowEpisodesDrawer(false)}
                 className="text-xs font-bold text-primary"
               >
-                Close
+                {t("Close")}
               </button>
             </div>
 
@@ -1099,7 +1101,7 @@ function StreamPlayerModalInner({
                 >
                   <div className="flex items-center gap-2 min-w-0 pr-2">
                     <span className="rounded bg-black/50 px-1.5 py-0.5 text-[9px] font-black text-primary">
-                      EP {ep.episode_number}
+                      {t("EP {number}", { number: ep.episode_number })}
                     </span>
                     <span className="truncate text-xs font-bold">{ep.name}</span>
                   </div>
@@ -1116,9 +1118,11 @@ function StreamPlayerModalInner({
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black px-8 text-center">
             <RotateCcw className="size-12 animate-[spin_3s_linear_infinite] text-primary" />
             <div>
-              <p className="font-display text-lg font-black text-foreground">Rotate your phone</p>
+              <p className="font-display text-lg font-black text-foreground">
+                {t("Rotate your phone")}
+              </p>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                {title} plays in full-screen landscape.
+                {t("{title} plays in full-screen landscape.", { title })}
               </p>
             </div>
             <button
@@ -1129,7 +1133,7 @@ function StreamPlayerModalInner({
               }}
               className="rounded-xl bg-foreground/10 px-5 py-2.5 text-xs font-bold text-foreground transition hover:bg-foreground/20 active:scale-95"
             >
-              Go back
+              {t("Go back")}
             </button>
           </div>
         )}

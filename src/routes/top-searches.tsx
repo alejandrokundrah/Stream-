@@ -7,6 +7,7 @@ import { SearchPillLink } from "../components/SearchPill";
 import { TitleRow } from "../components/browse";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
+import { useTranslation } from "../lib/i18n";
 import { applyBrowseFilters, discoverTitles, genreLine, trendingTitles } from "../lib/tmdb-browse";
 
 export const Route = createFileRoute("/top-searches")({
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/top-searches")({
 });
 
 function TopSearchesPage() {
+  const { t } = useTranslation();
   const allowMature = useAllowMature();
   const { activeProfile } = useProfiles();
   const kidsOnly = activeProfile?.isKids === true;
@@ -43,14 +45,14 @@ function TopSearchesPage() {
       <div className="hidden desk:block">
         <MobileHeader />
       </div>
-      <ScreenHeader title="Top Searches" />
+      <ScreenHeader title={t("Top Searches")} />
 
       <main className="mx-auto max-w-3xl">
         <div className="px-5 pt-1 desk:pt-6">
           <SearchPillLink />
         </div>
 
-        <h2 className="mb-4 mt-8 px-5 font-display text-xl font-bold">Top Searches</h2>
+        <h2 className="mb-4 mt-8 px-5 font-display text-xl font-bold">{t("Top Searches")}</h2>
 
         {isLoading ? (
           <ul className="space-y-4 px-5" aria-hidden="true">
@@ -63,7 +65,7 @@ function TopSearchesPage() {
           </ul>
         ) : isError ? (
           <p className="px-5 text-sm text-muted-foreground">
-            Top searches are unavailable right now.
+            {t("Top searches are unavailable right now.")}
           </p>
         ) : (
           <ul className="space-y-4 px-5">
@@ -74,7 +76,7 @@ function TopSearchesPage() {
                 params={{ id: String(title.id), type: title.type }}
                 image={title.backdrop ?? title.poster}
                 name={title.name}
-                detail={genreLine(title)}
+                detail={genreLine(title, t)}
               />
             ))}
           </ul>

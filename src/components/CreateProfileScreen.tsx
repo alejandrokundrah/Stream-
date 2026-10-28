@@ -13,6 +13,7 @@ import {
   useProfiles,
 } from "../lib/profiles-supabase";
 import { updateProfileSettings, useProfileSettings } from "../lib/settings-supabase";
+import { useTranslation } from "../lib/i18n";
 
 function Toggle({
   checked,
@@ -81,6 +82,7 @@ function AvatarPicker({
   onPick: (image: string) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);
@@ -94,7 +96,7 @@ function AvatarPicker({
     try {
       onPick(isGifFile(file) ? await uploadGifAvatar(file) : await fileToAvatarDataUrl(file));
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "That photo could not be used.");
+      setError(failure instanceof Error ? failure.message : t("That photo could not be used."));
     } finally {
       setWorking(false);
     }
@@ -131,16 +133,16 @@ function AvatarPicker({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Choose an avatar"
+        aria-label={t("Choose an avatar")}
         onClick={(event) => event.stopPropagation()}
         className="w-full max-w-md rounded-t-3xl border border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:rounded-3xl desk:max-w-2xl desk:p-8"
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-extrabold">Choose an avatar</h2>
+          <h2 className="font-display text-xl font-extrabold">{t("Choose an avatar")}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("Close")}
             className="flex size-10 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/70 transition active:scale-90"
           >
             <X className="size-4" />
@@ -152,14 +154,16 @@ function AvatarPicker({
             type="button"
             disabled={working}
             onClick={() => fileInput.current?.click()}
-            aria-label="Upload a photo or GIF"
+            aria-label={t("Upload a photo or GIF")}
             className="flex size-[4.5rem] flex-col items-center justify-center gap-1 rounded-full border-2 border-dashed border-foreground/30 text-foreground/70 transition active:scale-90 disabled:opacity-50"
           >
             <Camera className="size-6" strokeWidth={1.7} />
-            <span className="text-[10px] font-semibold">{working ? "…" : "Photo / GIF"}</span>
+            <span className="text-[10px] font-semibold">{working ? "…" : t("Photo / GIF")}</span>
           </button>
-          {customPhoto && tile(customPhoto, "Your photo")}
-          {avatarOptions.map((option) => tile(option, `Avatar ${option.replace("avatar-", "")}`))}
+          {customPhoto && tile(customPhoto, t("Your photo"))}
+          {avatarOptions.map((option) =>
+            tile(option, t("Avatar {number}", { number: option.replace("avatar-", "") })),
+          )}
         </div>
         <input
           ref={fileInput}
@@ -177,7 +181,7 @@ function AvatarPicker({
           </p>
         )}
         <p className="mt-4 text-xs text-muted-foreground">
-          Photos are resized to fit. GIFs keep their animation (up to 3 MB).
+          {t("Photos are resized to fit. GIFs keep their animation (up to 3 MB).")}
         </p>
       </div>
     </div>
@@ -185,6 +189,7 @@ function AvatarPicker({
 }
 
 export function CreateProfileScreen({ editId }: { editId?: string | undefined }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { profiles, loading, canAddProfile, createProfile, updateProfile, deleteProfile } =
     useProfiles();
@@ -229,7 +234,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
         console.error("Could not load profile PIN state:", error);
         if (active) {
           setEditAccess("error");
-          setError("Could not verify this profile's PIN. Please try again.");
+          setError(t("Could not verify this profile's PIN. Please try again."));
         }
       });
     return () => {
@@ -264,7 +269,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
     setError("");
     const trimmed = name.trim();
     if (!trimmed) {
-      setError("Enter a profile name.");
+      setError(t("Enter a profile name."));
       nameField.current?.focus();
       return;
     }
@@ -276,7 +281,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
         }
       } catch (error) {
         console.error("Could not check profile PIN state:", error);
-        setError("Could not check this profile's PIN. Please try again.");
+        setError(t("Could not check this profile's PIN. Please try again."));
         return;
       }
     } else if (lock && !newPin && !editing) {
@@ -319,7 +324,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
       void navigate({ to: "/profiles", search: { selected: result.profile.id } });
     } catch (error) {
       console.error("Could not save profile:", error);
-      setError("Could not save the profile. Please try again.");
+      setError(t("Could not save the profile. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -329,7 +334,10 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
     if (!editing || busy) return;
     if (
       !window.confirm(
-        `Delete ${editing.name}? This removes only this profile and its watch history and My List. Other profiles are unaffected.`,
+        t(
+          "Delete {name}? This removes only this profile and its watch history and My List. Other profiles are unaffected.",
+          { name: editing.name },
+        ),
       )
     )
       return;
@@ -362,17 +370,19 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
         <div className="w-full max-w-sm">
           <h1 className="font-display text-2xl font-bold">
             {editAccess === "loading"
-              ? "Checking profile"
+              ? t("Checking profile")
               : editAccess === "error"
-                ? "Profile unavailable"
-                : "Profile locked"}
+                ? t("Profile unavailable")
+                : t("Profile locked")}
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
             {editAccess === "loading"
-              ? "Checking this profile's PIN…"
+              ? t("Checking this profile's PIN…")
               : editAccess === "error"
                 ? error
-                : `Enter ${editing?.name ?? "this profile"}'s PIN to view or edit it.`}
+                : editing
+                  ? t("Enter {name}'s PIN to view or edit it.", { name: editing.name })
+                  : t("Enter this profile's PIN to view or edit it.")}
           </p>
           {editAccess === "error" && (
             <button
@@ -380,7 +390,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
               onClick={() => void navigate({ to: "/profiles" })}
               className="mt-6 rounded-full bg-primary px-7 py-3 text-sm font-bold text-primary-foreground"
             >
-              Back to profiles
+              {t("Back to profiles")}
             </button>
           )}
         </div>
@@ -388,8 +398,12 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
           <ProfilePinSheet
             mode="verify"
             target={editId}
-            title={`Enter ${editing?.name ?? "this profile"}'s PIN`}
-            description="Verify the profile PIN before viewing or editing its settings."
+            title={
+              editing
+                ? t("Enter {name}'s PIN", { name: editing.name })
+                : t("Enter this profile's PIN")
+            }
+            description={t("Verify the profile PIN before viewing or editing its settings.")}
             onClose={() => void navigate({ to: "/profiles" })}
             onSuccess={() => setEditAccess("allowed")}
           />
@@ -405,13 +419,13 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
           <button
             type="button"
             onClick={goBack}
-            aria-label="Go back"
+            aria-label={t("Go back")}
             className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
           >
             <ArrowLeft className="size-6" strokeWidth={1.8} />
           </button>
           <h1 className="text-center font-display text-2xl font-bold desk:sr-only">
-            {editId ? "Edit Profile" : "Create Profile"}
+            {editId ? t("Edit Profile") : t("Create Profile")}
           </h1>
           <img
             src="/stream-logo.svg"
@@ -424,28 +438,30 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
 
       {atLimit ? (
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 text-center">
-          <h2 className="font-display text-xl font-bold">Profile limit reached</h2>
+          <h2 className="font-display text-xl font-bold">{t("Profile limit reached")}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            You can have up to {MAX_PROFILES} profiles. Delete one to make room for a new one.
+            {t("You can have up to {max} profiles. Delete one to make room for a new one.", {
+              max: MAX_PROFILES,
+            })}
           </p>
           <button
             type="button"
             onClick={() => void navigate({ to: "/profiles" })}
             className="mt-6 h-12 rounded-full bg-primary px-8 text-sm font-bold text-primary-foreground transition active:scale-95"
           >
-            Back to profiles
+            {t("Back to profiles")}
           </button>
         </main>
       ) : (
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-8 desk:grid desk:max-w-[66rem] desk:grid-cols-[auto_minmax(0,1fr)] desk:content-center desk:gap-x-20 desk:px-12 desk:pb-12 desk:pt-28">
           <div className="hidden desk:col-span-2 desk:mb-12 desk:block">
             <h2 className="font-display text-[3.25rem] font-semibold leading-tight">
-              {editId ? "Edit profile" : "Add profile"}
+              {editId ? t("Edit profile") : t("Add profile")}
             </h2>
             <p className="mt-2 text-lg text-foreground/60">
               {editId
-                ? "Change the name, picture and settings for this profile."
-                : "Add a profile for another person watching STREAM+."}
+                ? t("Change the name, picture and settings for this profile.")
+                : t("Add a profile for another person watching STREAM+.")}
             </p>
           </div>
           <div className="flex justify-center desk:col-start-1 desk:row-span-4 desk:row-start-2 desk:items-start">
@@ -455,7 +471,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                 triggerHaptic("light");
                 setPickerOpen(true);
               }}
-              aria-label="Change avatar"
+              aria-label={t("Change avatar")}
               className="group relative size-36 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary desk:size-60 desk:rounded-[2rem]"
             >
               <span className="block size-full overflow-hidden rounded-full bg-foreground/[0.07] desk:rounded-[2rem]">
@@ -484,7 +500,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
             htmlFor="profile-name"
             className="mt-10 block text-base desk:col-start-2 desk:mt-0 desk:text-lg desk:text-foreground/70"
           >
-            Profile Name
+            {t("Profile Name")}
           </label>
           <input
             id="profile-name"
@@ -504,22 +520,24 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
 
           <div className="mt-10 space-y-7 desk:col-start-2 desk:mt-8 desk:space-y-3">
             <ToggleRow
-              title="Group Watch"
-              description="Watch with family and personal friends who are in different places"
+              title={t("Group Watch")}
+              description={t("Watch with family and personal friends who are in different places")}
               checked={groupWatch}
               onChange={setGroupWatch}
             />
             <ToggleRow
-              title="Kids Profile"
-              description="A profile with curated content and features with a simplified user interface"
+              title={t("Kids Profile")}
+              description={t(
+                "A profile with curated content and features with a simplified user interface",
+              )}
               checked={isKids}
               onChange={setIsKids}
             />
             {editId && (
               <div>
                 <ToggleRow
-                  title="Profile Lock"
-                  description="Ask for this profile's secret PIN before it opens"
+                  title={t("Profile Lock")}
+                  description={t("Ask for this profile's secret PIN before it opens")}
                   checked={locked}
                   onChange={toggleLock}
                 />
@@ -529,7 +547,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                     onClick={changePin}
                     className="mt-3 text-sm font-semibold text-primary transition active:opacity-70"
                   >
-                    {pendingPin ? "New PIN set · change again" : "Change PIN"}
+                    {pendingPin ? t("New PIN set · change again") : t("Change PIN")}
                   </button>
                 )}
               </div>
@@ -553,7 +571,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   onClick={() => void save(locked)}
                   className="flex h-16 w-full items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50 desk:h-14 desk:w-auto desk:px-12 desk:text-lg desk:hover:opacity-90"
                 >
-                  {busy ? "Saving…" : "Save changes"}
+                  {busy ? t("Saving…") : t("Save changes")}
                 </button>
                 <button
                   type="button"
@@ -561,7 +579,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   onClick={() => void remove()}
                   className="mt-3 flex h-14 w-full items-center justify-center text-xl font-medium text-destructive transition active:scale-[0.98] disabled:opacity-50 desk:mt-0 desk:w-auto desk:rounded-full desk:border-2 desk:border-destructive/40 desk:px-8 desk:text-lg desk:hover:bg-destructive/10"
                 >
-                  Delete profile
+                  {t("Delete profile")}
                 </button>
               </>
             ) : (
@@ -572,7 +590,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   onClick={() => void save(true)}
                   className="flex h-16 w-full items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50 desk:h-14 desk:w-auto desk:px-12 desk:text-lg desk:hover:opacity-90"
                 >
-                  Create Pin
+                  {t("Create Pin")}
                 </button>
                 <button
                   type="button"
@@ -580,7 +598,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   onClick={() => void save(false)}
                   className="mt-3 flex h-14 w-full items-center justify-center text-xl font-medium text-primary transition active:scale-[0.98] disabled:opacity-50 desk:mt-0 desk:w-auto desk:rounded-full desk:border-2 desk:border-foreground/25 desk:px-10 desk:text-lg desk:text-foreground desk:hover:bg-foreground/[0.08]"
                 >
-                  {busy ? "Creating…" : "Without Pin"}
+                  {busy ? t("Creating…") : t("Without Pin")}
                 </button>
               </>
             )}
@@ -605,8 +623,8 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
           key="verify"
           mode="verify"
           target={editId}
-          title="Enter current PIN"
-          description="Confirm this profile's current PIN before choosing a new one."
+          title={t("Enter current PIN")}
+          description={t("Confirm this profile's current PIN before choosing a new one.")}
           onClose={() => setPinSheet(null)}
           onSuccess={() => setPinSheet("change")}
         />
@@ -616,8 +634,10 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
           key="create"
           mode="create"
           target="pending"
-          title={pinSheet === "change" ? "Choose a new PIN" : "Create a secret PIN"}
-          description="Only this profile uses this 4-digit PIN. It will be asked for before the profile opens."
+          title={pinSheet === "change" ? t("Choose a new PIN") : t("Create a secret PIN")}
+          description={t(
+            "Only this profile uses this 4-digit PIN. It will be asked for before the profile opens.",
+          )}
           onClose={() => setPinSheet(null)}
           onSuccess={(pin) => {
             const purpose = pinSheet;

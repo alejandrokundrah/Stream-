@@ -38,6 +38,7 @@ import {
 import { triggerHaptic } from "../lib/haptics";
 import { useAdultPinGate } from "../lib/library-supabase";
 import { useProfiles } from "../lib/profiles-supabase";
+import { useTranslation } from "../lib/i18n";
 
 export const Route = createFileRoute("/mature")({
   // No loader: nothing from the 18+ catalog is fetched or rendered server-side,
@@ -68,6 +69,7 @@ const PERIOD_LABELS: Record<MaturePeriod, string> = {
 };
 
 function MaturePage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { activeProfile } = useProfiles();
   useEffect(() => {
@@ -220,14 +222,14 @@ function MaturePage() {
                   <input
                     value={queryDraft}
                     onChange={(event) => setQueryDraft(event.target.value)}
-                    placeholder="Search the adult catalog…"
-                    aria-label="Search the adult catalog"
+                    placeholder={t("Search the adult catalog…")}
+                    aria-label={t("Search the adult catalog")}
                     className="w-full bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
                   />
                   {queryDraft && (
                     <button
                       type="button"
-                      aria-label="Clear search"
+                      aria-label={t("Clear search")}
                       onClick={clearFilters}
                       className="text-muted-foreground hover:text-foreground"
                     >
@@ -237,18 +239,18 @@ function MaturePage() {
                 </div>
                 <Button
                   type="submit"
-                  aria-label="Search"
+                  aria-label={t("Search")}
                   className="tv-lift size-14 shrink-0 rounded-full p-0 desk:h-14 desk:w-auto desk:px-8 desk:text-base"
                 >
                   <Search className="size-6 desk:hidden" strokeWidth={1.9} />
-                  <span className="hidden desk:inline">Search</span>
+                  <span className="hidden desk:inline">{t("Search")}</span>
                 </Button>
               </form>
 
               <div
                 className="no-scrollbar mt-4 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] desk:flex-wrap desk:overflow-visible"
                 role="group"
-                aria-label="Categories"
+                aria-label={t("Categories")}
               >
                 {MATURE_CATEGORIES.map((option) => (
                   <Chip
@@ -256,7 +258,7 @@ function MaturePage() {
                     active={category === option.slug}
                     onClick={() => selectCategory(option.slug)}
                   >
-                    {option.label}
+                    {t(option.label)}
                   </Chip>
                 ))}
               </div>
@@ -264,7 +266,7 @@ function MaturePage() {
               <div
                 className="no-scrollbar mt-2 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] desk:mt-4 desk:flex-wrap desk:overflow-visible"
                 role="group"
-                aria-label="Sort"
+                aria-label={t("Sort")}
               >
                 {MATURE_SORTS.map((option) => (
                   <Chip
@@ -277,7 +279,7 @@ function MaturePage() {
                       setRevealed({});
                     }}
                   >
-                    {SORT_LABELS[option]}
+                    {t(SORT_LABELS[option])}
                   </Chip>
                 ))}
               </div>
@@ -286,7 +288,7 @@ function MaturePage() {
                 <div
                   className="no-scrollbar mt-2 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] desk:flex-wrap desk:overflow-visible"
                   role="group"
-                  aria-label="Period"
+                  aria-label={t("Period")}
                 >
                   {MATURE_PERIODS.map((option) => (
                     <Chip
@@ -298,7 +300,7 @@ function MaturePage() {
                         setPeriod(option);
                       }}
                     >
-                      {PERIOD_LABELS[option]}
+                      {t(PERIOD_LABELS[option])}
                     </Chip>
                   ))}
                 </div>
@@ -308,17 +310,19 @@ function MaturePage() {
                 <p className="min-w-0 truncate text-xs text-muted-foreground desk:text-sm">
                   {search ? (
                     <>
-                      Results for <span className="text-foreground/80">“{search}”</span>
+                      {t("Results for “{query}”", { query: search })}
                       {data?.pages[0]?.totalCount
-                        ? ` · ${formatCount(data.pages[0].totalCount)} available`
+                        ? ` · ${t("{count} available", { count: formatCount(data.pages[0].totalCount) })}`
                         : ""}
-                      {data?.pages[0] && data.pages[0].videos.length === 0 && " · none found"}
+                      {data?.pages[0] &&
+                        data.pages[0].videos.length === 0 &&
+                        ` · ${t("none found")}`}
                     </>
                   ) : (
                     <>
-                      Browsing the full catalog
+                      {t("Browsing the full catalog")}
                       {data?.pages[0]?.totalCount
-                        ? ` · ${formatCount(data.pages[0].totalCount)} available`
+                        ? ` · ${t("{count} available", { count: formatCount(data.pages[0].totalCount) })}`
                         : ""}
                     </>
                   )}
@@ -326,7 +330,7 @@ function MaturePage() {
                 <div className="flex items-center gap-1.5">
                   {browsing ? (
                     <span className="text-xs font-bold text-muted-foreground desk:text-sm">
-                      Previews shown for this search
+                      {t("Previews shown for this search")}
                     </span>
                   ) : (
                     <button
@@ -342,8 +346,12 @@ function MaturePage() {
                           : "bg-foreground/[0.06] text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      {hidePreviews ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-                      Hide previews
+                      {hidePreviews ? (
+                        <EyeOff className="size-3.5" />
+                      ) : (
+                        <Eye className="size-3.5" />
+                      )}
+                      {t("Hide previews")}
                     </button>
                   )}
                   <button
@@ -355,7 +363,7 @@ function MaturePage() {
                     className="tv-lift inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.06] px-3.5 py-2 text-xs font-bold text-muted-foreground transition hover:text-foreground active:scale-95 desk:gap-2 desk:px-4 desk:py-2 desk:text-sm"
                   >
                     <Lock className="size-3.5" />
-                    Lock
+                    {t("Lock")}
                   </button>
                 </div>
               </div>
@@ -364,13 +372,15 @@ function MaturePage() {
             {isLoading && (
               <div className="flex h-64 flex-col items-center justify-center gap-2 px-5 desk:h-96">
                 <div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                <p className="text-sm text-muted-foreground desk:text-base">Loading 18+ catalog…</p>
+                <p className="text-sm text-muted-foreground desk:text-base">
+                  {t("Loading 18+ catalog…")}
+                </p>
               </div>
             )}
 
             {isError && (
               <div className="mx-5 mt-5 rounded-2xl border border-primary/30 bg-primary/10 p-4 text-sm text-foreground/80 desk:p-6 desk:text-base">
-                The 18+ provider is unavailable right now. Please try again shortly.
+                {t("The 18+ provider is unavailable right now. Please try again shortly.")}
               </div>
             )}
 
@@ -378,8 +388,11 @@ function MaturePage() {
               <div className="card-soft mx-5 mt-6 p-6 text-center desk:mx-auto desk:max-w-2xl desk:rounded-[2rem] desk:p-10">
                 <p className="text-sm text-muted-foreground desk:text-base">
                   {search
-                    ? `No results for “${search}”. Try a single keyword — the provider matches phrases.`
-                    : "No results for this category right now."}
+                    ? t(
+                        "No results for “{query}”. Try a single keyword — the provider matches phrases.",
+                        { query: search },
+                      )
+                    : t("No results for this category right now.")}
                 </p>
                 <Button
                   type="button"
@@ -388,7 +401,7 @@ function MaturePage() {
                   onClick={clearFilters}
                   className="mt-3 rounded-xl text-xs"
                 >
-                  Clear search and category
+                  {t("Clear search and category")}
                 </Button>
               </div>
             )}
@@ -397,9 +410,11 @@ function MaturePage() {
               <SectionBar
                 title={
                   search
-                    ? "Results"
-                    : (MATURE_CATEGORIES.find((option) => option.slug === category)?.label ??
-                      "Browse")
+                    ? t("Results")
+                    : t(
+                        MATURE_CATEGORIES.find((option) => option.slug === category)?.label ??
+                          "Browse",
+                      )
                 }
               />
             </div>
@@ -424,7 +439,7 @@ function MaturePage() {
             <LoadMore
               sentinelRef={loadMoreRef}
               loading={isFetchingNextPage}
-              label="Loading more…"
+              label={t("Loading more…")}
             />
           </>
         )}
@@ -434,7 +449,7 @@ function MaturePage() {
         open={sheetMode !== null}
         mode={sheetMode ?? "create"}
         {...(sheetMode === "verify"
-          ? { context: "This section is for adults only. Enter your 18+ PIN to continue." }
+          ? { context: t("This section is for adults only. Enter your 18+ PIN to continue.") }
           : {})}
         onOpenChange={(open) => {
           if (!open) setSheetMode(null);
@@ -450,24 +465,27 @@ function MaturePage() {
 
 /** The banner for desktop and TV, in the same style as Live TV and Sports. Phones have none. */
 function DesktopMatureBanner({ unlocked, onLock }: { unlocked: boolean; onLock: () => void }) {
+  const { t } = useTranslation();
   return (
     <DesktopBanner
-      ariaLabel="Mature 18+ section"
+      ariaLabel={t("Mature 18+ section")}
       icon={ShieldCheck}
       tag={
         <>
           <ShieldCheck className="size-4 text-amber-400" />
-          Adults only
+          {t("Adults only")}
         </>
       }
-      title="Mature 18+"
-      subtitle="A separate, PIN-locked catalog for verified adults. Nothing loads until your access PIN is created and verified on this device."
+      title={t("Mature 18+")}
+      subtitle={t(
+        "A separate, PIN-locked catalog for verified adults. Nothing loads until your access PIN is created and verified on this device.",
+      )}
     >
       <BannerChip>
-        <KeyRound className="size-4" /> PIN gated
+        <KeyRound className="size-4" /> {t("PIN gated")}
       </BannerChip>
       <BannerChip>
-        <TrendingUp className="size-4" /> Sort & search
+        <TrendingUp className="size-4" /> {t("Sort & search")}
       </BannerChip>
       {unlocked && (
         <button
@@ -475,7 +493,7 @@ function DesktopMatureBanner({ unlocked, onLock }: { unlocked: boolean; onLock: 
           onClick={onLock}
           className="tv-lift flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-white px-6 text-sm font-bold text-black transition hover:bg-white/90 active:scale-95"
         >
-          <Lock className="size-4" /> Lock now
+          <Lock className="size-4" /> {t("Lock now")}
         </button>
       )}
     </DesktopBanner>
@@ -521,6 +539,7 @@ function AgeGate({
   onAcknowledge: () => void;
   onContinue: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <section className="card-soft mx-5 mt-5 rounded-[28px] p-6 desk:mx-auto desk:mt-8 desk:max-w-2xl desk:rounded-[2rem] desk:p-10">
       <div className="flex items-center gap-3">
@@ -533,22 +552,24 @@ function AgeGate({
         </div>
         <div className="min-w-0">
           <h2 className="font-display text-lg font-bold text-foreground desk:text-2xl">
-            {hasPin ? "Enter your 18+ PIN" : "Create your 18+ PIN"}
+            {hasPin ? t("Enter your 18+ PIN") : t("Create your 18+ PIN")}
           </h2>
           <p className="mt-0.5 text-sm leading-snug text-muted-foreground desk:mt-1 desk:text-base">
             {hasPin
-              ? "This section stays locked until the PIN is verified."
-              : "A 4–8 digit PIN is required before the 18+ catalog can load."}
+              ? t("This section stays locked until the PIN is verified.")
+              : t("A 4–8 digit PIN is required before the 18+ catalog can load.")}
           </p>
         </div>
       </div>
 
       <ol className="mt-5 space-y-3 text-sm text-foreground/75 desk:mt-6 desk:text-base">
         <Step index={1} done={acknowledged}>
-          I confirm I am 18 years of age or older.
+          {t("I confirm I am 18 years of age or older.")}
         </Step>
         <Step index={2} done={false}>
-          {hasPin ? "Enter the PIN you created for this device." : "Create your PIN to unlock."}
+          {hasPin
+            ? t("Enter the PIN you created for this device.")
+            : t("Create your PIN to unlock.")}
         </Step>
       </ol>
 
@@ -568,7 +589,7 @@ function AgeGate({
           <CheckCircle2 className="size-3.5" />
         </span>
         <span className="text-sm text-foreground/85 desk:text-base">
-          I am 18 or older and accept that this section contains explicit adult content.
+          {t("I am 18 or older and accept that this section contains explicit adult content.")}
         </span>
       </button>
 
@@ -578,12 +599,13 @@ function AgeGate({
         onClick={onContinue}
         className="tv-lift mt-3 h-14 w-full rounded-full text-base"
       >
-        {hasPin ? "Unlock 18+ section" : "Create PIN and continue"}
+        {hasPin ? t("Unlock 18+ section") : t("Create PIN and continue")}
       </Button>
 
       <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground desk:mt-5 desk:text-sm">
-        The PIN is hashed (SHA-256) and stored only on this device. There is no account and no
-        server-side record — clearing site data removes it.
+        {t(
+          "The PIN is hashed (SHA-256) and stored only on this device. There is no account and no server-side record — clearing site data removes it.",
+        )}
       </p>
     </section>
   );
@@ -630,6 +652,7 @@ function MatureCard({
   onReveal: () => void;
   onPlay: () => void;
 }) {
+  const { t } = useTranslation();
   const masked = hidden && !revealed && !showTitle;
   const added = formatAddedAt(video.addedAt);
   // Proof that a hit is actually related to what was typed, which the masked
@@ -668,7 +691,7 @@ function MatureCard({
         {masked ? (
           <span className="absolute inset-0 flex items-center justify-center">
             <span className="rounded-full bg-black/70 px-3.5 py-2 text-[11px] font-black uppercase tracking-wider text-white desk:px-5 desk:py-2.5 desk:text-xs">
-              Tap to reveal
+              {t("Tap to reveal")}
             </span>
           </span>
         ) : (
@@ -683,7 +706,7 @@ function MatureCard({
       <p
         className={`mt-2 line-clamp-2 text-[13px] font-bold leading-snug desk:mt-3 desk:text-base ${masked ? "text-foreground/40" : "text-foreground/90"}`}
       >
-        {masked ? "Hidden title" : video.title}
+        {masked ? t("Hidden title") : video.title}
       </p>
 
       {tags.length > 0 && (
@@ -697,7 +720,7 @@ function MatureCard({
           <Star className="size-3 text-primary desk:size-3.5" />
           {video.rating > 0 ? video.rating.toFixed(1) : "—"}
         </span>
-        <span>{formatCount(video.views)} views</span>
+        <span>{t("{count} views", { count: formatCount(video.views) })}</span>
         {added && <span>{added}</span>}
       </p>
     </button>

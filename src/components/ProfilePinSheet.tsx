@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
 import { getAdultPinLockRemaining, setAdultPin, verifyAdultPin } from "../lib/library-supabase";
 import { getProfilePinLockRemaining, setProfilePin, verifyProfilePin } from "../lib/profile-pin";
+import { useTranslation } from "../lib/i18n";
 
 type ProfilePinSheetProps = {
   /** `create` asks for a new PIN twice; `verify` checks the existing one. */
@@ -31,6 +32,7 @@ export function ProfilePinSheet({
   onClose,
   onSuccess,
 }: ProfilePinSheetProps) {
+  const { t } = useTranslation();
   const [pin, setPin] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -58,8 +60,9 @@ export function ProfilePinSheet({
   const submit = async () => {
     if (busyRef.current) return;
     setError("");
-    if (pin.length !== PIN_LENGTH) return setError(`Enter exactly ${PIN_LENGTH} digits.`);
-    if (mode === "create" && pin !== confirm) return setError("The two PINs do not match.");
+    if (pin.length !== PIN_LENGTH)
+      return setError(t("Enter exactly {count} digits.", { count: PIN_LENGTH }));
+    if (mode === "create" && pin !== confirm) return setError(t("The two PINs do not match."));
     const profileId = target && target !== "pending" ? target : null;
     busyRef.current = true;
     setBusy(true);
@@ -68,7 +71,7 @@ export function ProfilePinSheet({
         ? await getProfilePinLockRemaining(profileId)
         : getAdultPinLockRemaining();
       if (mode === "verify" && wait > 0) {
-        setError("Too many attempts. Try again in 30 seconds.");
+        setError(t("Too many attempts. Try again in 30 seconds."));
         return;
       }
       if (mode === "create") {
@@ -89,8 +92,10 @@ export function ProfilePinSheet({
             : getAdultPinLockRemaining();
           return setError(
             remaining > 0
-              ? `Too many attempts. Try again in ${Math.ceil(remaining / 1000)} seconds.`
-              : "That PIN is not correct.",
+              ? t("Too many attempts. Try again in {seconds} seconds.", {
+                  seconds: Math.ceil(remaining / 1000),
+                })
+              : t("That PIN is not correct."),
           );
         }
       }
@@ -98,23 +103,29 @@ export function ProfilePinSheet({
       onSuccess(pin);
     } catch (error) {
       console.error("Could not save or verify PIN:", error);
-      setError("Could not save or verify the PIN. Please try again.");
+      setError(t("Could not save or verify the PIN. Please try again."));
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
   };
 
-  const heading = title ?? (mode === "create" ? "Create a 4-digit PIN" : "Enter your PIN");
-  const body =
-    description ??
-    (target
+  const heading = title
+    ? t(title)
+    : mode === "create"
+      ? t("Create a 4-digit PIN")
+      : t("Enter your PIN");
+  const body = description
+    ? t(description)
+    : target
       ? mode === "create"
-        ? "Only this profile uses this PIN. A secure hash is saved to your account."
-        : "Enter this profile's PIN to open it."
+        ? t("Only this profile uses this PIN. A secure hash is saved to your account.")
+        : t("Enter this profile's PIN to open it.")
       : mode === "create"
-        ? "This PIN also protects Kids Mode and 18+ content. A secure hash is saved to your account."
-        : "Enter the parental PIN to open this profile.");
+        ? t(
+            "This PIN also protects Kids Mode and 18+ content. A secure hash is saved to your account.",
+          )
+        : t("Enter the parental PIN to open this profile.");
 
   return (
     <div
@@ -130,7 +141,7 @@ export function ProfilePinSheet({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="eyebrow">{target ? "Profile PIN" : "Parental controls"}</p>
+            <p className="eyebrow">{target ? t("Profile PIN") : t("Parental controls")}</p>
             <h2 id="profile-pin-title" className="mt-1 font-display text-xl font-extrabold">
               {heading}
             </h2>
@@ -138,7 +149,7 @@ export function ProfilePinSheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("Close")}
             className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/70 transition active:scale-90"
           >
             <X className="size-4" />
@@ -153,7 +164,7 @@ export function ProfilePinSheet({
           type="password"
           maxLength={PIN_LENGTH}
           value={pin}
-          aria-label="PIN"
+          aria-label={t("PIN")}
           onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
           onKeyDown={(event) => {
             if (event.key === "Enter" && mode === "verify") void submit();
@@ -168,12 +179,12 @@ export function ProfilePinSheet({
             type="password"
             maxLength={PIN_LENGTH}
             value={confirm}
-            aria-label="Repeat PIN"
+            aria-label={t("Repeat PIN")}
             onChange={(event) => setConfirm(event.target.value.replace(/\D/g, ""))}
             onKeyDown={(event) => {
               if (event.key === "Enter") void submit();
             }}
-            placeholder="Repeat PIN"
+            placeholder={t("Repeat PIN")}
             className="mt-3 h-12 w-full rounded-2xl border border-border bg-foreground/[0.05] text-center text-sm tracking-[0.35em] text-foreground outline-none focus:border-primary"
           />
         )}
@@ -188,7 +199,7 @@ export function ProfilePinSheet({
           onClick={() => void submit()}
           className="mt-5 min-h-12 w-full rounded-full bg-primary text-sm font-bold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50"
         >
-          {busy ? "Checking…" : mode === "create" ? "Save PIN" : "Continue"}
+          {busy ? t("Checking…") : mode === "create" ? t("Save PIN") : t("Continue")}
         </button>
       </div>
     </div>

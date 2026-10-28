@@ -3,6 +3,7 @@ import { requireSignIn } from "../lib/auth-gate";
 import { AlertCircle, ChevronDown, ExternalLink, RotateCcw, X } from "lucide-react";
 import type { MatureVideo } from "../lib/eporner";
 import { triggerHaptic } from "../lib/haptics";
+import { useTranslation } from "../lib/i18n";
 import { openExternal } from "../lib/external-link";
 import { setImmersiveMode } from "../lib/immersive";
 import { registerOverlayClose } from "../lib/overlay";
@@ -21,6 +22,7 @@ type MaturePlayerModalProps = {
 };
 
 function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<"loading" | "ready" | "stalled">("loading");
   const [nonce, setNonce] = useState(0);
 
@@ -57,14 +59,14 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
       className="force-dark fixed inset-0 z-[70] flex flex-col bg-black"
       role="dialog"
       aria-modal="true"
-      aria-label={`${video.title} player`}
+      aria-label={t("{title} player", { title: video.title })}
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-foreground/10 bg-background px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))]">
         <button
           type="button"
           onClick={close}
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
-          aria-label="Close player"
+          aria-label={t("Close player")}
         >
           <ChevronDown className="size-5" />
         </button>
@@ -75,7 +77,7 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
           type="button"
           onClick={retry}
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
-          aria-label="Reload video"
+          aria-label={t("Reload video")}
         >
           <RotateCcw className="size-4" />
         </button>
@@ -83,7 +85,7 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
           type="button"
           onClick={() => void openExternal(video.watchUrl)}
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
-          aria-label="Open video in browser"
+          aria-label={t("Open video in browser")}
         >
           <ExternalLink className="size-4" />
         </button>
@@ -91,7 +93,7 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
           type="button"
           onClick={close}
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
-          aria-label="Close player"
+          aria-label={t("Close player")}
         >
           <X className="size-4" />
         </button>
@@ -113,7 +115,7 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
           {status === "loading" && (
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/60">
               <div className="size-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <p className="text-[11px] text-foreground/70">Loading video…</p>
+              <p className="text-[11px] text-foreground/70">{t("Loading video…")}</p>
             </div>
           )}
 
@@ -133,7 +135,7 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
                 className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg bg-black/75 px-2.5 py-2 text-[10px] font-bold text-white/80 backdrop-blur hover:text-white"
               >
                 <ExternalLink className="size-3" />
-                Trouble with controls?
+                {t("Trouble with controls?")}
               </button>
             </div>
           )}
@@ -146,7 +148,7 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
               <div className="flex items-center gap-2">
                 <AlertCircle className="size-4 shrink-0 text-primary" />
                 <p className="min-w-0 flex-1 text-[11px] leading-snug text-foreground/80">
-                  Still loading. If nothing plays, retry — or open the video in your browser.
+                  {t("Still loading. If nothing plays, retry — or open the video in your browser.")}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -155,7 +157,7 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
                   onClick={retry}
                   className="rounded-xl bg-foreground/10 px-4 py-2 text-xs font-bold text-foreground active:scale-95"
                 >
-                  Retry
+                  {t("Retry")}
                 </button>
                 <button
                   type="button"
@@ -163,14 +165,14 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white active:scale-95"
                 >
                   <ExternalLink className="size-3.5" />
-                  Open in browser
+                  {t("Open in browser")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setStatus("ready")}
                   className="ml-auto rounded-xl px-3 py-2 text-xs font-bold text-foreground/60 active:scale-95"
                 >
-                  Dismiss
+                  {t("Dismiss")}
                 </button>
               </div>
             </div>

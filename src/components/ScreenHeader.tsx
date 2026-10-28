@@ -1,10 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
+import { useTranslation } from "../lib/i18n";
 
 /** Phone app bar: back arrow and a centred title. Desktop uses the main header instead. */
 export function ScreenHeader({ title }: { title: string }) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const goBack = () => {
     triggerHaptic("light");
@@ -18,7 +20,7 @@ export function ScreenHeader({ title }: { title: string }) {
         <button
           type="button"
           onClick={goBack}
-          aria-label="Go back"
+          aria-label={t("Go back")}
           className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
         >
           <ArrowLeft className="size-6" strokeWidth={1.8} />

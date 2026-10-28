@@ -6,6 +6,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { SearchPillLink } from "../components/SearchPill";
 import { FeaturedCarousel, PosterRail, PosterRailSkeleton, SectionBar } from "../components/browse";
 import { useAllowMature } from "../lib/mature";
+import { useTranslation } from "../lib/i18n";
 import { useProfiles } from "../lib/profiles-supabase";
 import {
   applyBrowseFilters,
@@ -66,6 +67,7 @@ function withPoster(titles: BrowseTitle[]) {
 }
 
 function ExplorePage() {
+  const { t } = useTranslation();
   const allowMature = useAllowMature();
   const { activeProfile } = useProfiles();
   const kidsOnly = activeProfile?.isKids === true;
@@ -108,7 +110,7 @@ function ExplorePage() {
       <div className="hidden desk:block">
         <MobileHeader />
       </div>
-      <ScreenHeader title="Explore" />
+      <ScreenHeader title={t("Explore")} />
 
       <main className="mx-auto max-w-7xl desk:max-w-none desk:px-3">
         <div className="px-5 pt-1 desk:pt-6">
@@ -129,7 +131,7 @@ function ExplorePage() {
               id="explore-categories"
               className="mb-3 px-5 font-display text-lg font-bold desk:text-3xl"
             >
-              Categories
+              {t("Categories")}
             </h2>
             <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
               <button
@@ -138,7 +140,7 @@ function ExplorePage() {
                 onClick={() => setGenre(null)}
                 className={`${chip} ${genre === null ? "bg-primary text-primary-foreground" : "text-foreground/80 desk:bg-foreground/[0.08] desk:hover:bg-foreground/[0.14]"}`}
               >
-                All
+                {t("All")}
               </button>
               {CATEGORIES.map((category) => (
                 <button
@@ -148,7 +150,7 @@ function ExplorePage() {
                   onClick={() => setGenre(category.id)}
                   className={`${chip} ${genre === category.id ? "bg-primary text-primary-foreground" : "text-foreground/80 desk:bg-foreground/[0.08] desk:hover:bg-foreground/[0.14]"}`}
                 >
-                  {category.label}
+                  {t(category.label)}
                 </button>
               ))}
             </div>
@@ -156,17 +158,17 @@ function ExplorePage() {
         )}
 
         <section className="mt-7">
-          <SectionBar title="Most popular" href="/movies" />
+          <SectionBar title={t("Most popular")} href="/movies" />
           {popular.isLoading ? (
             <PosterRailSkeleton />
           ) : popular.isError ? (
             <p className="px-5 text-sm text-muted-foreground">
-              This category is temporarily unavailable.
+              {t("This category is temporarily unavailable.")}
             </p>
           ) : popularTitles.length ? (
             <PosterRail titles={popularTitles} />
           ) : (
-            <p className="px-5 text-sm text-muted-foreground">Nothing to show here yet.</p>
+            <p className="px-5 text-sm text-muted-foreground">{t("Nothing to show here yet.")}</p>
           )}
         </section>
 
@@ -187,6 +189,7 @@ function DiscoverRail({
   rail: (typeof RAILS)[number];
   filters: { allowMature: boolean; kidsOnly: boolean };
 }) {
+  const { t } = useTranslation();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["explore", rail.key, filters.kidsOnly],
     queryFn: () => discoverTitles(rail.media, rail.params, filters.kidsOnly),
@@ -200,8 +203,8 @@ function DiscoverRail({
   if (isError || (!isLoading && titles.length === 0)) return null;
 
   return (
-    <section aria-label={rail.label}>
-      <SectionBar title={rail.label} href={rail.href} />
+    <section aria-label={t(rail.label)}>
+      <SectionBar title={t(rail.label)} href={rail.href} />
       {isLoading ? <PosterRailSkeleton /> : <PosterRail titles={titles} />}
     </section>
   );

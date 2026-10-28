@@ -1,21 +1,23 @@
 import { Link } from "@tanstack/react-router";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
+import { useTranslation } from "../lib/i18n";
 
 const pill =
   "flex h-14 w-full items-center gap-3 rounded-full border border-foreground/15 bg-surface px-5 text-foreground";
 
 /** Looks like the search field but opens the Search screen when tapped. */
 export function SearchPillLink() {
+  const { t } = useTranslation();
   return (
     <Link
       to="/search"
       onClick={() => triggerHaptic("light")}
-      aria-label="Search titles"
+      aria-label={t("Search titles")}
       className={`${pill} transition active:scale-[0.99]`}
     >
       <Search className="size-6 shrink-0 text-foreground/70" strokeWidth={1.7} />
-      <span className="flex-1 text-left text-base text-muted-foreground">Search....</span>
+      <span className="flex-1 text-left text-base text-muted-foreground">{t("Search....")}</span>
       <SlidersHorizontal className="size-6 shrink-0" strokeWidth={1.7} aria-hidden="true" />
     </Link>
   );
@@ -35,6 +37,7 @@ export function SearchPillInput({
   filterActive: boolean;
   onToggleFilter: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <form
       role="search"
@@ -49,8 +52,8 @@ export function SearchPillInput({
         autoFocus
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Search...."
-        aria-label="Search titles"
+        placeholder={t("Search....")}
+        aria-label={t("Search titles")}
         enterKeyHint="search"
         className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
       />
@@ -58,7 +61,7 @@ export function SearchPillInput({
         <button
           type="button"
           onClick={() => onChange("")}
-          aria-label="Clear search"
+          aria-label={t("Clear search")}
           className="rounded-full p-1 text-foreground/50 hover:text-foreground"
         >
           <X className="size-5" />
@@ -70,7 +73,7 @@ export function SearchPillInput({
           triggerHaptic("selection");
           onToggleFilter();
         }}
-        aria-label="Filter results"
+        aria-label={t("Filter results")}
         aria-pressed={filterActive}
         className={`rounded-full p-1 transition ${filterActive ? "text-primary" : ""}`}
       >

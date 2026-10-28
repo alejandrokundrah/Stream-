@@ -20,6 +20,7 @@ import {
 } from "../components/ui/dialog";
 import { triggerHaptic } from "../lib/haptics";
 import { useAdultPinGate } from "../lib/library-supabase";
+import { useTranslation } from "../lib/i18n";
 
 export type PinGateMode = "create" | "verify" | "change" | "remove";
 
@@ -37,6 +38,7 @@ const MIN_PIN_LEN = 4;
 const MAX_PIN_LEN = 8;
 
 export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: PinGateSheetProps) {
+  const { t } = useTranslation();
   const gate = useAdultPinGate();
   const [step, setStep] = useState<1 | 2>(1); // create=choose then confirm; change=old then new
   const [pin, setPin] = useState("");
@@ -110,31 +112,34 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
   const title = useMemo(() => {
     switch (mode) {
       case "create":
-        return step === 1 ? "Create 18+ access PIN" : "Confirm your PIN";
+        return step === 1 ? t("Create 18+ access PIN") : t("Confirm your PIN");
       case "verify":
-        return "Enter 18+ access PIN";
+        return t("Enter 18+ access PIN");
       case "change":
-        return step === 1 ? "Enter current PIN" : "Choose a new PIN";
+        return step === 1 ? t("Enter current PIN") : t("Choose a new PIN");
       case "remove":
-        return "Turn off PIN protection";
+        return t("Turn off PIN protection");
     }
-  }, [mode, step]);
+  }, [mode, step, t]);
 
   const description = useMemo(() => {
     if (context) return context;
     switch (mode) {
       case "create":
         return step === 1
-          ? `Choose a ${MIN_PIN_LEN}–${MAX_PIN_LEN} digit PIN. It will be required to view or enable mature (18+) content.`
-          : "Re-enter the same PIN to confirm. PINs are stored as a one-way hash.";
+          ? t(
+              "Choose a {min}–{max} digit PIN. It will be required to view or enable mature (18+) content.",
+              { min: MIN_PIN_LEN, max: MAX_PIN_LEN },
+            )
+          : t("Re-enter the same PIN to confirm. PINs are stored as a one-way hash.");
       case "verify":
-        return "This content is marked mature. Enter your PIN to continue.";
+        return t("This content is marked mature. Enter your PIN to continue.");
       case "change":
-        return step === 1 ? "Enter your current PIN to prove ownership." : "Pick a new PIN.";
+        return step === 1 ? t("Enter your current PIN to prove ownership.") : t("Pick a new PIN.");
       case "remove":
-        return "Enter your PIN to permanently disable PIN protection for mature content.";
+        return t("Enter your PIN to permanently disable PIN protection for mature content.");
     }
-  }, [mode, step, context]);
+  }, [mode, step, context, t]);
 
   function validateNumber(val: string): string {
     return val.replace(/\D/g, "").slice(0, MAX_PIN_LEN);
@@ -150,14 +155,14 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
       if (mode === "create") {
         if (step === 1) {
           if (pin.length < MIN_PIN_LEN) {
-            setError(`PIN must be at least ${MIN_PIN_LEN} digits`);
+            setError(t("PIN must be at least {min} digits", { min: MIN_PIN_LEN }));
             return;
           }
           setStep(2);
           return;
         }
         if (pin !== confirmPin) {
-          setError("PINs don't match — try again");
+          setError(t("PINs don't match — try again"));
           setConfirmPin("");
           return;
         }
@@ -166,26 +171,26 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
           setError(res.reason);
           return;
         }
-        setSuccessMsg("PIN created. Mature content is now protected.");
+        setSuccessMsg(t("PIN created. Mature content is now protected."));
         closeSoon();
       } else if (mode === "verify") {
         if (pin.length < MIN_PIN_LEN) {
-          setError("Incorrect PIN");
+          setError(t("Incorrect PIN"));
           return;
         }
         const ok = await gate.verify(pin);
         if (!ok) {
-          setError("Incorrect PIN. Try again.");
+          setError(t("Incorrect PIN. Try again."));
           setPin("");
           return;
         }
-        setSuccessMsg("Unlocked. Enjoy.");
+        setSuccessMsg(t("Unlocked. Enjoy."));
         closeSoon();
       } else if (mode === "change") {
         if (step === 1) {
           const ok = await gate.verify(pin);
           if (!ok) {
-            setError("Current PIN was incorrect.");
+            setError(t("Current PIN was incorrect."));
             setPin("");
             return;
           }
@@ -194,7 +199,7 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
           return;
         }
         if (pin.length < MIN_PIN_LEN) {
-          setError(`New PIN must be ${MIN_PIN_LEN}–${MAX_PIN_LEN} digits`);
+          setError(t("New PIN must be {min}–{max} digits", { min: MIN_PIN_LEN, max: MAX_PIN_LEN }));
           return;
         }
         const res = await gate.set(pin);
@@ -202,24 +207,24 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
           setError(res.reason);
           return;
         }
-        setSuccessMsg("PIN updated.");
+        setSuccessMsg(t("PIN updated."));
         closeSoon();
       } else if (mode === "remove") {
         const ok = await gate.verify(pin);
         if (!ok) {
-          setError("Incorrect PIN — cannot remove.");
+          setError(t("Incorrect PIN — cannot remove."));
           setPin("");
           return;
         }
         gate.remove();
-        setSuccessMsg("PIN protection turned off.");
+        setSuccessMsg(t("PIN protection turned off."));
         closeSoon();
       }
     } catch {
       // Without this the promise rejected past the caller and the sheet just
       // sat there: no error, no success, button live again. That silent no-op
       // is what users reported as "can't save my PIN" on mobile.
-      setError("Something went wrong saving your PIN. Please try again.");
+      setError(t("Something went wrong saving your PIN. Please try again."));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -238,22 +243,22 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
   }
 
   const primaryLabel = useMemo(() => {
-    if (successMsg) return "Done";
-    if (submitting) return "Saving…";
-    if (mode === "create" && step === 1) return "Continue";
-    if (mode === "change" && step === 1) return "Verify";
-    if (mode === "verify") return "Unlock";
-    if (mode === "remove") return "Turn off PIN";
-    if (mode === "create" && step === 2) return "Save PIN";
-    if (mode === "change" && step === 2) return "Save new PIN";
-    return "Continue";
-  }, [mode, step, successMsg, submitting]);
+    if (successMsg) return t("Done");
+    if (submitting) return t("Saving…");
+    if (mode === "create" && step === 1) return t("Continue");
+    if (mode === "change" && step === 1) return t("Verify");
+    if (mode === "verify") return t("Unlock");
+    if (mode === "remove") return t("Turn off PIN");
+    if (mode === "create" && step === 2) return t("Save PIN");
+    if (mode === "change" && step === 2) return t("Save new PIN");
+    return t("Continue");
+  }, [mode, step, successMsg, submitting, t]);
 
   const secondaryLabel = useMemo(() => {
-    if (mode === "change" && step === 2) return "Cancel";
-    if (mode === "create" && step === 2) return "Back";
+    if (mode === "change" && step === 2) return t("Cancel");
+    if (mode === "create" && step === 2) return t("Back");
     return null;
-  }, [mode, step]);
+  }, [mode, step, t]);
 
   const headerIcon =
     mode === "verify" ? (
@@ -303,7 +308,7 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
       >
         <button
           type="button"
-          aria-label="Close"
+          aria-label={t("Close")}
           onClick={close}
           className="absolute right-3 top-3 flex size-10 items-center justify-center rounded-full text-foreground/60 transition hover:bg-foreground/[0.06] hover:text-foreground active:scale-90"
         >
@@ -320,7 +325,9 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
           >
             {headerIcon}
           </div>
-          {twoStep && !successMsg && <p className="eyebrow mt-4">Step {step} of 2</p>}
+          {twoStep && !successMsg && (
+            <p className="eyebrow mt-4">{t("Step {step} of 2", { step })}</p>
+          )}
           <DialogHeader
             className={`space-y-2 text-center sm:text-center ${twoStep ? "mt-1.5" : "mt-4"}`}
           >
@@ -345,14 +352,14 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
                 ref={firstRef}
                 label={
                   mode === "change" && step === 1
-                    ? "Current PIN"
+                    ? t("Current PIN")
                     : mode === "remove"
-                      ? "PIN"
+                      ? t("PIN")
                       : mode === "verify"
-                        ? "PIN"
+                        ? t("PIN")
                         : mode === "create" && step === 2
-                          ? "Confirm PIN"
-                          : "New PIN"
+                          ? t("Confirm PIN")
+                          : t("New PIN")
                 }
                 value={pin}
                 onChange={(v) => setPin(validateNumber(v))}
@@ -362,7 +369,7 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
               />
               {(mode === "create" && step === 2) || (mode === "change" && step === 2) ? (
                 <PinField
-                  label={mode === "change" ? "Confirm new PIN" : "Confirm PIN"}
+                  label={mode === "change" ? t("Confirm new PIN") : t("Confirm PIN")}
                   value={confirmPin}
                   onChange={(v) => setConfirmPin(validateNumber(v))}
                   show={showConfirm}
@@ -426,6 +433,7 @@ const PinField = forwardRef<HTMLInputElement, PinFieldProps>(function PinField(
   { label, value, onChange, show, onToggleShow, onSubmit }: PinFieldProps,
   ref,
 ) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between px-1">
@@ -434,7 +442,7 @@ const PinField = forwardRef<HTMLInputElement, PinFieldProps>(function PinField(
             copy. On the confirm field it silently saved the PIN when tapped; on
             the first field it was a dead control that looked clickable. */}
         <span className="text-xs font-medium text-muted-foreground">
-          {MIN_PIN_LEN}–{MAX_PIN_LEN} digits
+          {t("{min}–{max} digits", { min: MIN_PIN_LEN, max: MAX_PIN_LEN })}
         </span>
       </div>
       <div className="relative">
@@ -466,7 +474,7 @@ const PinField = forwardRef<HTMLInputElement, PinFieldProps>(function PinField(
         <button
           type="button"
           onClick={onToggleShow}
-          aria-label={show ? "Hide PIN" : "Show PIN"}
+          aria-label={show ? t("Hide PIN") : t("Show PIN")}
           className="absolute inset-y-0 right-2 my-auto flex size-10 items-center justify-center rounded-full text-foreground/60 transition hover:text-foreground active:scale-90"
         >
           {show ? (

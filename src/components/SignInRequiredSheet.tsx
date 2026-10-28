@@ -2,9 +2,11 @@ import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { Lock, X } from "lucide-react";
 import { rememberReturnPath } from "../lib/auth-gate";
+import { useTranslation } from "../lib/i18n";
 
 /** Shown instead of a player when the visitor has no account session. */
 export function SignInRequiredSheet({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -32,17 +34,17 @@ export function SignInRequiredSheet({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("Close")}
             className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/70 transition active:scale-90"
           >
             <X className="size-4" />
           </button>
         </div>
         <h2 id="sign-in-required-title" className="mt-3 font-display text-xl font-extrabold">
-          Sign in to keep watching
+          {t("Sign in to keep watching")}
         </h2>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          Create a free account or sign in to play movies, series, live TV, sports and music.
+          {t("Create a free account or sign in to play movies, series, live TV, sports and music.")}
         </p>
         <Link
           to="/signin"
@@ -52,14 +54,14 @@ export function SignInRequiredSheet({ onClose }: { onClose: () => void }) {
           }}
           className="mt-5 flex min-h-12 w-full items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground transition active:scale-[0.98]"
         >
-          Sign in
+          {t("Sign in")}
         </Link>
         <Link
           to="/signup"
           onClick={onClose}
           className="mt-3 flex min-h-12 w-full items-center justify-center rounded-full bg-foreground/[0.08] text-sm font-bold text-foreground transition active:scale-[0.98]"
         >
-          Create account
+          {t("Create account")}
         </Link>
       </div>
     </div>

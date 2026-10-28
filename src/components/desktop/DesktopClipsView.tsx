@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { shareClip, useClipPlayer } from "../../lib/clip-player";
 import { formatClipTime, type Clip } from "../../lib/clips";
 import { triggerHaptic } from "../../lib/haptics";
+import { useTranslation } from "../../lib/i18n";
 
 type DesktopClipsViewProps = {
   clips: Clip[];
@@ -24,10 +25,10 @@ type DesktopClipsViewProps = {
   onRetry: () => void;
 };
 
-const genreLine = (clip: Clip) =>
+const genreLine = (clip: Clip, t: (text: string) => string) =>
   (clip.genres.length > 0
-    ? clip.genres
-    : [clip.year, clip.type === "tv" ? "Series" : "Movie"].filter(Boolean)
+    ? clip.genres.map((genre) => t(genre))
+    : [clip.year, clip.type === "tv" ? t("Series") : t("Movie")].filter(Boolean)
   ).join(" • ");
 
 /**
@@ -53,6 +54,7 @@ export function DesktopClipsView({
   empty,
   onRetry,
 }: DesktopClipsViewProps) {
+  const { t } = useTranslation();
   const clip = clips.find((entry) => clipKey(entry) === currentKey) ?? null;
   const { mountRef, ready, playing, failed, progress, togglePlayback, seek } = useClipPlayer({
     videoKey: clip?.videoKey,
@@ -76,7 +78,7 @@ export function DesktopClipsView({
 
   return (
     <div className="mx-5 hidden pb-10 desk:block">
-      <div role="group" aria-label="Clip categories" className="mt-4 flex flex-wrap gap-2">
+      <div role="group" aria-label={t("Clip categories")} className="mt-4 flex flex-wrap gap-2">
         {categories.map((option) => (
           <button
             key={option.id}
@@ -97,7 +99,7 @@ export function DesktopClipsView({
       <div className="mt-5 grid h-[clamp(26rem,calc(100dvh-13.5rem),42rem)] grid-cols-[minmax(0,1fr)_21rem] gap-5 xl:grid-cols-[minmax(0,1fr)_25rem]">
         {/* Now playing */}
         <section
-          aria-label={clip ? `Now playing: ${clip.name}` : "Now playing"}
+          aria-label={clip ? t("Now playing: {name}", { name: clip.name }) : t("Now playing")}
           className="force-dark relative isolate overflow-hidden rounded-[2rem] bg-black text-foreground shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]"
         >
           {artwork && (
@@ -126,7 +128,11 @@ export function DesktopClipsView({
             <button
               type="button"
               onClick={togglePlayback}
-              aria-label={playing ? `Pause ${clip.name}` : `Play ${clip.name}`}
+              aria-label={
+                playing
+                  ? t("Pause {name}", { name: clip.name })
+                  : t("Play {name}", { name: clip.name })
+              }
               className="absolute inset-0 size-full cursor-pointer"
             />
           )}
@@ -152,7 +158,7 @@ export function DesktopClipsView({
 
           {clip && failed && (
             <p className="pointer-events-none absolute right-8 top-7 rounded-full bg-black/55 px-4 py-2 text-sm font-medium text-white/85">
-              This trailer couldn&apos;t be played.
+              {t("This trailer couldn't be played.")}
             </p>
           )}
 
@@ -160,21 +166,22 @@ export function DesktopClipsView({
             <>
               <div className="pointer-events-none absolute left-8 top-7 flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md">
                 <Film className="size-4 text-amber-400" />
-                Trailer
+                {t("Trailer")}
               </div>
 
               <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex w-[68%] flex-col justify-end gap-4 p-10 pb-16 xl:w-[60%]">
                 <div className="flex flex-wrap gap-2">
-                  {[clip.type === "tv" ? "Series" : "Movie", ...clip.genres.slice(0, 2)].map(
-                    (label) => (
-                      <span
-                        key={label}
-                        className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-md"
-                      >
-                        {label}
-                      </span>
-                    ),
-                  )}
+                  {[
+                    clip.type === "tv" ? t("Series") : t("Movie"),
+                    ...clip.genres.slice(0, 2).map((genre) => t(genre)),
+                  ].map((label) => (
+                    <span
+                      key={label}
+                      className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-md"
+                    >
+                      {label}
+                    </span>
+                  ))}
                 </div>
                 <h2 className="line-clamp-2 font-display text-4xl font-bold leading-[1.1] tracking-tight text-white xl:text-5xl">
                   {clip.name}
@@ -192,7 +199,7 @@ export function DesktopClipsView({
                     className="tv-lift flex min-h-14 items-center gap-2.5 whitespace-nowrap rounded-full bg-white px-8 text-base font-bold text-black transition hover:bg-white/90 active:scale-95"
                   >
                     <Play className="size-5 fill-current" />
-                    Watch
+                    {t("Watch")}
                   </Link>
                   <button
                     type="button"
@@ -204,11 +211,11 @@ export function DesktopClipsView({
                     className="tv-lift flex min-h-14 items-center gap-2.5 whitespace-nowrap rounded-full border-2 border-white/80 px-7 text-base font-bold text-white transition hover:bg-white/15 active:scale-95"
                   >
                     {saved ? <Check className="size-5" /> : <Plus className="size-5" />}
-                    {saved ? "In My List" : "My List"}
+                    {saved ? t("In My List") : t("My List")}
                   </button>
                   <button
                     type="button"
-                    aria-label={muted ? "Turn sound on" : "Turn sound off"}
+                    aria-label={muted ? t("Turn sound on") : t("Turn sound off")}
                     onClick={() => {
                       triggerHaptic("selection");
                       onToggleMute();
@@ -219,7 +226,7 @@ export function DesktopClipsView({
                   </button>
                   <button
                     type="button"
-                    aria-label="Share"
+                    aria-label={t("Share")}
                     onClick={() => void shareClip(clip)}
                     className="tv-lift flex size-14 items-center justify-center rounded-full border-2 border-white/80 text-white transition hover:bg-white/15 active:scale-95"
                   >
@@ -232,7 +239,7 @@ export function DesktopClipsView({
               <div className="absolute inset-x-10 bottom-5 z-10 flex items-center gap-4 text-white">
                 <div
                   role="slider"
-                  aria-label="Trailer progress"
+                  aria-label={t("Trailer progress")}
                   aria-valuemin={0}
                   aria-valuemax={Math.round(progress.duration)}
                   aria-valuenow={Math.round(progress.current)}
@@ -257,7 +264,7 @@ export function DesktopClipsView({
             <div className="absolute inset-0 grid place-items-center text-white/80">
               <div className="flex flex-col items-center gap-3">
                 <Loader2 className="size-9 animate-spin" />
-                <p className="text-sm font-medium">Loading trailers…</p>
+                <p className="text-sm font-medium">{t("Loading trailers…")}</p>
               </div>
             </div>
           )}
@@ -265,14 +272,16 @@ export function DesktopClipsView({
           {error && (
             <div className="absolute inset-0 grid place-items-center px-8 text-center text-white">
               <div>
-                <p className="font-display text-xl font-bold">Clips are temporarily unavailable.</p>
-                <p className="mt-1 text-sm text-white/70">Please try again in a moment.</p>
+                <p className="font-display text-xl font-bold">
+                  {t("Clips are temporarily unavailable.")}
+                </p>
+                <p className="mt-1 text-sm text-white/70">{t("Please try again in a moment.")}</p>
                 <button
                   type="button"
                   onClick={onRetry}
                   className="tv-lift mt-5 h-12 rounded-full bg-white px-7 text-sm font-semibold text-black active:scale-95"
                 >
-                  Try again
+                  {t("Try again")}
                 </button>
               </div>
             </div>
@@ -282,7 +291,9 @@ export function DesktopClipsView({
             <div className="absolute inset-0 grid place-items-center px-8 text-center text-white">
               <div>
                 <Film className="mx-auto size-10 text-white/60" strokeWidth={1.5} />
-                <p className="mt-3 font-display text-xl font-bold">No trailers to show here yet.</p>
+                <p className="mt-3 font-display text-xl font-bold">
+                  {t("No trailers to show here yet.")}
+                </p>
               </div>
             </div>
           )}
@@ -290,10 +301,10 @@ export function DesktopClipsView({
 
         {/* Up next */}
         <aside
-          aria-label="Up next"
+          aria-label={t("Up next")}
           className="flex min-h-0 flex-col rounded-[2rem] border border-border bg-surface p-4"
         >
-          <h3 className="px-2 pb-3 pt-1 font-display text-xl font-bold">Up next</h3>
+          <h3 className="px-2 pb-3 pt-1 font-display text-xl font-bold">{t("Up next")}</h3>
           <ul ref={listRef} className="no-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto">
             {clips.map((entry) => {
               const key = clipKey(entry);
@@ -339,7 +350,7 @@ export function DesktopClipsView({
                         {entry.name}
                       </span>
                       <span className="mt-1 block truncate text-xs text-muted-foreground">
-                        {genreLine(entry)}
+                        {genreLine(entry, t)}
                       </span>
                     </span>
                   </button>

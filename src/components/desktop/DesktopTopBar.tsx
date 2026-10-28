@@ -76,7 +76,7 @@ export function DesktopTopBar({
 
   return (
     <div className="hidden items-center gap-3 px-8 pb-3 pt-1 desk:flex">
-      <nav aria-label="Primary navigation" className="flex items-center gap-2">
+      <nav aria-label={t("Primary navigation")} className="flex items-center gap-2">
         {links.map((link) => (
           <Link
             key={link.href}
@@ -85,7 +85,7 @@ export function DesktopTopBar({
             onClick={() => triggerHaptic("selection")}
             className={pill(isActive(pathname, link.href))}
           >
-            {link.label}
+            {t(link.label)}
           </Link>
         ))}
         {moreLinks.length > 0 && (
@@ -112,7 +112,7 @@ export function DesktopTopBar({
                     onClick={() => more.setOpen(false)}
                     className={menuItem}
                   >
-                    {link.label}
+                    {t(link.label)}
                   </Link>
                 ))}
               </div>
@@ -125,7 +125,7 @@ export function DesktopTopBar({
         <button
           type="button"
           onClick={onSearch}
-          aria-label="Search"
+          aria-label={t("Search")}
           className="flex size-12 items-center justify-center rounded-full bg-foreground/[0.08] text-foreground transition hover:bg-foreground/[0.14]"
         >
           <Search className="size-5" strokeWidth={1.9} />

@@ -25,6 +25,7 @@ import { prepareMusicPlayer, useMusicPlayer } from "../lib/music-player";
 import type { MusicCard, MusicSection, MusicTrack } from "../lib/music-types";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles } from "../lib/profiles-supabase";
+import { useTranslation } from "../lib/i18n";
 import { useMusicPlaylists, usePlaylistSuggestions } from "../lib/use-music-playlists";
 import type { MusicPlaylist } from "../lib/music-playlists";
 
@@ -116,7 +117,9 @@ function TrackTile({
           <Play className="size-4 fill-current" />
         </span>
       </div>
-      <p className={`mt-2 truncate text-sm font-bold desk:mt-3 desk:text-base ${active ? "text-primary" : ""}`}>
+      <p
+        className={`mt-2 truncate text-sm font-bold desk:mt-3 desk:text-base ${active ? "text-primary" : ""}`}
+      >
         {track.title}
       </p>
       <p className="truncate text-xs text-muted-foreground desk:text-sm">{track.artists}</p>
@@ -134,6 +137,7 @@ function CardTile({
   /** 1-based chart position, shown as a badge on the cover. */
   rank?: number;
 }) {
+  const { t } = useTranslation();
   const round = card.kind === "artist";
   return (
     <Link
@@ -153,7 +157,7 @@ function CardTile({
             className={`absolute flex size-7 items-center justify-center rounded-full bg-primary text-xs font-extrabold desk:size-9 desk:text-sm text-primary-foreground shadow-md ring-2 ring-background ${
               round ? "left-1 top-1" : "left-2 top-2"
             }`}
-            aria-label={`Number ${rank}`}
+            aria-label={t("Number {rank}", { rank })}
           >
             {rank}
           </span>
@@ -252,15 +256,16 @@ function RailSkeleton({ rows = 2 }: { rows?: number }) {
 }
 
 function QueryProblem({ error, retry }: { error: unknown; retry: () => void }) {
+  const { t } = useTranslation();
   const offline = error instanceof MusicUnavailableError;
   return (
     <StateMessage
       icon={Music2}
-      title={offline ? "Music needs an internet service" : "Music is unavailable"}
+      title={offline ? t("Music needs an internet service") : t("Music is unavailable")}
       text={
         offline
-          ? "This build can’t reach the STREAM+ music service."
-          : "We couldn’t load music right now. Please try again in a moment."
+          ? t("This build can’t reach the STREAM+ music service.")
+          : t("We couldn’t load music right now. Please try again in a moment.")
       }
     >
       {!offline && (
@@ -269,7 +274,7 @@ function QueryProblem({ error, retry }: { error: unknown; retry: () => void }) {
           onClick={retry}
           className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition active:scale-95"
         >
-          Try again
+          {t("Try again")}
         </button>
       )}
     </StateMessage>
@@ -311,6 +316,7 @@ function SectionBlock({ section, q }: { section: MusicSection; q: string | undef
 
 /** Ranked Top Artists and Top Albums rails. Quietly absent if the charts can't be loaded. */
 function TopView({ q }: { q: string | undefined }) {
+  const { t } = useTranslation();
   const query = useQuery({
     queryKey: ["music", "top"],
     queryFn: ({ signal }) => musicApi.top(signal),
@@ -330,8 +336,8 @@ function TopView({ q }: { q: string | undefined }) {
   return (
     <>
       {artists.length > 0 && (
-        <section className="mt-8" aria-label="Top artists">
-          <SectionBar title="Top Artists" />
+        <section className="mt-8" aria-label={t("Top artists")}>
+          <SectionBar title={t("Top Artists")} />
           <Rail>
             {artists.map((card, index) => (
               <CardTile key={card.id} card={card} q={q} rank={index + 1} />
@@ -340,8 +346,8 @@ function TopView({ q }: { q: string | undefined }) {
         </section>
       )}
       {albums.length > 0 && (
-        <section className="mt-8" aria-label="Top albums">
-          <SectionBar title="Top Albums" />
+        <section className="mt-8" aria-label={t("Top albums")}>
+          <SectionBar title={t("Top Albums")} />
           <Rail>
             {albums.map((card, index) => (
               <CardTile key={card.id} card={card} q={q} rank={index + 1} />
@@ -354,6 +360,7 @@ function TopView({ q }: { q: string | undefined }) {
 }
 
 function DiscoverView({ q }: { q: string | undefined }) {
+  const { t } = useTranslation();
   const query = useQuery({
     queryKey: ["music", "discover"],
     queryFn: ({ signal }) => musicApi.discover(signal),
@@ -372,8 +379,8 @@ function DiscoverView({ q }: { q: string | undefined }) {
     return (
       <StateMessage
         icon={Music2}
-        title="Nothing to show yet"
-        text="Try searching for an artist or song."
+        title={t("Nothing to show yet")}
+        text={t("Try searching for an artist or song.")}
       />
     );
   }
@@ -387,6 +394,7 @@ function DiscoverView({ q }: { q: string | undefined }) {
 }
 
 function SearchView({ q }: { q: string }) {
+  const { t } = useTranslation();
   const query = useQuery({
     queryKey: ["music", "search", q],
     queryFn: ({ signal }) => musicApi.search(q, signal),
@@ -407,22 +415,22 @@ function SearchView({ q }: { q: string }) {
     return (
       <StateMessage
         icon={Music2}
-        title="No results"
-        text={`Nothing found for “${q}”. Try another spelling.`}
+        title={t("No results")}
+        text={t("Nothing found for “{query}”. Try another spelling.", { query: q })}
       />
     );
   }
   return (
     <>
       {songs.length > 0 && (
-        <section className="mt-6" aria-label="Songs">
-          <SectionBar title="Songs" />
+        <section className="mt-6" aria-label={t("Songs")}>
+          <SectionBar title={t("Songs")} />
           <TrackList tracks={songs} limit={20} />
         </section>
       )}
       {artists.length > 0 && (
-        <section className="mt-8" aria-label="Artists">
-          <SectionBar title="Artists" />
+        <section className="mt-8" aria-label={t("Artists")}>
+          <SectionBar title={t("Artists")} />
           <Rail>
             {artists.map((card) => (
               <CardTile key={card.id} card={card} q={q} />
@@ -431,8 +439,8 @@ function SearchView({ q }: { q: string }) {
         </section>
       )}
       {albums.length > 0 && (
-        <section className="mt-8" aria-label="Albums">
-          <SectionBar title="Albums" />
+        <section className="mt-8" aria-label={t("Albums")}>
+          <SectionBar title={t("Albums")} />
           <Rail>
             {albums.map((card) => (
               <CardTile key={card.id} card={card} q={q} />
@@ -441,8 +449,8 @@ function SearchView({ q }: { q: string }) {
         </section>
       )}
       {playlists.length > 0 && (
-        <section className="mt-8" aria-label="Playlists">
-          <SectionBar title="Playlists" />
+        <section className="mt-8" aria-label={t("Playlists")}>
+          <SectionBar title={t("Playlists")} />
           <Rail>
             {playlists.map((card) => (
               <CardTile key={card.id} card={card} q={q} />
@@ -457,6 +465,7 @@ function SearchView({ q }: { q: string }) {
 type Detail = { kind: "album" | "playlist" | "artist"; id: string };
 
 function DetailView({ detail, q }: { detail: Detail; q: string | undefined }) {
+  const { t } = useTranslation();
   const player = useMusicPlayer();
   const query = useQuery({
     queryKey: ["music", detail.kind, detail.id],
@@ -496,7 +505,7 @@ function DetailView({ detail, q }: { detail: Detail; q: string | undefined }) {
   const { title, subtitle, image, tracks, albums } = query.data;
   const round = detail.kind === "artist";
   const label =
-    detail.kind === "album" ? "Album" : detail.kind === "playlist" ? "Playlist" : "Artist";
+    detail.kind === "album" ? t("Album") : detail.kind === "playlist" ? t("Playlist") : t("Artist");
 
   const start = (list: MusicTrack[]) => {
     triggerHaptic("medium");
@@ -525,34 +534,34 @@ function DetailView({ detail, q }: { detail: Detail; q: string | undefined }) {
             onClick={() => start(tracks)}
             className="tv-lift inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition active:scale-95 desk:min-h-14 desk:px-8 desk:text-base"
           >
-            <Play className="size-4 fill-current" /> Play
+            <Play className="size-4 fill-current" /> {t("Play")}
           </button>
           <button
             type="button"
             onClick={() => start(shuffled(tracks))}
             className="tv-lift inline-flex items-center gap-2 rounded-full border border-foreground/15 px-6 py-3 text-sm font-semibold transition active:scale-95 desk:min-h-14 desk:px-8 desk:text-base"
           >
-            <Shuffle className="size-4" /> Shuffle
+            <Shuffle className="size-4" /> {t("Shuffle")}
           </button>
         </div>
       )}
 
       {tracks.length > 0 ? (
-        <section className="mt-6" aria-label="Tracks">
-          <SectionBar title={round ? "Popular" : "Tracks"} />
+        <section className="mt-6" aria-label={t("Tracks")}>
+          <SectionBar title={round ? t("Popular") : t("Tracks")} />
           <TrackList tracks={tracks} />
         </section>
       ) : (
         <StateMessage
           icon={ListMusic}
-          title="No playable tracks"
-          text="This one has no songs we can play."
+          title={t("No playable tracks")}
+          text={t("This one has no songs we can play.")}
         />
       )}
 
       {albums.length > 0 && (
-        <section className="mt-8" aria-label="Albums">
-          <SectionBar title="Albums & Singles" />
+        <section className="mt-8" aria-label={t("Albums")}>
+          <SectionBar title={t("Albums & Singles")} />
           <Rail>
             {albums.map((card) => (
               <CardTile key={card.id} card={card} q={q} />
@@ -571,6 +580,7 @@ function CreatePlaylistDialog({
   onClose: () => void;
   onCreate: (name: string, description: string) => void;
 }) {
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
@@ -584,24 +594,26 @@ function CreatePlaylistDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="font-display text-lg font-bold">New Playlist</h3>
+          <h3 className="font-display text-lg font-bold">{t("New Playlist")}</h3>
           <button
             type="button"
             onClick={onClose}
             className="flex size-8 items-center justify-center rounded-full hover:bg-foreground/10"
-            aria-label="Close"
+            aria-label={t("Close")}
           >
             <X className="size-4" />
           </button>
         </div>
         <div className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-muted-foreground">Name</label>
+            <label className="mb-1 block text-xs font-semibold text-muted-foreground">
+              {t("Name")}
+            </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="My Playlist"
+              placeholder={t("My Playlist")}
               maxLength={60}
               className="w-full rounded-lg border border-foreground/15 bg-background px-3 py-2 text-sm outline-none focus:border-primary"
               autoFocus
@@ -609,12 +621,12 @@ function CreatePlaylistDialog({
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-muted-foreground">
-              Description (optional)
+              {t("Description (optional)")}
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Add a description"
+              placeholder={t("Add a description")}
               maxLength={300}
               rows={2}
               className="w-full resize-none rounded-lg border border-foreground/15 bg-background px-3 py-2 text-sm outline-none focus:border-primary"
@@ -627,7 +639,7 @@ function CreatePlaylistDialog({
             onClick={onClose}
             className="rounded-lg px-4 py-2 text-sm font-semibold text-foreground/70 hover:bg-foreground/10"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -635,7 +647,7 @@ function CreatePlaylistDialog({
             onClick={() => onCreate(name.trim(), description.trim())}
             className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
           >
-            Create
+            {t("Create")}
           </button>
         </div>
       </div>
@@ -652,6 +664,7 @@ function AddToPlaylistMenu({
   onSelect: (playlistId: string) => void;
   onCreateNew: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="absolute right-0 top-full z-50 mt-1 w-56 overflow-hidden rounded-xl border border-foreground/15 bg-surface/98 p-1.5 shadow-2xl backdrop-blur-xl">
       <button
@@ -659,7 +672,7 @@ function AddToPlaylistMenu({
         onClick={onCreateNew}
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-bold text-foreground/80 hover:bg-foreground/10"
       >
-        <Plus className="size-3.5" /> New playlist
+        <Plus className="size-3.5" /> {t("New playlist")}
       </button>
       {playlists.length > 0 && <div className="my-1 h-px bg-foreground/10" />}
       <div className="max-h-48 overflow-y-auto">
@@ -695,6 +708,7 @@ function TrackRowWithPlaylist({
   onCreatePlaylist: (track: MusicTrack) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { t } = useTranslation();
   return (
     <div
       className={`flex w-full items-center gap-2 rounded-xl px-2 py-2 transition ${
@@ -727,7 +741,7 @@ function TrackRowWithPlaylist({
             setMenuOpen((open) => !open);
           }}
           className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground/60 hover:bg-foreground/10"
-          aria-label="Add to playlist"
+          aria-label={t("Add to playlist")}
         >
           <Plus className="size-4" />
         </button>
@@ -760,16 +774,17 @@ function MyPlaylistsSection({
   onCreate: () => void;
 }) {
   const navigate = useNavigate({ from: "/music" });
+  const { t } = useTranslation();
   if (playlists.length === 0) {
     return (
-      <section className="mt-8" aria-label="Your playlists">
-        <SectionBar title="Your Playlists" />
+      <section className="mt-8" aria-label={t("Your playlists")}>
+        <SectionBar title={t("Your Playlists")} />
         <div className="mx-5 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-foreground/15 bg-foreground/[0.02] px-6 py-8 text-center">
           <ListMusic className="size-10 text-foreground/30" />
           <div>
-            <p className="text-sm font-bold">No playlists yet</p>
+            <p className="text-sm font-bold">{t("No playlists yet")}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Create your first playlist and add songs from search.
+              {t("Create your first playlist and add songs from search.")}
             </p>
           </div>
           <button
@@ -777,15 +792,15 @@ function MyPlaylistsSection({
             onClick={onCreate}
             className="mt-1 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground active:scale-95"
           >
-            <Plus className="size-4" /> Create playlist
+            <Plus className="size-4" /> {t("Create playlist")}
           </button>
         </div>
       </section>
     );
   }
   return (
-    <section className="mt-8" aria-label="Your playlists">
-      <SectionBar title="Your Playlists" />
+    <section className="mt-8" aria-label={t("Your playlists")}>
+      <SectionBar title={t("Your Playlists")} />
       <Rail>
         {playlists.map((pl) => (
           <Link
@@ -806,7 +821,9 @@ function MyPlaylistsSection({
             </div>
             <p className="mt-2 truncate text-sm font-bold desk:mt-3 desk:text-base">{pl.name}</p>
             <p className="truncate text-xs text-muted-foreground desk:text-sm">
-              {pl.tracks.length} {pl.tracks.length === 1 ? "song" : "songs"}
+              {pl.tracks.length === 1
+                ? t("{count} song", { count: pl.tracks.length })
+                : t("{count} songs", { count: pl.tracks.length })}
             </p>
           </Link>
         ))}
@@ -816,6 +833,7 @@ function MyPlaylistsSection({
 }
 
 function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
+  const { t } = useTranslation();
   const player = useMusicPlayer();
   // Keep the detail view in sync immediately after a reorder/remove. The page
   // owns the playlist list, while this view owns the currently open snapshot.
@@ -860,7 +878,7 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
         />
         <div className="min-w-0 pb-1">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-            Playlist
+            {t("Playlist")}
           </p>
           {editing ? (
             <input
@@ -892,7 +910,9 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
             )
           )}
           <p className="mt-1 text-xs text-muted-foreground">
-            {currentPlaylist.tracks.length} {currentPlaylist.tracks.length === 1 ? "song" : "songs"}
+            {currentPlaylist.tracks.length === 1
+              ? t("{count} song", { count: currentPlaylist.tracks.length })
+              : t("{count} songs", { count: currentPlaylist.tracks.length })}
           </p>
         </div>
       </section>
@@ -905,14 +925,14 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
               onClick={() => start(currentPlaylist.tracks)}
               className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition active:scale-95"
             >
-              <Play className="size-4 fill-current" /> Play
+              <Play className="size-4 fill-current" /> {t("Play")}
             </button>
             <button
               type="button"
               onClick={() => start(shuffled(currentPlaylist.tracks))}
               className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-6 py-3 text-sm font-semibold transition active:scale-95"
             >
-              <Shuffle className="size-4" /> Shuffle
+              <Shuffle className="size-4" /> {t("Shuffle")}
             </button>
           </>
         )}
@@ -931,7 +951,7 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
               }}
               className="inline-flex items-center gap-2 rounded-full bg-foreground/10 px-5 py-2.5 text-sm font-semibold active:scale-95"
             >
-              <Check className="size-4" /> Save
+              <Check className="size-4" /> {t("Save")}
             </button>
             <button
               type="button"
@@ -942,7 +962,7 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
               }}
               className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-foreground/60 active:scale-95"
             >
-              Cancel
+              {t("Cancel")}
             </button>
           </>
         ) : (
@@ -955,28 +975,28 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
               }}
               className="inline-flex items-center gap-2 rounded-full border border-foreground/15 px-5 py-2.5 text-sm font-semibold transition active:scale-95"
             >
-              <Pencil className="size-4" /> Edit
+              <Pencil className="size-4" /> {t("Edit")}
             </button>
             <button
               type="button"
               onClick={async () => {
                 triggerHaptic("medium");
-                if (window.confirm(`Delete "${currentPlaylist.name}"?`)) {
+                if (window.confirm(t('Delete "{name}"?', { name: currentPlaylist.name }))) {
                   await remove(currentPlaylist.id);
                   void navigate({ search: {} });
                 }
               }}
               className="inline-flex items-center gap-2 rounded-full border border-destructive/30 px-5 py-2.5 text-sm font-semibold text-destructive transition active:scale-95"
             >
-              <Trash2 className="size-4" /> Delete
+              <Trash2 className="size-4" /> {t("Delete")}
             </button>
           </>
         )}
       </div>
 
       {currentPlaylist.tracks.length > 0 ? (
-        <section className="mt-6" aria-label="Playlist tracks">
-          <SectionBar title="Tracks" />
+        <section className="mt-6" aria-label={t("Playlist tracks")}>
+          <SectionBar title={t("Tracks")} />
           <ul className="space-y-0.5 px-3">
             {currentPlaylist.tracks.map((track, index) => (
               <li
@@ -999,7 +1019,7 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
                     disabled={index === 0}
                     onClick={() => move(index, index - 1)}
                     className="flex size-6 items-center justify-center rounded text-foreground/45 hover:bg-foreground/10 disabled:opacity-20"
-                    aria-label={`Move ${track.title} up`}
+                    aria-label={t("Move {title} up", { title: track.title })}
                   >
                     <ChevronUp className="size-4" />
                   </button>
@@ -1008,7 +1028,7 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
                     disabled={index === currentPlaylist.tracks.length - 1}
                     onClick={() => move(index, index + 1)}
                     className="flex size-6 items-center justify-center rounded text-foreground/45 hover:bg-foreground/10 disabled:opacity-20"
-                    aria-label={`Move ${track.title} down`}
+                    aria-label={t("Move {title} down", { title: track.title })}
                   >
                     <ChevronDown className="size-4" />
                   </button>
@@ -1047,7 +1067,7 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
                     });
                   }}
                   className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground/40 hover:bg-foreground/10 hover:text-destructive"
-                  aria-label={`Remove ${track.title}`}
+                  aria-label={t("Remove {title}", { title: track.title })}
                 >
                   <X className="size-4" />
                 </button>
@@ -1058,14 +1078,14 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
       ) : (
         <StateMessage
           icon={ListMusic}
-          title="Empty playlist"
-          text="Search for songs and add them with the + button."
+          title={t("Empty playlist")}
+          text={t("Search for songs and add them with the + button.")}
         />
       )}
 
       {suggestions.data && suggestions.data.length > 0 && (
-        <section className="mt-8" aria-label="Suggested tracks">
-          <SectionBar title="Suggested for this playlist" />
+        <section className="mt-8" aria-label={t("Suggested tracks")}>
+          <SectionBar title={t("Suggested for this playlist")} />
           <ul className="space-y-0.5 px-3">
             {suggestions.data.map((track, index) => (
               <li key={`${track.id}-${index}`}>
@@ -1077,12 +1097,12 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
                     player.play(suggestions.data!, index);
                   }}
                   playlists={[currentPlaylist]}
-                  onAddToPlaylist={(id, t) => {
+                  onAddToPlaylist={(id, added) => {
                     triggerHaptic("light");
-                    void addTracks(id, [t]);
+                    void addTracks(id, [added]);
                   }}
-                  onCreatePlaylist={(t) => {
-                    void addTracks(currentPlaylist.id, [t]).then((updated) => {
+                  onCreatePlaylist={(added) => {
+                    void addTracks(currentPlaylist.id, [added]).then((updated) => {
                       if (updated) setCurrentPlaylist(updated);
                     });
                   }}
@@ -1108,6 +1128,7 @@ function SearchViewWithPlaylists({
   onCreatePlaylist: (track: MusicTrack) => void;
 }) {
   const player = useMusicPlayer();
+  const { t } = useTranslation();
   const query = useQuery({
     queryKey: ["music", "search", q],
     queryFn: ({ signal }) => musicApi.search(q, signal),
@@ -1128,16 +1149,16 @@ function SearchViewWithPlaylists({
     return (
       <StateMessage
         icon={Music2}
-        title="No results"
-        text={`Nothing found for “${q}”. Try another spelling.`}
+        title={t("No results")}
+        text={t("Nothing found for “{query}”. Try another spelling.", { query: q })}
       />
     );
   }
   return (
     <>
       {songs.length > 0 && (
-        <section className="mt-6" aria-label="Songs">
-          <SectionBar title="Songs" />
+        <section className="mt-6" aria-label={t("Songs")}>
+          <SectionBar title={t("Songs")} />
           <ul className="space-y-0.5 px-3">
             {songs.slice(0, 20).map((track, index) => (
               <li key={`${track.id}-${index}`}>
@@ -1158,8 +1179,8 @@ function SearchViewWithPlaylists({
         </section>
       )}
       {artists.length > 0 && (
-        <section className="mt-8" aria-label="Artists">
-          <SectionBar title="Artists" />
+        <section className="mt-8" aria-label={t("Artists")}>
+          <SectionBar title={t("Artists")} />
           <Rail>
             {artists.map((card) => (
               <CardTile key={card.id} card={card} q={q} />
@@ -1168,8 +1189,8 @@ function SearchViewWithPlaylists({
         </section>
       )}
       {albums.length > 0 && (
-        <section className="mt-8" aria-label="Albums">
-          <SectionBar title="Albums" />
+        <section className="mt-8" aria-label={t("Albums")}>
+          <SectionBar title={t("Albums")} />
           <Rail>
             {albums.map((card) => (
               <CardTile key={card.id} card={card} q={q} />
@@ -1178,8 +1199,8 @@ function SearchViewWithPlaylists({
         </section>
       )}
       {ytPlaylists.length > 0 && (
-        <section className="mt-8" aria-label="Playlists">
-          <SectionBar title="Playlists" />
+        <section className="mt-8" aria-label={t("Playlists")}>
+          <SectionBar title={t("Playlists")} />
           <Rail>
             {ytPlaylists.map((card) => (
               <CardTile key={card.id} card={card} q={q} />
@@ -1193,6 +1214,7 @@ function SearchViewWithPlaylists({
 
 /** Desktop and TV banner that opens the Music home, with a one-tap way to start playing. */
 function MusicBanner() {
+  const { t } = useTranslation();
   const player = useMusicPlayer();
   const discover = useQuery({
     queryKey: ["music", "discover"],
@@ -1200,27 +1222,28 @@ function MusicBanner() {
     staleTime: STALE,
     retry: 1,
   });
-  const tracks =
-    discover.data?.sections.find((section) => section.tracks.length > 0)?.tracks ?? [];
+  const tracks = discover.data?.sections.find((section) => section.tracks.length > 0)?.tracks ?? [];
 
   return (
     <DesktopBanner
-      ariaLabel="Music"
+      ariaLabel={t("Music")}
       icon={Music2}
       tag={
         <>
           <Music2 className="size-4 text-amber-400" />
-          Music
+          {t("Music")}
         </>
       }
-      title="Your Music"
-      subtitle="Charts, new releases, playlists and your favourite artists, streamed on STREAM+."
+      title={t("Your Music")}
+      subtitle={t(
+        "Charts, new releases, playlists and your favourite artists, streamed on STREAM+.",
+      )}
     >
       <BannerChip>
-        <TrendingUp className="size-4" /> Charts
+        <TrendingUp className="size-4" /> {t("Charts")}
       </BannerChip>
       <BannerChip>
-        <ListMusic className="size-4" /> Playlists
+        <ListMusic className="size-4" /> {t("Playlists")}
       </BannerChip>
       {tracks.length > 0 && (
         <>
@@ -1232,7 +1255,7 @@ function MusicBanner() {
             }}
             className="tv-lift flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-white px-6 text-sm font-bold text-black transition hover:bg-white/90 active:scale-95"
           >
-            <Play className="size-4 fill-current" /> Play top picks
+            <Play className="size-4 fill-current" /> {t("Play top picks")}
           </button>
           <button
             type="button"
@@ -1242,7 +1265,7 @@ function MusicBanner() {
             }}
             className="tv-lift flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border-2 border-white/80 px-6 text-sm font-bold text-white transition hover:bg-white/15 active:scale-95"
           >
-            <Shuffle className="size-4" /> Shuffle
+            <Shuffle className="size-4" /> {t("Shuffle")}
           </button>
         </>
       )}
@@ -1251,6 +1274,7 @@ function MusicBanner() {
 }
 
 function MusicPage() {
+  const { t } = useTranslation();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/music" });
   const { activeProfile } = useProfiles();
@@ -1314,9 +1338,13 @@ function MusicPage() {
   };
 
   return (
-    <PageShell title="Music" hideDesktopTitle={!detail && !q && !myPlaylist}>
+    <PageShell title={t("Music")} hideDesktopTitle={!detail && !q && !myPlaylist}>
       {!detail && !q && !myPlaylist && <MusicBanner />}
-      <SearchField value={text} onChange={setText} placeholder="Search songs, artists, albums…" />
+      <SearchField
+        value={text}
+        onChange={setText}
+        placeholder={t("Search songs, artists, albums…")}
+      />
       {!detail && !q && !myPlaylist && (
         <ChipRow
           options={QUICK_SEARCHES}

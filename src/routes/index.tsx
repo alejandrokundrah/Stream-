@@ -20,6 +20,7 @@ import { DesktopHero } from "../components/desktop/DesktopHero";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { useProfiles } from "../lib/profiles-supabase";
 import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings-supabase";
+import { useTranslation } from "../lib/i18n";
 
 /** How long the router may wait for the first batch of titles before showing Home without them. */
 const HOME_LOADER_TIMEOUT_MS = 3500;
@@ -209,6 +210,7 @@ async function discoverTmdbTitles(
 }
 
 function StreamApp() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { activeProfile } = useProfiles();
   const { settings: activeProfileSettings } = useProfileSettings(activeProfile?.id);
@@ -440,10 +442,10 @@ function StreamApp() {
         <div className="grid place-items-center px-6 py-16">
           <div>
             <p className="text-sm">
-              {isError ? "TMDB is temporarily unavailable." : "No titles found right now."}
+              {isError ? t("TMDB is temporarily unavailable.") : t("No titles found right now.")}
             </p>
             <Button variant="outline" className="mt-4" onClick={() => window.location.reload()}>
-              Retry
+              {t("Retry")}
             </Button>
           </div>
         </div>
@@ -565,13 +567,13 @@ function StreamApp() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
                     <div className="absolute bottom-3 left-4 right-4">
                       <span className="rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
-                        Exclusive
+                        {t("Exclusive")}
                       </span>
                       <h3 className="mt-1.5 truncate font-display text-base font-bold text-white">
                         {item.name}
                       </h3>
                       <p className="truncate text-[11px] text-white/70">
-                        {item.year} • {item.genres.join(" • ")}
+                        {item.year} • {item.genres.map((genre) => t(genre)).join(" • ")}
                       </p>
                     </div>
                   </Link>
@@ -652,11 +654,13 @@ function HeroBanner({
   onSelect: (index: number) => void;
   onWatch: (title: Title) => void;
 }) {
+  const { t } = useTranslation();
   const touchStartX = useRef<number | null>(null);
   const hero = titles[index] ?? titles[0];
   if (!hero) return null;
 
-  const kind = hero.mediaType === "tv" ? "series" : "movies";
+  const heroHeading =
+    hero.mediaType === "tv" ? t("Watch popular series") : t("Watch popular movies");
   const go = (delta: number) => {
     if (titles.length < 2) return;
     triggerHaptic("selection");
@@ -664,7 +668,7 @@ function HeroBanner({
   };
 
   return (
-    <section aria-label="Featured titles" className="px-5 desk:hidden">
+    <section aria-label={t("Featured titles")} className="px-5 desk:hidden">
       <div
         className="relative isolate h-[188px] overflow-hidden rounded-[28px] bg-primary text-primary-foreground shadow-[0_18px_40px_-20px_var(--primary)] sm:h-[260px] md:h-[340px]"
         onTouchStart={(event) => {
@@ -693,13 +697,13 @@ function HeroBanner({
           to="/title/$id/$type"
           params={{ id: String(hero.id), type: hero.mediaType === "tv" ? "tv" : "movie" }}
           onClick={() => triggerHaptic("light")}
-          aria-label={`View details for ${hero.name}`}
+          aria-label={t("View details for {name}", { name: hero.name })}
           className="absolute inset-0 z-10"
         />
 
         <div className="pointer-events-none relative z-20 flex h-full max-w-[62%] flex-col justify-center gap-2.5 p-5 sm:gap-4 sm:p-8 md:p-12">
           <h1 className="font-display text-[22px] font-bold leading-tight sm:text-4xl md:text-5xl">
-            Watch popular {kind}
+            {heroHeading}
             <span className="mt-0.5 line-clamp-2 block">{hero.name}</span>
           </h1>
           <p className="line-clamp-2 text-xs text-primary-foreground/75 sm:text-base">
@@ -710,7 +714,7 @@ function HeroBanner({
             onClick={() => onWatch(hero)}
             className="pointer-events-auto mt-1 w-fit rounded-full bg-white px-5 py-2 text-sm font-semibold text-primary shadow-sm transition active:scale-95 sm:px-8 sm:py-3 sm:text-base"
           >
-            Watch Now
+            {t("Watch Now")}
           </button>
         </div>
       </div>
@@ -718,7 +722,7 @@ function HeroBanner({
       <div
         className="flex items-center justify-center"
         role="tablist"
-        aria-label="Choose a featured title"
+        aria-label={t("Choose a featured title")}
       >
         {titles.map((item, idx) => (
           <button
@@ -726,7 +730,7 @@ function HeroBanner({
             type="button"
             role="tab"
             aria-selected={idx === index}
-            aria-label={`Show ${item.name}`}
+            aria-label={t("Show {name}", { name: item.name })}
             onClick={() => {
               triggerHaptic("selection");
               onSelect(idx);
@@ -755,10 +759,11 @@ function SectionHeading({
   seeMoreHref?: string | undefined;
   children?: React.ReactNode | undefined;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="mb-3 flex items-center justify-between gap-3 px-5">
       <h2 className="min-w-0 truncate font-display text-xl font-bold tracking-tight text-foreground desk:text-3xl">
-        {title}
+        {t(title)}
       </h2>
       <div className="flex shrink-0 items-center gap-3">
         {children}
@@ -767,7 +772,7 @@ function SectionHeading({
             to={seeMoreHref}
             className="text-sm font-medium text-primary transition hover:opacity-80 desk:rounded-full desk:bg-foreground/[0.08] desk:px-5 desk:py-2.5 desk:text-foreground desk:hover:bg-foreground/[0.14] desk:hover:opacity-100"
           >
-            See All
+            {t("See All")}
           </Link>
         )}
       </div>
@@ -789,6 +794,7 @@ function TitleRail({
   savedTitles?: Set<string>;
   onToggleWatchlist?: (title: Title) => void;
 }) {
+  const { t } = useTranslation();
   const railRef = useRef<HTMLDivElement>(null);
   const scroll = (direction: number) => {
     railRef.current?.scrollBy({
@@ -807,7 +813,7 @@ function TitleRail({
             variant="ghost"
             size="icon"
             className="size-8 rounded-full bg-foreground/5 hover:bg-foreground/10"
-            aria-label="Scroll left"
+            aria-label={t("Scroll left")}
             onClick={() => scroll(-1)}
           >
             <ChevronLeft className="size-4" />
@@ -816,7 +822,7 @@ function TitleRail({
             variant="ghost"
             size="icon"
             className="size-8 rounded-full bg-foreground/5 hover:bg-foreground/10"
-            aria-label="Scroll right"
+            aria-label={t("Scroll right")}
             onClick={() => scroll(1)}
           >
             <ChevronRight className="size-4" />
@@ -851,7 +857,9 @@ function TitleCard({
   isSaved?: boolean | undefined;
   onToggleWatchlist?: ((title: Title) => void) | undefined;
 }) {
+  const { t } = useTranslation();
   const mediaKind = title.mediaType === "tv" ? "tv" : "movie";
+  const kindLabel = title.mediaType === "tv" ? t("Series") : t("Movie");
 
   return (
     <div className="stream-title-card group relative w-[34vw] min-w-[120px] max-w-[160px] shrink-0 snap-start text-left sm:w-[170px] sm:max-w-none desk:w-[15rem]! desk:max-w-none">
@@ -874,7 +882,7 @@ function TitleCard({
             className="force-dark absolute inset-0 hidden bg-gradient-to-t from-black/90 via-black/25 to-black/35 desk:block"
           />
           <span className="force-dark absolute left-3.5 top-3.5 hidden rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md desk:block">
-            {title.genres[0] ?? (title.mediaType === "tv" ? "Series" : "Movie")}
+            {title.genres[0] ? t(title.genres[0]) : kindLabel}
           </span>
           <div className="force-dark absolute inset-x-4 bottom-4 hidden items-end justify-between gap-3 desk:flex">
             <div className="min-w-0">
@@ -904,7 +912,7 @@ function TitleCard({
                 triggerHaptic("selection");
                 onToggleWatchlist(title);
               }}
-              title={isSaved ? "Remove from Watchlist" : "Add to Watchlist"}
+              title={isSaved ? t("Remove from Watchlist") : t("Add to Watchlist")}
               className={`flex size-8 items-center justify-center rounded-full transition-all active:scale-90 ${
                 isSaved
                   ? "bg-primary text-primary-foreground"
@@ -931,8 +939,10 @@ function TitleCard({
           {title.name}
         </Link>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {title.genres.slice(0, 2).join(", ") ||
-            `${title.year} • ${title.mediaType === "tv" ? "Series" : "Movie"}`}
+          {title.genres
+            .slice(0, 2)
+            .map((genre) => t(genre))
+            .join(", ") || `${title.year} • ${kindLabel}`}
         </p>
       </div>
     </div>
@@ -941,6 +951,7 @@ function TitleCard({
 
 /* ── Top searches: thumbnail rows with a play button ──────────────────────── */
 function TopSearches({ items, onPlay }: { items: Title[]; onPlay: (title: Title) => void }) {
+  const { t } = useTranslation();
   if (items.length === 0) return null;
 
   return (
@@ -966,14 +977,17 @@ function TopSearches({ items, onPlay }: { items: Title[]; onPlay: (title: Title)
               <div className="min-w-0">
                 <p className="truncate text-[17px] font-bold text-foreground">{title.name}</p>
                 <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                  {title.genres.slice(0, 2).join(", ") ||
-                    `${title.year} • ${title.mediaType === "tv" ? "Series" : "Movie"}`}
+                  {title.genres
+                    .slice(0, 2)
+                    .map((genre) => t(genre))
+                    .join(", ") ||
+                    `${title.year} • ${title.mediaType === "tv" ? t("Series") : t("Movie")}`}
                 </p>
               </div>
             </Link>
             <button
               type="button"
-              aria-label={`Play ${title.name}`}
+              aria-label={t("Play {name}", { name: title.name })}
               onClick={() => onPlay(title)}
               className="flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition hover:text-primary active:scale-90"
             >
@@ -996,6 +1010,7 @@ function TopTen({
   savedTitles?: Set<string>;
   onToggleWatchlist?: (title: Title) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <section>
       <SectionHeading title="Top 10 Today" />
@@ -1034,7 +1049,7 @@ function TopTen({
                       triggerHaptic("selection");
                       onToggleWatchlist(title);
                     }}
-                    title={isSaved ? "In Watchlist" : "Add to Watchlist"}
+                    title={isSaved ? t("In Watchlist") : t("Add to Watchlist")}
                     className={`absolute bottom-2 right-2 flex size-7 items-center justify-center rounded-full opacity-0 transition-all duration-200 group-hover:opacity-100 ${
                       isSaved
                         ? "bg-primary text-primary-foreground"
@@ -1069,6 +1084,7 @@ function ContinueWatchingRail({
   onRemove: (e: React.MouseEvent, item: LibraryEntry) => void;
   title?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <section className="fade-up mt-7">
       <SectionHeading title={title} />
@@ -1105,7 +1121,7 @@ function ContinueWatchingRail({
                 <button
                   type="button"
                   onClick={(e) => onRemove(e, item)}
-                  aria-label="Remove from continue watching"
+                  aria-label={t("Remove from continue watching")}
                   className="absolute left-2 top-2 z-10 flex size-7 items-center justify-center rounded-full bg-black/50 text-white/70 backdrop-blur-sm transition hover:bg-black/80 hover:text-white"
                 >
                   <X className="size-3.5" />
@@ -1122,12 +1138,15 @@ function ContinueWatchingRail({
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="truncate text-sm font-bold text-foreground">{item.title}</h3>
                   <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    {item.mediaType === "tv" ? "Series" : "Movie"}
+                    {item.mediaType === "tv" ? t("Series") : t("Movie")}
                   </span>
                 </div>
                 {item.mediaType === "tv" && item.season && item.episode && (
                   <p className="mt-1 text-xs font-semibold text-primary">
-                    Resume S{item.season} E{item.episode}
+                    {t("Resume S{season} E{episode}", {
+                      season: item.season,
+                      episode: item.episode,
+                    })}
                   </p>
                 )}
               </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ProfileAvatar } from "./ProfileAvatar";
 import type { StreamProfile } from "../lib/profiles-supabase";
+import { useTranslation } from "../lib/i18n";
 
 const RAINBOW = ["#ff4d6d", "#ff9f1c", "#ffd60a", "#3ddc84", "#2ec4ff", "#7b5cff", "#ff5fd2"];
 const WORD = "STREAM+";
@@ -27,6 +28,7 @@ export function KidsIntro({
   profile: Pick<StreamProfile, "name" | "image" | "isKids">;
   onDone: () => void;
 }) {
+  const { t } = useTranslation();
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
 
@@ -41,7 +43,7 @@ export function KidsIntro({
   return (
     <div
       role="status"
-      aria-label="Opening Kids profile"
+      aria-label={t("Opening Kids profile")}
       onClick={() => doneRef.current()}
       className="kids-intro fixed inset-0 z-[90] flex cursor-pointer flex-col items-center justify-center overflow-hidden"
     >
@@ -135,10 +137,10 @@ export function KidsIntro({
           className="ki-kids mt-2 rounded-full bg-white px-6 py-1 text-3xl font-black text-fuchsia-600"
           style={{ boxShadow: "0 5px 0 #c026d3" }}
         >
-          Kids
+          {t("Kids")}
         </span>
       </div>
-      <span className="sr-only">Welcome, {profile.name}</span>
+      <span className="sr-only">{t("Welcome, {name}", { name: profile.name })}</span>
     </div>
   );
 }

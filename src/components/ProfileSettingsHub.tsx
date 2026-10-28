@@ -61,6 +61,7 @@ import {
   type LibraryEntry,
 } from "../lib/library-supabase";
 import type { ProfileSettings } from "../lib/supabase-repository";
+import { useTranslation } from "../lib/i18n";
 
 type Section =
   | "hub"
@@ -131,17 +132,18 @@ const sectionLabels: Record<Exclude<Section, "hub">, string> = {
 };
 
 function Toast({ message, onClose }: { message: string; onClose: () => void }) {
+  const { t } = useTranslation();
   return (
     <div
       role="status"
       className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-sm items-center gap-2 rounded-2xl border border-emerald-300/20 bg-surface px-4 py-3 text-xs font-semibold text-foreground shadow-2xl shadow-black/40"
     >
       <Check className="size-4 text-emerald-400" />
-      {message}
+      {t(message)}
       <button
         type="button"
         onClick={onClose}
-        aria-label="Dismiss notification"
+        aria-label={t("Dismiss notification")}
         className="ml-auto text-foreground/50"
       >
         <X className="size-4" />
@@ -165,6 +167,7 @@ function SettingsRow({
   danger?: boolean;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
@@ -179,7 +182,7 @@ function SettingsRow({
       <span
         className={`min-w-0 flex-1 truncate text-[17px] font-medium ${danger ? "text-destructive" : "text-foreground"}`}
       >
-        {label}
+        {t(label)}
       </span>
       {value && <span className="shrink-0 text-sm text-muted-foreground">{value}</span>}
       {!danger && (
@@ -200,6 +203,7 @@ function Toggle({
   label: string;
   description?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
@@ -209,9 +213,9 @@ function Toggle({
       className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-foreground">{label}</span>
+        <span className="block text-sm font-semibold text-foreground">{t(label)}</span>
         {description && (
-          <span className="mt-0.5 block text-[11px] text-muted-foreground">{description}</span>
+          <span className="mt-0.5 block text-[11px] text-muted-foreground">{t(description)}</span>
         )}
       </span>
       <span
@@ -234,6 +238,7 @@ function Choice<T extends string | number>({
   options: Array<{ value: T; label: string }>;
   onChange: (value: T) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {options.map((option) => (
@@ -243,7 +248,7 @@ function Choice<T extends string | number>({
           onClick={() => onChange(option.value)}
           className={`min-h-11 rounded-xl border px-3 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${value === option.value ? "border-primary bg-primary/15 text-foreground" : "border-foreground/10 bg-foreground/[0.03] text-muted-foreground hover:text-foreground"}`}
         >
-          {option.label}
+          {t(option.label)}
         </button>
       ))}
     </div>
@@ -259,11 +264,12 @@ function Panel({
   onBack?: () => void;
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <section className="animate-in fade-in slide-in-from-right-2 duration-200">
       {/* The app bar (phones) or the page title and side menu (desktop) carry the title and the way back. */}
       <div className="mb-5">
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className="text-sm text-muted-foreground">{t(description)}</p>
       </div>
       {children}
     </section>
@@ -291,11 +297,12 @@ function DisplayModeField() {
 }
 
 function Group({ title, children }: { title?: string; children: React.ReactNode }) {
+  const { t } = useTranslation();
   return (
     <div className="card-soft mb-5 overflow-hidden rounded-3xl">
       {title && (
         <h3 className="border-b border-border px-5 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-          {title}
+          {t(title)}
         </h3>
       )}
       {children}
@@ -314,9 +321,10 @@ function SelectField({
   options: Array<{ value: string | number; label: string }>;
   onChange: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <label className="flex min-h-14 items-center gap-3 border-b border-foreground/[0.06] px-4 py-3 last:border-0">
-      <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">{label}</span>
+      <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">{t(label)}</span>
       <select
         value={String(value)}
         onChange={(event) => onChange(event.target.value)}
@@ -324,7 +332,7 @@ function SelectField({
       >
         {options.map((option) => (
           <option key={String(option.value)} value={String(option.value)}>
-            {option.label}
+            {t(option.label)}
           </option>
         ))}
       </select>
@@ -341,6 +349,7 @@ function PinModal({
   onClose: () => void;
   onSuccess: () => void;
 }) {
+  const { t } = useTranslation();
   const [step, setStep] = useState<"verify" | "actions" | "set">(mode === "set" ? "set" : "verify");
   const [pin, setPin] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -348,12 +357,16 @@ function PinModal({
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setError("");
-    if (!/^\d{4}$/.test(pin)) return setError("Use exactly 4 digits.");
-    if (step === "set" && pin !== confirm) return setError("PINs do not match.");
+    if (!/^\d{4}$/.test(pin)) return setError(t("Use exactly 4 digits."));
+    if (step === "set" && pin !== confirm) return setError(t("PINs do not match."));
     if (step === "verify") {
       const remaining = getAdultPinLockRemaining();
       if (remaining > 0)
-        return setError(`Too many attempts. Try again in ${Math.ceil(remaining / 1000)} seconds.`);
+        return setError(
+          t("Too many attempts. Try again in {seconds} seconds.", {
+            seconds: Math.ceil(remaining / 1000),
+          }),
+        );
     }
     setBusy(true);
     try {
@@ -365,8 +378,10 @@ function PinModal({
           setPin("");
           return setError(
             remaining > 0
-              ? `Too many attempts. Try again in ${Math.ceil(remaining / 1000)} seconds.`
-              : "That PIN is not correct.",
+              ? t("Too many attempts. Try again in {seconds} seconds.", {
+                  seconds: Math.ceil(remaining / 1000),
+                })
+              : t("That PIN is not correct."),
           );
         }
         if (mode === "verify") {
@@ -383,12 +398,12 @@ function PinModal({
       const result = await setAdultPin(pin);
       if (!result.ok) {
         setBusy(false);
-        return setError(result.reason);
+        return setError(t(result.reason));
       }
     } catch (error) {
       console.error("Could not update parental PIN:", error);
       setBusy(false);
-      return setError("Could not save the PIN. Please try again.");
+      return setError(t("Could not save the PIN. Please try again."));
     }
     setBusy(false);
     onSuccess();
@@ -400,12 +415,12 @@ function PinModal({
       const removed = await removeAdultPin();
       if (!removed) {
         setBusy(false);
-        return setError("Could not remove the PIN. Please try again.");
+        return setError(t("Could not remove the PIN. Please try again."));
       }
       onSuccess();
     } catch (error) {
       console.error("Could not remove parental PIN:", error);
-      setError("Could not remove the PIN. Please try again.");
+      setError(t("Could not remove the PIN. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -419,19 +434,19 @@ function PinModal({
       >
         <div className="flex items-start justify-between">
           <div>
-            <p className="eyebrow">Parental controls</p>
+            <p className="eyebrow">{t("Parental controls")}</p>
             <h2 className="font-display mt-1 text-xl font-extrabold text-foreground">
               {step === "set"
-                ? "Create a 4-digit PIN"
+                ? t("Create a 4-digit PIN")
                 : step === "actions"
-                  ? "Manage PIN"
-                  : "Enter your PIN"}
+                  ? t("Manage PIN")
+                  : t("Enter your PIN")}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("Close")}
             className="flex size-10 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/70"
           >
             <X className="size-4" />
@@ -456,7 +471,7 @@ function PinModal({
             type="password"
             value={confirm}
             onChange={(event) => setConfirm(event.target.value.replace(/\D/g, ""))}
-            placeholder="Repeat PIN"
+            placeholder={t("Repeat PIN")}
             className="mt-3 h-12 w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-center text-sm tracking-[0.35em] text-white outline-none focus:border-primary"
           />
         )}
@@ -471,7 +486,7 @@ function PinModal({
               }}
               className="min-h-12 w-full rounded-xl bg-primary text-sm font-bold text-white"
             >
-              Change PIN
+              {t("Change PIN")}
             </button>
             <button
               type="button"
@@ -479,7 +494,7 @@ function PinModal({
               onClick={() => void removePin()}
               className="min-h-12 w-full rounded-xl border border-destructive/40 text-sm font-bold text-destructive disabled:opacity-50"
             >
-              {busy ? "Removing…" : "Remove PIN"}
+              {busy ? t("Removing…") : t("Remove PIN")}
             </button>
           </div>
         ) : (
@@ -489,7 +504,7 @@ function PinModal({
             onClick={() => void submit()}
             className="mt-5 min-h-12 w-full rounded-xl bg-primary text-sm font-bold text-white disabled:opacity-50"
           >
-            {busy ? "Please wait…" : step === "set" ? "Save PIN" : "Verify PIN"}
+            {busy ? t("Please wait…") : step === "set" ? t("Save PIN") : t("Verify PIN")}
           </button>
         )}
       </div>
@@ -498,6 +513,7 @@ function PinModal({
 }
 
 export function ProfileSettingsHub() {
+  const { t } = useTranslation();
   const profiles = useProfiles();
   const profile = profiles.activeProfile;
   const navigate = useNavigate();
@@ -610,15 +626,15 @@ export function ProfileSettingsHub() {
     return (
       <div className="app-canvas grid min-h-screen place-items-center px-6 text-center text-foreground">
         <div>
-          <p className="font-display text-2xl font-bold">No profile found</p>
+          <p className="font-display text-2xl font-bold">{t("No profile found")}</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Please create a profile to access your settings.
+            {t("Please create a profile to access your settings.")}
           </p>
           <Link
             to="/profiles"
             className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition active:scale-95"
           >
-            Create Profile
+            {t("Create Profile")}
           </Link>
         </div>
       </div>
@@ -630,15 +646,15 @@ export function ProfileSettingsHub() {
     return (
       <div className="app-canvas grid min-h-screen place-items-center px-6 text-center text-foreground">
         <div>
-          <p className="font-display text-2xl font-bold">Sign in required</p>
+          <p className="font-display text-2xl font-bold">{t("Sign in required")}</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Please sign in to access your profile settings.
+            {t("Please sign in to access your profile settings.")}
           </p>
           <Link
             to="/signin"
             className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition active:scale-95"
           >
-            Sign In
+            {t("Sign In")}
           </Link>
         </div>
       </div>
@@ -650,15 +666,15 @@ export function ProfileSettingsHub() {
     return (
       <div className="app-canvas grid min-h-screen place-items-center px-6 text-center text-foreground">
         <div>
-          <p className="font-display text-2xl font-bold">You are signed in</p>
+          <p className="font-display text-2xl font-bold">{t("You are signed in")}</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Create a profile to personalize your experience.
+            {t("Create a profile to personalize your experience.")}
           </p>
           <Link
             to="/profiles"
             className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition active:scale-95"
           >
-            Create Profile
+            {t("Create Profile")}
           </Link>
         </div>
       </div>
@@ -717,7 +733,7 @@ export function ProfileSettingsHub() {
     else window.history.back();
   };
 
-  const title = section === "hub" ? "Settings" : sectionLabels[section];
+  const title = section === "hub" ? t("Settings") : t(sectionLabels[section]);
   const navRows = [...generalRows, ...appRows, ...preferenceRows].filter((row) => row.section);
 
   return (
@@ -732,7 +748,7 @@ export function ProfileSettingsHub() {
           <button
             type="button"
             onClick={goBack}
-            aria-label={section === "hub" ? "Go back" : "Back to settings"}
+            aria-label={section === "hub" ? t("Go back") : t("Back to settings")}
             className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
           >
             <ArrowLeft className="size-6" strokeWidth={1.8} />
@@ -757,11 +773,11 @@ export function ProfileSettingsHub() {
                   {settings?.display_name || profile.name}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {profile.isKids ? "Kids session" : "Standard session"}
+                  {profile.isKids ? t("Kids session") : t("Standard session")}
                 </p>
               </div>
             </div>
-            <nav className="mt-4 hidden space-y-1 desk:block" aria-label="Settings sections">
+            <nav className="mt-4 hidden space-y-1 desk:block" aria-label={t("Settings sections")}>
               {navRows.map((row) => {
                 const Icon = row.icon;
                 const target = row.section!;
@@ -777,7 +793,7 @@ export function ProfileSettingsHub() {
                     }`}
                   >
                     <Icon className="size-5" strokeWidth={1.8} />
-                    {row.label}
+                    {t(row.label)}
                   </button>
                 );
               })}
@@ -856,13 +872,14 @@ function HubContent({
   onOpenAccount: (to: "/account" | "/signin" | "/devices" | "/delete-account" | "/videos") => void;
   onSignOut: () => void;
 }) {
+  const { t } = useTranslation();
   const renderRows = (rows: SettingsRowData[]) =>
     rows.map((row) => (
       <SettingsRow
         key={row.label}
         label={row.label}
         icon={row.icon}
-        value={row.showLanguage ? interface_language : undefined}
+        value={row.showLanguage ? languageLabel(interface_language) : undefined}
         onClick={() => {
           triggerHaptic("light");
           if (row.href) onOpenAccount(row.href);
@@ -874,7 +891,7 @@ function HubContent({
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">General</h2>
+        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">{t("General")}</h2>
         <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(
             isAuthenticated ? generalRows.filter((row) => row.href !== "/signin") : generalRows,
@@ -882,13 +899,13 @@ function HubContent({
         </div>
       </section>
       <section>
-        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">App Settings</h2>
+        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">{t("App Settings")}</h2>
         <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(isKids ? appRows.filter((row) => row.href !== "/videos") : appRows)}
         </div>
       </section>
       <section>
-        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">Preferences</h2>
+        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">{t("Preferences")}</h2>
         <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(preferenceRows)}
           <SettingsRow label="Switch Profile" icon={RefreshCw} onClick={onSwitchProfile} />
@@ -944,6 +961,7 @@ function SectionContent({
   onPin: () => void;
   onToggleKids: () => void;
 }) {
+  const { t } = useTranslation();
   switch (section) {
     case "profile":
       return (
@@ -1110,14 +1128,14 @@ function SectionContent({
           <Group title="Storage used">
             <div className="p-4">
               <div className="flex items-end justify-between">
-                <span className="text-sm font-bold text-foreground">On this device</span>
+                <span className="text-sm font-bold text-foreground">{t("On this device")}</span>
                 <span className="text-xs text-muted-foreground">0 MB</span>
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-foreground/10">
                 <div className="h-full w-0 rounded-full bg-primary" />
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
-                Downloads and cache will appear here when offline playback is enabled.
+                {t("Downloads and cache will appear here when offline playback is enabled.")}
               </p>
             </div>
           </Group>
@@ -1152,7 +1170,7 @@ function SectionContent({
               className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-red-300 hover:bg-foreground/[0.05] active:scale-[0.98] transition"
             >
               <Trash2 className="size-4" />
-              Clear application cache
+              {t("Clear application cache")}
             </button>
           </Group>
         </Panel>
@@ -1182,6 +1200,7 @@ function ProfilePanel({
   onToggleKids: () => void;
 }) {
   const { updateProfile } = useProfiles();
+  const { t } = useTranslation();
   const [name, setName] = useState(settings.display_name || profile.name);
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState("");
@@ -1204,14 +1223,14 @@ function ProfilePanel({
         // Renames the profile itself, so the profile picker and the Home greeting both change.
         const result = await updateProfile(profile.id, { name: trimmedName });
         if (!result.ok) {
-          setNameError(result.error);
+          setNameError(t(result.error));
           return;
         }
       }
       await update({ display_name: trimmedName });
     } catch (error) {
       console.error("Could not save the profile name:", error);
-      setNameError("Could not save your name. Check your connection and try again.");
+      setNameError(t("Could not save your name. Check your connection and try again."));
     } finally {
       setSaving(false);
     }
@@ -1224,7 +1243,7 @@ function ProfilePanel({
         <div className="min-w-0">
           <p className="truncate font-display text-xl font-bold text-foreground">{shownName}</p>
           <p className="text-sm text-muted-foreground">
-            {profile.isKids ? "Kids session" : "Standard session"}
+            {profile.isKids ? t("Kids session") : t("Standard session")}
           </p>
         </div>
       </div>
@@ -1243,8 +1262,8 @@ function ProfilePanel({
               setNameError("");
             }}
             maxLength={24}
-            placeholder="Your name"
-            aria-label="Display name"
+            placeholder={t("Your name")}
+            aria-label={t("Display name")}
             className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary"
           />
           <button
@@ -1252,7 +1271,7 @@ function ProfilePanel({
             disabled={unchanged || saving}
             className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition active:scale-95 disabled:opacity-50"
           >
-            {saving ? "Saving…" : "Save"}
+            {saving ? t("Saving…") : t("Save")}
           </button>
         </form>
         {nameError && (
@@ -1261,7 +1280,9 @@ function ProfilePanel({
           </p>
         )}
         <p className="px-4 pb-4 text-xs text-muted-foreground">
-          Shown in the Home greeting and on the profile picker. Leave it empty for a generic hello.
+          {t(
+            "Shown in the Home greeting and on the profile picker. Leave it empty for a generic hello.",
+          )}
         </p>
       </Group>
       <Group title="Session">
@@ -1273,15 +1294,24 @@ function ProfilePanel({
         />
       </Group>
       <p className="px-1 text-xs text-muted-foreground">
-        The Standard and Kids sessions have fixed names and pictures.
+        {t("The Standard and Kids sessions have fixed names and pictures.")}
       </p>
     </Panel>
   );
 }
 
+const LANGUAGE_NAMES: Record<string, string> = {
+  English: "English",
+  French: "Français",
+  Spanish: "Español",
+  Portuguese: "Português",
+};
+
+const languageLabel = (value: string) => LANGUAGE_NAMES[value] ?? value;
+
 const LANGUAGES = ["English", "French", "Spanish", "Portuguese"].map((value) => ({
   value,
-  label: value,
+  label: languageLabel(value),
 }));
 
 function LanguagePanel({
@@ -1322,6 +1352,7 @@ function SubtitlesPanel({
   update: SectionContentProps["update"];
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Panel
       title="Subtitles & Audio"
@@ -1342,19 +1373,13 @@ function SubtitlesPanel({
         <SelectField
           label="Subtitle language"
           value={settings.subtitle_language}
-          options={["English", "French", "Spanish", "Portuguese"].map((value) => ({
-            value,
-            label: value,
-          }))}
+          options={LANGUAGES}
           onChange={(value) => void update({ subtitle_language: value })}
         />
         <SelectField
           label="Audio language"
           value={settings.audio_language}
-          options={["English", "French", "Spanish", "Portuguese"].map((value) => ({
-            value,
-            label: value,
-          }))}
+          options={LANGUAGES}
           onChange={(value) => void update({ audio_language: value })}
         />
         <Toggle
@@ -1409,11 +1434,11 @@ function SubtitlesPanel({
           }
         />
         <div className="m-4 rounded-xl bg-black/40 p-4 text-center">
-          <p className="text-xs text-muted-foreground">Live preview</p>
+          <p className="text-xs text-muted-foreground">{t("Live preview")}</p>
           <p
             className={`mt-3 text-${settings.subtitle_size.toLowerCase()} font-bold ${settings.subtitle_color === "yellow" ? "text-yellow-300" : settings.subtitle_color === "cyan" ? "text-cyan-300" : "text-foreground"}`}
           >
-            Hello, welcome back.
+            {t("Hello, welcome back.")}
           </p>
         </div>
       </Group>
@@ -1434,6 +1459,7 @@ function ParentalPanel({
   onBack: () => void;
   onPin: () => void;
 }) {
+  const { t } = useTranslation();
   const blocked = settings.blocked_titles;
   return (
     <Panel title="Parental Controls" description="Set boundaries for this profile." onBack={onBack}>
@@ -1450,8 +1476,9 @@ function ParentalPanel({
           }
         />
         <p className="px-4 pb-4 pt-3 text-[11px] text-muted-foreground">
-          Content is filtered before it reaches home rails, search results, categories and title
-          links.
+          {t(
+            "Content is filtered before it reaches home rails, search results, categories and title links.",
+          )}
         </p>
       </Group>
       <Group title="PIN protection">
@@ -1462,7 +1489,7 @@ function ParentalPanel({
         >
           <Lock className="size-4 text-primary" />
           <span className="flex-1 text-sm font-semibold text-foreground">
-            {hasAdultPin ? "Change or remove PIN" : "Set a parental PIN"}
+            {hasAdultPin ? t("Change or remove PIN") : t("Set a parental PIN")}
           </span>
           <ChevronRight className="size-4 text-foreground/30" />
         </button>
@@ -1503,12 +1530,13 @@ function ActivityPanel({
   update: SectionContentProps["update"];
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<LibraryEntry[]>([]);
   useEffect(() => {
     void loadHistory().then(setItems);
   }, []);
   const clear = () => {
-    if (window.confirm("Clear all viewing activity for this profile?"))
+    if (window.confirm(t("Clear all viewing activity for this profile?")))
       void clearHistory().then(() => setItems([]));
   };
   return (
@@ -1524,7 +1552,7 @@ function ActivityPanel({
           disabled={!items.length}
           className="min-h-11 rounded-xl border border-red-400/20 px-3 text-xs font-bold text-red-300 disabled:opacity-40"
         >
-          Clear all history
+          {t("Clear all history")}
         </button>
       </div>
       <Group>
@@ -1540,7 +1568,7 @@ function ActivityPanel({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-foreground">{item.title}</p>
                 <p className="mt-1 text-[10px] text-muted-foreground">
-                  {item.mediaType === "tv" ? "Series" : "Movie"}
+                  {item.mediaType === "tv" ? t("Series") : t("Movie")}
                 </p>
               </div>
               <button
@@ -1550,7 +1578,7 @@ function ActivityPanel({
                     setItems((current) => current.filter((value) => value !== item)),
                   )
                 }
-                aria-label={`Remove ${item.title}`}
+                aria-label={t("Remove {title}", { title: item.title })}
                 className="flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-foreground/[0.06] hover:text-red-300"
               >
                 <Trash2 className="size-4" />
@@ -1565,7 +1593,7 @@ function ActivityPanel({
                     ],
                   })
                 }
-                aria-label={`Hide ${item.title} from Continue Watching`}
+                aria-label={t("Hide {title} from Continue Watching", { title: item.title })}
                 className="flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
               >
                 <Eye className="size-4" />
@@ -1575,8 +1603,10 @@ function ActivityPanel({
         ) : (
           <div className="p-8 text-center">
             <Clock3 className="mx-auto size-8 text-foreground/20" />
-            <p className="mt-3 text-sm font-semibold text-foreground">No viewing activity</p>
-            <p className="mt-1 text-xs text-muted-foreground">Titles you start will appear here.</p>
+            <p className="mt-3 text-sm font-semibold text-foreground">{t("No viewing activity")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("Titles you start will appear here.")}
+            </p>
           </div>
         )}
       </Group>
@@ -1592,6 +1622,7 @@ function ActivityPanel({
 }
 
 function MyListPanel({ onBack }: { onBack: () => void }) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<LibraryEntry[]>([]);
   const [sort, setSort] = useState("recent");
   useEffect(() => {
@@ -1609,8 +1640,8 @@ function MyListPanel({ onBack }: { onBack: () => void }) {
           onChange={(event) => setSort(event.target.value)}
           className="min-h-11 rounded-xl border border-foreground/10 bg-foreground/[0.04] px-3 text-xs font-bold text-foreground"
         >
-          <option value="recent">Recently added</option>
-          <option value="az">A–Z</option>
+          <option value="recent">{t("Recently added")}</option>
+          <option value="az">{t("A–Z")}</option>
         </select>
       </div>
       {sorted.length ? (
@@ -1641,7 +1672,7 @@ function MyListPanel({ onBack }: { onBack: () => void }) {
                   className="mt-2 flex min-h-9 items-center gap-1 text-[10px] font-bold text-red-300"
                 >
                   <Trash2 className="size-3" />
-                  Remove
+                  {t("Remove")}
                 </button>
               </div>
             </div>
@@ -1651,9 +1682,9 @@ function MyListPanel({ onBack }: { onBack: () => void }) {
         <Group>
           <div className="p-10 text-center">
             <BookOpen className="mx-auto size-8 text-foreground/20" />
-            <p className="mt-3 text-sm font-semibold text-foreground">Your list is empty</p>
+            <p className="mt-3 text-sm font-semibold text-foreground">{t("Your list is empty")}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Use the bookmark on any title to save it here.
+              {t("Use the bookmark on any title to save it here.")}
             </p>
           </div>
         </Group>
@@ -1663,6 +1694,7 @@ function MyListPanel({ onBack }: { onBack: () => void }) {
 }
 
 function LegalPanel({ onBack }: { onBack: () => void }) {
+  const { t } = useTranslation();
   const sections = [
     [
       "What STREAM+ is",
@@ -1694,8 +1726,8 @@ function LegalPanel({ onBack }: { onBack: () => void }) {
       <Group>
         {sections.map(([heading, text]) => (
           <div key={heading} className="border-b border-foreground/[0.06] px-4 py-4 last:border-0">
-            <h3 className="text-sm font-bold text-foreground">{heading}</h3>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{text}</p>
+            <h3 className="text-sm font-bold text-foreground">{t(heading ?? "")}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t(text ?? "")}</p>
           </div>
         ))}
       </Group>
@@ -1704,6 +1736,7 @@ function LegalPanel({ onBack }: { onBack: () => void }) {
 }
 
 function HelpPanel({ onBack }: { onBack: () => void }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState<number | null>(null);
   const faqs = [
     [
@@ -1730,12 +1763,12 @@ function HelpPanel({ onBack }: { onBack: () => void }) {
               className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-foreground"
             >
               <HelpCircle className="size-4 text-primary" />
-              <span className="flex-1">{question}</span>
+              <span className="flex-1">{t(question ?? "")}</span>
               <ChevronRight className={`size-4 transition ${open === index ? "rotate-90" : ""}`} />
             </button>
             {open === index && (
               <p className="px-4 pb-4 pl-11 text-xs leading-relaxed text-muted-foreground">
-                {answer}
+                {t(answer ?? "")}
               </p>
             )}
           </div>
@@ -1745,14 +1778,16 @@ function HelpPanel({ onBack }: { onBack: () => void }) {
         <div className="flex items-center gap-3 px-4 py-4">
           <Info className="size-4 text-primary" />
           <span className="flex-1 text-sm font-semibold text-foreground">STREAM+</span>
-          <span className="text-xs text-muted-foreground">Version 1.0.0</span>
+          <span className="text-xs text-muted-foreground">
+            {t("Version {version}", { version: "1.0.0" })}
+          </span>
         </div>
         <a
           href="mailto:support@streamplus.app?subject=STREAM%2B%20feedback"
           className="flex min-h-14 items-center gap-3 border-t border-foreground/[0.06] px-4 text-sm font-semibold text-foreground"
         >
           <CircleHelp className="size-4 text-primary" />
-          Report a problem
+          {t("Report a problem")}
           <ChevronRight className="ml-auto size-4 text-foreground/30" />
         </a>
       </Group>
