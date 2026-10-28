@@ -72,3 +72,30 @@ async function loadImage(file: File): Promise<LoadedImage> {
     throw new Error("That photo could not be opened. Try a JPG or PNG.");
   }
 }
+
+const MAX_GIF_BYTES = 3 * 1024 * 1024;
+
+export const isGifFile = (file: File) => file.type === "image/gif";
+
+/**
+ * Animated GIFs can't go through the canvas (it keeps only the first frame, and a data URL of a
+ * real GIF would bloat every profile request), so they are uploaded as-is to the public `avatars`
+ * storage bucket under the person's own folder and the profile stores the returned link.
+ */
+export async function uploadGifAvatar(file: File): Promise<string> {
+  if (!isGifFile(file)) throw new Error("Choose a GIF file.");
+  if (file.size > MAX_GIF_BYTES) throw new Error("That GIF is too large. Choose one under 3 MB.");
+
+  const { supabase } = await import("./supabase");
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) throw new Error("Sign in to use a GIF as your profile picture.");
+
+  const path = `${session.user.id}/${crypto.randomUUID()}.gif`;
+  const { error } = await supabase.storage
+    .from("avatars")
+    .upload(path, file, { contentType: "image/gif", cacheControl: "31536000" });
+  if (error) throw new Error("GIF upload isn't available right now. Try a photo instead.");
+  return supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+}

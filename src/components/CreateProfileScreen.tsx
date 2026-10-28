@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Camera, Check, Pencil, UserRound, X } from "lucide-react";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { ProfilePinSheet } from "./ProfilePinSheet";
-import { fileToAvatarDataUrl } from "../lib/avatar-image";
+import { fileToAvatarDataUrl, isGifFile, uploadGifAvatar } from "../lib/avatar-image";
 import { triggerHaptic } from "../lib/haptics";
 import { hasProfilePin, removeProfilePin, setProfilePin } from "../lib/profile-pin";
 import {
@@ -85,14 +85,14 @@ function AvatarPicker({
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);
   const sample = name.trim() || "A";
-  const customPhoto = current?.startsWith("data:") ? current : null;
+  const customPhoto = current?.startsWith("data:") || current?.startsWith("http") ? current : null;
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setError("");
     setWorking(true);
     try {
-      onPick(await fileToAvatarDataUrl(file));
+      onPick(isGifFile(file) ? await uploadGifAvatar(file) : await fileToAvatarDataUrl(file));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "That photo could not be used.");
     } finally {
@@ -152,11 +152,11 @@ function AvatarPicker({
             type="button"
             disabled={working}
             onClick={() => fileInput.current?.click()}
-            aria-label="Upload a photo"
+            aria-label="Upload a photo or GIF"
             className="flex size-[4.5rem] flex-col items-center justify-center gap-1 rounded-full border-2 border-dashed border-foreground/30 text-foreground/70 transition active:scale-90 disabled:opacity-50"
           >
             <Camera className="size-6" strokeWidth={1.7} />
-            <span className="text-[10px] font-semibold">{working ? "…" : "Photo"}</span>
+            <span className="text-[10px] font-semibold">{working ? "…" : "Photo / GIF"}</span>
           </button>
           {customPhoto && tile(customPhoto, "Your photo")}
           {avatarOptions.map((option) => tile(option, `Avatar ${option.replace("avatar-", "")}`))}
@@ -177,7 +177,7 @@ function AvatarPicker({
           </p>
         )}
         <p className="mt-4 text-xs text-muted-foreground">
-          Photos are resized and saved on this device only.
+          Photos are resized to fit. GIFs keep their animation (up to 3 MB).
         </p>
       </div>
     </div>
