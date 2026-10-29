@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Airplay,
   ChevronDown,
   ChevronRight,
   ExternalLink,
@@ -635,7 +636,7 @@ function LiveTvPage() {
               }}
               className="tv-lift flex h-14 shrink-0 items-center gap-2.5 rounded-full border border-foreground/15 bg-surface px-6 text-sm font-semibold transition hover:bg-foreground/[0.07] active:scale-95"
             >
-              <Tv className="size-5" strokeWidth={2} />
+              <Airplay className="size-5" strokeWidth={2} />
               {t("More Live Channels")}
               <span className="rounded-full bg-foreground/10 px-2.5 py-0.5 text-xs font-bold">
                 {extraCount}
@@ -704,7 +705,7 @@ function LiveTvPage() {
               }}
               className="mt-2 flex h-12 w-full items-center gap-3 rounded-2xl border border-foreground/15 bg-surface px-4 text-left transition active:scale-[0.99]"
             >
-              <Tv className="size-5" strokeWidth={2} />
+              <Airplay className="size-5" strokeWidth={2} />
               <span className="flex-1 text-sm font-semibold">{t("More Live Channels")}</span>
               <span className="rounded-full bg-foreground/10 px-2.5 py-0.5 text-xs font-bold">
                 {extraCount}
