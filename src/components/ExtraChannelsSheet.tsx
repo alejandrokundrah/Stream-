@@ -1,15 +1,32 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Search, Tv, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Heart,
+  Search,
+  Tv,
+  X,
+} from "lucide-react";
 import { DADDY_CHANNELS, daddyStreamUrl, type DaddyChannel } from "../lib/daddy-channels";
 import { openExternal } from "../lib/external-link";
 import { registerOverlayClose } from "../lib/overlay";
 import { triggerHaptic } from "../lib/haptics";
 import { requireSignIn } from "../lib/auth-gate";
+import {
+  addToLiveFavorites,
+  loadLiveFavorites,
+  removeFromLiveFavorites,
+} from "../lib/library-supabase";
 import { useTranslation } from "../lib/i18n";
 import { EmbeddedPlayerFrame } from "./EmbeddedPlayerFrame";
 
 const PAGE = 120;
+/** Favorites share the account's live-channel favorites table; these ids keep them apart. */
+const FAV_PREFIX = "daddy:";
+const favId = (channel: DaddyChannel) => `${FAV_PREFIX}${channel.id}`;
 
 /** Letters and digits only, lower case and without accents, so "beIN Sports" matches "bein sport". */
 const fold = (text: string) =>
@@ -31,18 +48,83 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(PAGE);
   const [playing, setPlaying] = useState<DaddyChannel | null>(null);
+  const [tab, setTab] = useState<"all" | "favorites">("all");
+  const [favorites, setFavorites] = useState<Set<number>>(new Set());
+  const [notice, setNotice] = useState<string | null>(null);
   const isNative = Capacitor.isNativePlatform();
+
+  const refreshFavorites = useCallback(async () => {
+    try {
+      const result = await loadLiveFavorites();
+      if (result.status !== "ready") return;
+      setFavorites(
+        new Set(
+          result.items
+            .filter((entry) => entry.channelId.startsWith(FAV_PREFIX))
+            .map((entry) => Number(entry.channelId.slice(FAV_PREFIX.length)))
+            .filter(Number.isInteger),
+        ),
+      );
+    } catch {
+      // Favorites just stay as they were; the channels still play.
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshFavorites();
+    window.addEventListener("streamplus:library-changed", refreshFavorites);
+    return () => window.removeEventListener("streamplus:library-changed", refreshFavorites);
+  }, [refreshFavorites]);
+
+  const toggleFavorite = async (channel: DaddyChannel) => {
+    triggerHaptic("selection");
+    const was = favorites.has(channel.id);
+    const apply = (on: boolean) =>
+      setFavorites((current) => {
+        const next = new Set(current);
+        if (on) next.add(channel.id);
+        else next.delete(channel.id);
+        return next;
+      });
+    apply(!was); // instant; undone below if saving fails
+    try {
+      const ok = was
+        ? await removeFromLiveFavorites(favId(channel))
+        : await addToLiveFavorites({
+            channelId: favId(channel),
+            channelName: channel.name,
+            channelUrl: daddyStreamUrl(channel.id),
+            channelCategories: ["Extra"],
+          });
+      if (!ok) throw new Error("not saved");
+      setNotice(was ? t("Removed from favorites") : t("Added to favorites"));
+    } catch {
+      apply(was);
+      setNotice(t("This channel favorite could not be saved. Please try again."));
+    }
+  };
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   const channels = useMemo(
     () => DADDY_CHANNELS.filter((channel) => allowAdult || !channel.adult),
     [allowAdult],
   );
+  const favoriteCount = useMemo(
+    () => channels.filter((channel) => favorites.has(channel.id)).length,
+    [channels, favorites],
+  );
   const filtered = useMemo(() => {
     const needle = fold(query);
-    return needle ? channels.filter((channel) => fold(channel.name).includes(needle)) : channels;
-  }, [channels, query]);
+    const pool = tab === "favorites" ? channels.filter((c) => favorites.has(c.id)) : channels;
+    return needle ? pool.filter((channel) => fold(channel.name).includes(needle)) : pool;
+  }, [channels, query, tab, favorites]);
 
-  useEffect(() => setVisible(PAGE), [query]);
+  useEffect(() => setVisible(PAGE), [query, tab]);
 
   // Back closes the player first, then the list.
   useEffect(() => {
@@ -103,6 +185,19 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
           </button>
           <button
             type="button"
+            onClick={() => void toggleFavorite(playing)}
+            aria-pressed={favorites.has(playing.id)}
+            className={round}
+            aria-label={
+              favorites.has(playing.id) ? t("Remove from favorites") : t("Add to favorites")
+            }
+          >
+            <Heart
+              className={`size-4 ${favorites.has(playing.id) ? "fill-primary text-primary" : ""}`}
+            />
+          </button>
+          <button
+            type="button"
             onClick={() => void openExternal(url)}
             className={round}
             aria-label={t("Open stream in browser")}
@@ -110,6 +205,14 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
             <ExternalLink className="size-4" />
           </button>
         </header>
+        {notice && (
+          <p
+            role="status"
+            className="pointer-events-none absolute inset-x-0 bottom-6 z-10 mx-auto w-fit rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-lg"
+          >
+            {notice}
+          </p>
+        )}
         <div className="flex min-h-0 flex-1 items-center justify-center bg-black">
           <div className="relative aspect-video h-auto max-h-full w-full max-w-full">
             {isNative ? (
@@ -181,23 +284,51 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
         </label>
       </div>
 
+      <div className="flex shrink-0 gap-2 px-5 pb-3 desk:px-10">
+        {(
+          [
+            ["all", t("All Channels")],
+            ["favorites", `${t("My Favorites")} (${favoriteCount})`],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={tab === value}
+            onClick={() => {
+              triggerHaptic("selection");
+              setTab(value);
+            }}
+            className={`h-11 rounded-full px-5 text-sm font-semibold transition active:scale-95 ${
+              tab === value
+                ? "bg-foreground/[0.12] shadow-[inset_0_0_0_1px_var(--border)]"
+                : "text-foreground/70"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] desk:px-10">
         {filtered.length === 0 ? (
-          <p className="py-16 text-center text-sm text-muted-foreground">
-            {t("No channels found")}
+          <p className="mx-auto max-w-sm py-16 text-center text-sm text-muted-foreground">
+            {tab === "favorites" && !query
+              ? t("No favorite channels yet. Tap the heart on a channel to save it here.")
+              : t("No channels found")}
           </p>
         ) : (
           <>
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 desk:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] desk:gap-3">
               {filtered.slice(0, visible).map((channel) => (
-                <li key={channel.id}>
+                <li key={channel.id} className="relative">
                   <button
                     type="button"
                     onClick={() => {
                       triggerHaptic("medium");
                       setPlaying(channel);
                     }}
-                    className="tv-lift card-soft flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition active:scale-[0.99] desk:min-h-16"
+                    className="tv-lift card-soft flex min-h-14 w-full items-center gap-3 rounded-2xl py-3 pl-4 pr-14 text-left transition active:scale-[0.99] desk:min-h-16"
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
                       <Tv className="size-4" />
@@ -205,6 +336,21 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold desk:text-base">
                       {channel.name}
                     </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void toggleFavorite(channel)}
+                    aria-pressed={favorites.has(channel.id)}
+                    aria-label={
+                      favorites.has(channel.id)
+                        ? `${t("Remove from favorites")}: ${channel.name}`
+                        : `${t("Add to favorites")}: ${channel.name}`
+                    }
+                    className="absolute right-2 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full transition active:scale-90 hover:bg-foreground/10"
+                  >
+                    <Heart
+                      className={`size-5 ${favorites.has(channel.id) ? "fill-primary text-primary" : "text-foreground/60"}`}
+                    />
                   </button>
                 </li>
               ))}
@@ -221,6 +367,14 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
           </>
         )}
       </div>
+      {notice && (
+        <p
+          role="status"
+          className="pointer-events-none absolute inset-x-0 bottom-6 mx-auto w-fit rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-lg"
+        >
+          {notice}
+        </p>
+      )}
     </div>
   );
 }

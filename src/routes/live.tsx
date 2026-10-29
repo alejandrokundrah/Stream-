@@ -383,7 +383,8 @@ function LiveTvPage() {
     try {
       const result = await loadLiveFavorites();
       if (result.status === "ready") {
-        setFavoriteEntries(result.items);
+        // "daddy:" favorites belong to the More Live Channels list, not the main channels.
+        setFavoriteEntries(result.items.filter((item) => !item.channelId.startsWith("daddy:")));
         setFavoriteError(null);
       }
     } catch (error) {
