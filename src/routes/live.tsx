@@ -20,6 +20,9 @@ import { SectionBar } from "../components/browse";
 import { ChipRow, LoadMore, PageShell, SearchField, StateMessage } from "../components/page";
 import { LivePlayerModal } from "../components/LivePlayerModal";
 import { DesktopLiveHero } from "../components/desktop/DesktopLiveHero";
+import { DADDY_CHANNELS } from "../lib/daddy-channels";
+import { ExtraChannelsSheet } from "../components/ExtraChannelsSheet";
+import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
 import { useTranslation } from "../lib/i18n";
 import {
@@ -327,6 +330,8 @@ function LiveTvPage() {
   const { t } = useTranslation();
   const { activeProfile } = useProfiles();
   const isKids = activeProfile?.isKids ?? false;
+  const allowMature = useAllowMature();
+  const [extraOpen, setExtraOpen] = useState(false);
 
   const results = useQueries({
     queries: LIVE_SOURCES.map((source) => ({
@@ -599,6 +604,7 @@ function LiveTvPage() {
     [t],
   );
 
+  const extraCount = DADDY_CHANNELS.filter((channel) => allowMature || !channel.adult).length;
   const note = "card-soft mx-5 mb-3 p-4 text-sm text-muted-foreground";
 
   return (
@@ -620,6 +626,22 @@ function LiveTvPage() {
             placeholder={t("Search live channels…")}
             className="min-w-0 flex-1"
           />
+          {!isKids && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("selection");
+                setExtraOpen(true);
+              }}
+              className="tv-lift flex h-14 shrink-0 items-center gap-2.5 rounded-full border border-foreground/15 bg-surface px-6 text-sm font-semibold transition hover:bg-foreground/[0.07] active:scale-95"
+            >
+              <Tv className="size-5" strokeWidth={2} />
+              {t("More Live Channels")}
+              <span className="rounded-full bg-foreground/10 px-2.5 py-0.5 text-xs font-bold">
+                {extraCount}
+              </span>
+            </button>
+          )}
           {countryOptions.length > 1 && (
             <CountryFilter country={country} options={countryOptions} onChange={setCountry} />
           )}
@@ -673,6 +695,22 @@ function LiveTvPage() {
               {favoriteChannelIds.size}
             </span>
           </button>
+          {!isKids && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("selection");
+                setExtraOpen(true);
+              }}
+              className="mt-2 flex h-12 w-full items-center gap-3 rounded-2xl border border-foreground/15 bg-surface px-4 text-left transition active:scale-[0.99]"
+            >
+              <Tv className="size-5" strokeWidth={2} />
+              <span className="flex-1 text-sm font-semibold">{t("More Live Channels")}</span>
+              <span className="rounded-full bg-foreground/10 px-2.5 py-0.5 text-xs font-bold">
+                {extraCount}
+              </span>
+            </button>
+          )}
         </div>
         <ChipRow options={categoryOptions} value={category} onChange={setCategory} />
         {favoriteError && (
@@ -760,6 +798,9 @@ function LiveTvPage() {
             {t(favoriteNotice)}
           </p>
         </div>
+      )}
+      {extraOpen && !isKids && (
+        <ExtraChannelsSheet allowAdult={allowMature} close={() => setExtraOpen(false)} />
       )}
       {selected && (
         <LivePlayerModal
