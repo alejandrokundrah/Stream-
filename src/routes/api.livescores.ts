@@ -21,6 +21,12 @@ const SPORTMONKS_BASE =
 const FOOTBALL_DATA_BASE =
   process.env["FOOTBALL_DATA_API_BASE"] ?? "https://api.football-data.org/v4";
 const CACHE_MS = 30_000;
+/**
+ * How long the last good answer may stand in for a failed or suspiciously empty refresh. Switching
+ * to another source mid-match changes team names, ids and leagues, which made the list "go and
+ * come". Within this window the same source's last answer is kept instead.
+ */
+const KEEP_LAST_GOOD_MS = 5 * 60_000;
 
 let cache: { at: number; matches: LiveScoreMatch[]; source: string } | null = null;
 
@@ -107,13 +113,33 @@ export const Route = createFileRoute("/api/livescores")({
             : []),
         ];
         const failures: { source: string; message: string }[] = [];
+        const keepLastGood = () =>
+          cache
+            ? Response.json(
+                { matches: cache.matches, source: cache.source, stale: true },
+                { headers },
+              )
+            : null;
         for (const [source, run] of attempts) {
           try {
             const matches = await run();
-            // An empty list from the main source is still an answer; only errors move on.
+            // A feed that suddenly reports nothing right after reporting matches is usually a
+            // hiccup, not a day with no football: keep showing the last good list for a while.
+            if (
+              matches.length === 0 &&
+              cache &&
+              cache.source === source &&
+              cache.matches.length > 0 &&
+              Date.now() - cache.at < KEEP_LAST_GOOD_MS
+            )
+              return keepLastGood()!;
             cache = { at: Date.now(), matches, source };
             return Response.json({ matches, source }, { headers });
           } catch (error) {
+            // This source answered a moment ago: ride out a short outage on its last answer
+            // rather than falling through to a different feed with different matches.
+            if (cache && cache.source === source && Date.now() - cache.at < KEEP_LAST_GOOD_MS)
+              return keepLastGood()!;
             console.error(
               `Live scores (${source}) failed:`,
               error instanceof Error ? error.message : error,

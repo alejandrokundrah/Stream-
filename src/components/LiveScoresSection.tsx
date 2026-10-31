@@ -1,13 +1,34 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Capacitor } from "@capacitor/core";
 import { SectionBar } from "./browse";
 import type { LiveScoreMatch } from "../lib/livescores";
 
 import { useTranslation } from "../lib/i18n";
+/** The last non-empty list, so a blank or failed refresh never wipes the scores people are watching. */
+let lastGood: { at: number; matches: LiveScoreMatch[] } | null = null;
+const KEEP_MS = 5 * 60_000;
+
+function scoresUrl(): string | null {
+  if (!Capacitor.isNativePlatform()) return "/api/livescores";
+  // The Android app has no server routes of its own: it reads them from the deployed site.
+  const origin = import.meta.env["VITE_MUSIC_API_ORIGIN"] as string | undefined;
+  return origin ? `${origin.replace(/\/$/, "")}/api/livescores` : null;
+}
+
 async function fetchLiveScores(): Promise<LiveScoreMatch[]> {
-  const response = await fetch("/api/livescores");
+  const url = scoresUrl();
+  if (!url) throw new Error("unavailable");
+  const response = await fetch(url);
   if (!response.ok) throw new Error("unavailable");
   const body = (await response.json()) as { matches?: LiveScoreMatch[] };
-  return body.matches ?? [];
+  const matches = body.matches ?? [];
+  if (matches.length > 0) {
+    lastGood = { at: Date.now(), matches };
+    return matches;
+  }
+  // Empty right after a good list is almost always a feed hiccup. Keep what was showing.
+  if (lastGood && Date.now() - lastGood.at < KEEP_MS) return lastGood.matches;
+  return matches;
 }
 
 function kickoff(iso: string): string {
@@ -66,11 +87,16 @@ export function LiveScoresSection() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["football-livescores"],
     queryFn: fetchLiveScores,
-    refetchInterval: 60_000,
+    refetchInterval: 45_000,
     staleTime: 30_000,
-    retry: 1,
+    // A failed refresh keeps the scores already on screen; it only retries quietly.
+    retry: 3,
+    retryDelay: (attempt) => Math.min(2_000 * 2 ** attempt, 15_000),
+    placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
   });
+  // Only a page that has never had scores shows the "unavailable" note.
+  const showError = Boolean(error) && !data;
 
   const note = "card-soft mx-5 p-4 text-sm text-muted-foreground";
   const leagues = new Map<
@@ -90,10 +116,10 @@ export function LiveScoresSection() {
         title={liveCount > 0 ? `Football Scores · ${liveCount} live` : "Football Scores"}
       />
       {isLoading && <p className={note}>{t("Loading scores…")}</p>}
-      {error && !isLoading && (
+      {showError && !isLoading && (
         <p className={note}>{t("Live scores are unavailable. Please try again shortly.")}</p>
       )}
-      {!isLoading && !error && leagues.size === 0 && (
+      {!isLoading && !showError && leagues.size === 0 && (
         <p className={note}>{t("No football matches are on right now.")}</p>
       )}
       <div className="space-y-4 px-5 desk:space-y-7">
