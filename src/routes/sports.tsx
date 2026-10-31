@@ -175,17 +175,30 @@ const normalizeTitle = (title: string) =>
 async function streamFreeFetch(sport: string): Promise<unknown> {
   const category = STREAMFREE_CATEGORY[sport];
   if (sport !== "live" && !category) return { streams: [] };
-  const url = Capacitor.isNativePlatform()
-    ? `https://streamfree.top/api/v1/streams${category ? `?category=${category}` : ""}`
-    : `/api/sports?provider=streamfree${category ? `&category=${category}` : ""}`;
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 8_000);
+  const query = category ? `category=${category}` : "";
+  const direct = `https://streamfree.top/api/v1/streams${query ? `?${query}` : ""}`;
+  const proxied = `/api/sports?provider=streamfree${query ? `&${query}` : ""}`;
+
+  const attempt = async (url: string) => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8_000);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error(`StreamFree answered ${response.status}`);
+      return (await response.json()) as unknown;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  };
+
+  // StreamFree's own docs call it straight from the browser, which also reaches it from the
+  // viewer's connection instead of a data-centre address that it may refuse. The app's server
+  // route is the fallback (and the native app has no server route).
   try {
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) throw new Error("StreamFree is unavailable right now.");
-    return await response.json();
-  } finally {
-    window.clearTimeout(timeout);
+    return await attempt(direct);
+  } catch (directError) {
+    if (Capacitor.isNativePlatform()) throw directError;
+    return attempt(proxied);
   }
 }
 
@@ -197,10 +210,11 @@ function streamFreeLabel(url: string, index: number, t: (text: string) => string
 }
 
 function normalizeStreamFree(payload: unknown, t: (text: string) => string): SportsMatch[] {
-  const rows =
+  const holder =
     typeof payload === "object" && payload !== null
-      ? (payload as { streams?: unknown }).streams
+      ? (payload as { streams?: unknown; data?: unknown })
       : undefined;
+  const rows = Array.isArray(payload) ? payload : (holder?.streams ?? holder?.data);
   if (!Array.isArray(rows)) return [];
   return rows.flatMap((row): SportsMatch[] => {
     if (typeof row !== "object" || row === null) return [];
@@ -214,7 +228,16 @@ function normalizeStreamFree(payload: unknown, t: (text: string) => string): Spo
         : [];
     // Live variants first; the 1080p embeds start by themselves once the stream is up.
     const live = urls(item["live_sources"]);
-    const urlList = live.length > 0 ? live : urls(item["sources"]);
+    const categoryName = typeof item["category"] === "string" ? item["category"] : "";
+    // Every stream also has the plain embed from the docs: /embed/{category}/{stream_key}.
+    const urlList =
+      live.length > 0
+        ? live
+        : urls(item["sources"]).length > 0
+          ? urls(item["sources"])
+          : categoryName
+            ? [`https://streamfree.top/embed/${categoryName}/${key}`]
+            : [];
     if (urlList.length === 0) return [];
     const ts = item["match_timestamp"];
     const league = item["league"];
