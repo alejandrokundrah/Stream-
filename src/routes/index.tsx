@@ -477,9 +477,13 @@ function StreamApp() {
           titles={heroList}
           index={heroIndex}
           onSelect={setHeroIndex}
+          // Phones: "Watch Now" opens the title's detail page (episodes, details, then Play).
           onWatch={(title) => {
             triggerHaptic("medium");
-            setActiveTitle(title);
+            void navigate({
+              to: "/title/$id/$type",
+              params: { id: String(title.id), type: title.mediaType === "tv" ? "tv" : "movie" },
+            });
           }}
         />
 
