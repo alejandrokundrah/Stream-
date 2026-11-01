@@ -59,18 +59,18 @@ export function MobileNavBar() {
       aria-label={t("Bottom Navigation")}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:hidden"
     >
-      <ul className="mx-auto flex max-w-md items-center justify-around px-4 pt-2">
+      <ul className="mx-auto flex max-w-md items-center justify-around px-1 pt-2">
         {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const active = tab.match(pathname);
           return (
-            <li key={tab.label}>
+            <li key={tab.label} className="flex min-w-0 flex-1 justify-center">
               <Link
                 to={tab.href}
                 aria-label={t(tab.label)}
                 aria-current={active ? "page" : undefined}
                 onClick={() => triggerHaptic("selection")}
-                className={`group relative flex h-12 w-16 items-center justify-center rounded-2xl transition-colors active:scale-90 ${
+                className={`group relative flex h-12 w-full max-w-16 items-center justify-center rounded-2xl transition-colors active:scale-90 ${
                   active ? "text-primary" : "text-foreground/45 hover:text-foreground/70"
                 }`}
               >
