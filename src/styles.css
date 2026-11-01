@@ -510,7 +510,10 @@ button {
   }
 }
 .fade-up {
-  animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* "backwards", not "both": holding the final keyframe would keep a transform on the page for
+     good, and a transformed ancestor makes position:fixed children (the full-screen player) size
+     themselves to the page area, not the window, leaving the desktop/TV sidebar showing. */
+  animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 .fade-up-delay-1 {
   animation-delay: 60ms;
