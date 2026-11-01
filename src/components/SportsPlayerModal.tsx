@@ -23,6 +23,12 @@ function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProp
   const [nonce, setNonce] = useState(0);
   const activeStream = streams[streamIndex] ?? streams[0];
   const isNative = Capacitor.isNativePlatform();
+  // iPhone/iPad (Safari and Chrome both use WebKit): some embed providers
+  // fail there with "video file cannot be played (224003)", so offer a way out.
+  const isIOS =
+    typeof navigator !== "undefined" &&
+    (/iP(hone|ad|od)/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 
   useEffect(() => {
     registerOverlayClose(close);
@@ -143,6 +149,34 @@ function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProp
           </div>
         </div>
       </div>
+
+      {isIOS && !isNative && (
+        <div className="flex shrink-0 items-center gap-2 border-t border-foreground/10 bg-background px-3.5 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
+          <p className="min-w-0 flex-1 text-[11px] leading-snug text-foreground/60">
+            {t("Video not playing on iPhone? Try another source.")}
+          </p>
+          {streams.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("selection");
+                setStreamIndex((value) => (value + 1) % streams.length);
+                setNonce((value) => value + 1);
+              }}
+              className="shrink-0 rounded-lg bg-primary px-3 py-2 text-[11px] font-bold text-white active:scale-[0.98]"
+            >
+              {t("Next source")}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void openExternal(activeStream.url)}
+            className="shrink-0 rounded-lg bg-foreground/10 px-3 py-2 text-[11px] font-bold text-foreground active:scale-[0.98]"
+          >
+            {t("Open in browser")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

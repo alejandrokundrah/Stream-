@@ -134,15 +134,15 @@ export function LiveScoresSection() {
                   loading="lazy"
                 />
               )}
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground desk:text-sm">
+              <h3 className="min-w-0 truncate text-xs font-bold uppercase tracking-wider text-muted-foreground desk:text-sm">
                 {league.name}
               </h3>
             </div>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 desk:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] desk:gap-5">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 desk:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] desk:gap-5">
               {league.matches.map((match) => (
                 <li
                   key={match.id}
-                  className="card-soft flex items-center gap-4 rounded-2xl p-4 desk:gap-5 desk:rounded-[1.5rem] desk:p-6"
+                  className="card-soft flex min-w-0 items-center gap-4 rounded-2xl p-4 desk:gap-5 desk:rounded-[1.5rem] desk:p-6"
                 >
                   <div className="w-14 shrink-0 text-center desk:w-16">
                     <p

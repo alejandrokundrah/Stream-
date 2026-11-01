@@ -525,7 +525,7 @@ function SportsPage() {
               {t("No live {sport} matches are listed right now.", { sport: activeSport })}
             </p>
           )}
-          <div className={`grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3 ${DESK_GRID}`}>
+          <div className={`grid grid-cols-1 gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3 ${DESK_GRID}`}>
             {matches.map((match) => (
               <button
                 key={match.id}
@@ -534,7 +534,7 @@ function SportsPage() {
                   triggerHaptic("medium");
                   setSelectedMatch(match);
                 }}
-                className={`card-soft group w-full p-4 text-left transition active:scale-[0.99] ${DESK_CARD}`}
+                className={`card-soft group w-full min-w-0 p-4 text-left transition active:scale-[0.99] ${DESK_CARD}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -586,7 +586,7 @@ function SportsPage() {
 
         <section className="mt-8 desk:mt-10" aria-label={t("Live broadcasters and streams")}>
           <SectionBar title={t("Live Broadcasters & Streams")} />
-          <div className={`grid gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3 ${DESK_GRID}`}>
+          <div className={`grid grid-cols-1 gap-3 px-5 sm:grid-cols-2 lg:grid-cols-3 ${DESK_GRID}`}>
             {liveCoverage.map((r) => (
               <ResourceCard key={r.name} resource={r} />
             ))}
