@@ -510,11 +510,7 @@ button {
   }
 }
 .fade-up {
-  /* `backwards` (not `both`): a retained `transform` after the animation ends would turn this
-     element into the containing block for `position: fixed` descendants, so full-screen
-     overlays such as the player modal would size to the page instead of the viewport and
-     sit beneath the sidebar's stacking context. */
-  animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .fade-up-delay-1 {
   animation-delay: 60ms;

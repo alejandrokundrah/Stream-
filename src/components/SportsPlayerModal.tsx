@@ -16,33 +16,13 @@ type SportsPlayerModalProps = {
   close: () => void;
 };
 
-/** iPhone / iPad (iPadOS reports itself as a Mac, but only the iPad has a touch screen). */
-function isAppleTouchDevice(): boolean {
-  if (typeof navigator === "undefined") return false;
-  return (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
-  );
-}
-
 function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProps) {
   const { t } = useTranslation();
   const [streamIndex, setStreamIndex] = useState(0);
   const [showSources, setShowSources] = useState(false);
   const [nonce, setNonce] = useState(0);
-  const [iosHintDismissed, setIosHintDismissed] = useState(false);
   const activeStream = streams[streamIndex] ?? streams[0];
   const isNative = Capacitor.isNativePlatform();
-  // The stream providers' own players decide what plays, and some of their sources use formats that
-  // iOS (every iPhone browser runs on WebKit) cannot play: it reports "This video file cannot be
-  // played (224003)" inside the frame, which this page cannot see. Offer the way out up front.
-  const showIosHint = !isNative && !iosHintDismissed && isAppleTouchDevice();
-
-  const tryNextSource = () => {
-    triggerHaptic("selection");
-    setStreamIndex((index) => (index + 1) % streams.length);
-    setNonce((value) => value + 1);
-  };
 
   useEffect(() => {
     registerOverlayClose(close);
@@ -96,40 +76,6 @@ function SportsPlayerModalInner({ title, streams, close }: SportsPlayerModalProp
           <X className="size-4" />
         </button>
       </header>
-
-      {showIosHint && (
-        <div className="flex shrink-0 items-center gap-2 border-b border-foreground/10 bg-surface px-3.5 py-2">
-          <p className="min-w-0 flex-1 text-[11px] leading-snug text-foreground/70">
-            {t(
-              "Seeing “This video file cannot be played”? Some sources don’t work on iPhone. Try another source or open it in your browser.",
-            )}
-          </p>
-          {streams.length > 1 && (
-            <button
-              type="button"
-              onClick={tryNextSource}
-              className="shrink-0 rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-bold text-white active:scale-95"
-            >
-              {t("Next source")}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => void openExternal(activeStream.url)}
-            className="shrink-0 rounded-lg bg-foreground/10 px-2.5 py-1.5 text-[11px] font-bold text-foreground active:scale-95"
-          >
-            {t("Open in browser")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setIosHintDismissed(true)}
-            className="flex size-6 shrink-0 items-center justify-center rounded-full text-foreground/50"
-            aria-label={t("Dismiss")}
-          >
-            <X className="size-3.5" />
-          </button>
-        </div>
-      )}
 
       {showSources && (
         <div className="absolute right-3 top-[calc(env(safe-area-inset-top)+3.65rem)] z-20 w-56 rounded-xl border border-foreground/15 bg-surface p-1.5 shadow-2xl">
