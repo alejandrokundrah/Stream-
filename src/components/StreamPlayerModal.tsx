@@ -382,8 +382,8 @@ function StreamPlayerModalInner({
   const buildVimeusUrl = (ep = currentEpisode) => {
     const base =
       mediaType === "tv"
-        ? `https://vimeus.com/e/serie?tmdb=${id}&se=${season}&ep=${ep}`
-        : `https://vimeus.com/e/movie?tmdb=${id}`;
+        ? `https://vimeus.net/e/serie?tmdb=${id}&se=${season}&ep=${ep}`
+        : `https://vimeus.net/e/movie?tmdb=${id}`;
     const params = new URLSearchParams({
       view_key: VIMEUS_VIEW_KEY,
       title: "Stream",
