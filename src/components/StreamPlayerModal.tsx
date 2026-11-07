@@ -462,7 +462,7 @@ function StreamPlayerModalInner({
     },
     {
       key: "viduki-api-3",
-      name: "Viduki API 3",
+      name: "Multi-Server",
       tag: "HD",
       url: buildVidukiApi3Url(),
       description: "Direct high-bitrate stream",
