@@ -17,6 +17,12 @@ export const communityEmbedServers: [CommunityEmbedServer, ...CommunityEmbedServ
     embedUrl: "https://nxsha.screenscape.me/embed",
   },
   {
+    key: "zxcstream",
+    name: "ZXCStream",
+    tag: "COMMUNITY",
+    embedUrl: "https://zxcstream.cc/player",
+  },
+  {
     key: "vidbolt",
     name: "VidBolt",
     tag: "COMMUNITY",
@@ -43,7 +49,12 @@ export function buildCommunityEmbedUrl(
   season: number,
   episode: number,
 ) {
-  if (server.key === "vidbolt" || server.key === "filmu" || server.key === "vidout") {
+  if (
+    server.key === "zxcstream" ||
+    server.key === "vidbolt" ||
+    server.key === "filmu" ||
+    server.key === "vidout"
+  ) {
     const path =
       mediaType === "tv"
         ? `tv/${encodeURIComponent(String(id))}/${season}/${episode}`
