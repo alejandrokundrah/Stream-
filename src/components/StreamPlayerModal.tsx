@@ -1,3 +1,4 @@
+import { useFrembedDomain } from "../lib/frembed-domain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { requireSignIn } from "../lib/auth-gate";
 import {
@@ -191,6 +192,7 @@ function StreamPlayerModalInner({
 }: StreamPlayerModalProps) {
   const { t, language } = useTranslation();
   const primaryServerKey = PRIMARY_SERVER_BY_LANGUAGE[language] ?? PRIMARY_SERVER_KEY;
+  const frembedDomain = useFrembedDomain();
   const [currentEpisode, setCurrentEpisode] = useState(episode);
   const [activeServerKey, setActiveServerKey] = useState(primaryServerKey);
   const [isIframeLoading, setIsIframeLoading] = useState(true);
@@ -382,8 +384,8 @@ function StreamPlayerModalInner({
 
   const buildFrembedUrl = (ep = currentEpisode) =>
     mediaType === "tv"
-      ? `https://frembed.uno/embed/serie/${id}?sa=${season}&epi=${ep}`
-      : `https://frembed.uno/embed/movie/${id}`;
+      ? `https://${frembedDomain}/embed/serie/${id}?sa=${season}&epi=${ep}`
+      : `https://${frembedDomain}/embed/movie/${id}`;
 
   const buildVimeusUrl = (ep = currentEpisode) => {
     const base =
