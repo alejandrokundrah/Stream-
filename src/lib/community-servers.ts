@@ -35,6 +35,12 @@ export const communityEmbedServers: [CommunityEmbedServer, ...CommunityEmbedServ
     embedUrl: "https://embed.filmu.in",
   },
   {
+    key: "vidstuck",
+    name: "VIDSTUCK",
+    tag: "COMMUNITY",
+    embedUrl: "https://vidstuck.cc/embed",
+  },
+  {
     key: "vidout",
     name: "VIDOUT",
     tag: "COMMUNITY",
@@ -53,6 +59,7 @@ export function buildCommunityEmbedUrl(
     server.key === "zxcstream" ||
     server.key === "vidbolt" ||
     server.key === "filmu" ||
+    server.key === "vidstuck" ||
     server.key === "vidout"
   ) {
     const path =
@@ -63,6 +70,17 @@ export function buildCommunityEmbedUrl(
 
     if (server.key === "vidbolt") {
       return `${url}?theme=e50914&autoPlay=true&audio=hindi`;
+    }
+
+    if (server.key === "vidstuck") {
+      const params = new URLSearchParams({
+        nextEpisode: "true",
+        autoplayNextEpisode: "true",
+        episodeSelector: "true",
+        overlay: "true",
+        color: "e50914",
+      });
+      return `${url}?${params}`;
     }
 
     return url;
