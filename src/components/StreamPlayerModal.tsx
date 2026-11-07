@@ -64,8 +64,9 @@ export type StreamServer = {
 
 const PRIMARY_SERVER_KEY = "vidfast-vc";
 
-/** Spanish and Portuguese viewers get a server with audio in their language first. */
+/** Spanish, Portuguese and French viewers get a server with audio in their language first. */
 const PRIMARY_SERVER_BY_LANGUAGE: Partial<Record<InterfaceLanguage, string>> = {
+  French: "frembed",
   Spanish: "vimeus",
   Portuguese: "myembed",
 };
@@ -379,6 +380,11 @@ function StreamPlayerModalInner({
     return `https://multiembed.mov/?video_id=${id}&tmdb=1`;
   };
 
+  const buildFrembedUrl = (ep = currentEpisode) =>
+    mediaType === "tv"
+      ? `https://frembed.uno/embed/serie/${id}?sa=${season}&epi=${ep}`
+      : `https://frembed.uno/embed/movie/${id}`;
+
   const buildVimeusUrl = (ep = currentEpisode) => {
     const base =
       mediaType === "tv"
@@ -525,6 +531,17 @@ function StreamPlayerModalInner({
         primaryServerKey === "vimeus"
           ? "Spanish audio & subtitles • Primary"
           : "Spanish audio & subtitles",
+      speed: "Regional",
+    },
+    {
+      key: "frembed",
+      name: "Frembed",
+      tag: "FRENCH",
+      url: buildFrembedUrl(),
+      description:
+        primaryServerKey === "frembed"
+          ? "French audio (VF/VOSTFR) • Primary"
+          : "French audio (VF/VOSTFR)",
       speed: "Regional",
     },
     {
