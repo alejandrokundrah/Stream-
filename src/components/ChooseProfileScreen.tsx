@@ -257,7 +257,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
       <section className="relative z-10 mt-auto flex w-full flex-col desk:mt-0 desk:min-h-[100dvh] desk:items-center desk:justify-center">
         {/* Short screens (a phone turned sideways) get a compact one-row layout, so the whole
             screen and its button fit without scrolling. */}
-        <div className="flex justify-center px-6 pb-8 pt-24 [@media(max-height:520px)]:pb-5 [@media(max-height:520px)]:pt-8 desk:fixed desk:left-24 desk:top-8 desk:justify-start desk:p-0">
+        <div className="flex justify-center px-6 pb-8 pt-24 [@media(max-height:520px)]:pb-5 [@media(max-height:520px)]:pt-8 desk:hidden">
           <img
             src="/stream-logo.svg"
             alt="STREAM+"
