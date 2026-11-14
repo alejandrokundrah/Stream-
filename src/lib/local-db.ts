@@ -54,7 +54,7 @@ export type ProfileSettingsRecord = {
   requirePinToSwitch: boolean;
   profileLocked: boolean;
   blockedTitles: string[];
-  theme: "dark" | "light" | "system";
+  theme: "dark" | "light" | "system" | "spectrum";
   accent: "red" | "blue" | "purple" | "green" | "orange";
   reduceMotion: boolean;
   gridDensity: "comfortable" | "compact";
@@ -72,7 +72,7 @@ export type ProfileSettingsRecord = {
 
 export type AppSettingsRecord = {
   key: "app";
-  theme: "dark" | "light" | "system";
+  theme: "dark" | "light" | "system" | "spectrum";
   accent: "red" | "blue" | "purple" | "green" | "orange";
   storageDownloads: number;
   storageCache: number;

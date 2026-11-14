@@ -7,7 +7,7 @@ export const THEME_STORAGE_KEY = "streamplus:theme";
 export const ACCENT_STORAGE_KEY = "streamplus:accent";
 
 /** Runs before first paint (see __root.tsx) so a saved dark theme never flashes light. */
-export const themeBootScript = `try{var d=document.documentElement,t=localStorage.getItem("${THEME_STORAGE_KEY}"),a=localStorage.getItem("${ACCENT_STORAGE_KEY}");if(t===null||t==="dark"||(t==="system"&&!matchMedia("(prefers-color-scheme: light)").matches))d.classList.add("dark");d.dataset.streamAccent=a||"red"}catch(e){}`;
+export const themeBootScript = `try{var d=document.documentElement,t=localStorage.getItem("${THEME_STORAGE_KEY}"),a=localStorage.getItem("${ACCENT_STORAGE_KEY}");if(t==="spectrum")d.dataset.streamTheme="spectrum";if(t===null||t==="dark"||t==="spectrum"||(t==="system"&&!matchMedia("(prefers-color-scheme: light)").matches))d.classList.add("dark");d.dataset.streamAccent=a||"red"}catch(e){}`;
 
 const THEME_COLORS = { light: "#f9f9fc", dark: "#090a0f" } as const;
 
@@ -26,9 +26,14 @@ export function ThemeSync() {
     const media = window.matchMedia("(prefers-color-scheme: light)");
 
     const apply = () => {
-      const dark = settings.theme === "dark" || (settings.theme === "system" && !media.matches);
+      const dark =
+        settings.theme === "dark" ||
+        settings.theme === "spectrum" ||
+        (settings.theme === "system" && !media.matches);
       root.classList.toggle("dark", dark);
       root.classList.remove("light");
+      if (settings.theme === "spectrum") root.dataset["streamTheme"] = "spectrum";
+      else delete root.dataset["streamTheme"];
       root.classList.toggle("reduce-motion", settings.reduceMotion);
       root.dataset["streamAccent"] = settings.accent;
 

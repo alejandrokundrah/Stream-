@@ -935,3 +935,60 @@ html[data-tv] {
     transform: none;
   }
 }
+
+/* Spectrum theme: the intro animation's look. Pure black, white type, and the five-colour
+   glow (yellow, red, cyan, green, blue) as a soft light behind the page and on active accents. */
+:root[data-stream-theme="spectrum"] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --primary: #22d3ee;
+  --primary-foreground: #001014;
+  --surface: #07070b;
+  --muted: #0d0d14;
+  --muted-foreground: #9a9ab0;
+  --border: rgba(255, 255, 255, 0.1);
+  --spectrum:
+    radial-gradient(circle at 50% 50%, #ff0 0%, transparent 50%),
+    radial-gradient(circle at 45% 45%, #f00 0%, transparent 45%),
+    radial-gradient(circle at 55% 55%, #0ff 0%, transparent 45%),
+    radial-gradient(circle at 45% 55%, #0f0 0%, transparent 45%),
+    radial-gradient(circle at 55% 45%, #00f 0%, transparent 45%);
+}
+/* Soft moving glow at the top of every page. */
+:root[data-stream-theme="spectrum"] body::before {
+  content: "";
+  position: fixed;
+  inset: -20% -10% auto -10%;
+  height: 55vh;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--spectrum);
+  opacity: 0.16;
+  filter: blur(60px);
+  -webkit-mask: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent 6px,
+    black 7px,
+    black 8px
+  );
+  mask: repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px);
+  animation: spectrum-drift 9s ease-in-out infinite alternate;
+}
+@keyframes spectrum-drift {
+  0% {
+    transform: translateX(-8%);
+  }
+  100% {
+    transform: translateX(8%);
+  }
+}
+:root[data-stream-theme="spectrum"].reduce-motion body::before {
+  animation: none;
+}
+/* Cards get a hairline that picks up the glow. */
+:root[data-stream-theme="spectrum"] .card-soft {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 8px 30px -12px rgba(34, 211, 238, 0.25);
+}

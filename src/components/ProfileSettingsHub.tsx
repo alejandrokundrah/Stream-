@@ -1062,7 +1062,7 @@ function SectionContent({
             <SelectField
               label={t("Theme")}
               value={settings.theme}
-              options={["dark", "light", "system"].map((value) => ({
+              options={["dark", "light", "system", "spectrum"].map((value) => ({
                 value,
                 label: value.slice(0, 1).toUpperCase() + value.slice(1),
               }))}

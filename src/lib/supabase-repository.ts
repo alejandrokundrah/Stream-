@@ -42,7 +42,7 @@ export type ProfileSettings = {
   require_pin_to_switch: boolean;
   profile_locked: boolean;
   blocked_titles: string[];
-  theme: "dark" | "light" | "system";
+  theme: "dark" | "light" | "system" | "spectrum";
   accent: "red" | "blue" | "purple" | "green" | "orange";
   reduce_motion: boolean;
   grid_density: "comfortable" | "compact";
@@ -96,7 +96,7 @@ export type LiveFavorite = {
 export type AppSettings = {
   id: string;
   user_id: string;
-  theme: "dark" | "light" | "system";
+  theme: "dark" | "light" | "system" | "spectrum";
   accent: "red" | "blue" | "purple" | "green" | "orange";
   storage_downloads: number;
   storage_cache: number;
