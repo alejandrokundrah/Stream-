@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, Pencil, Plus } from "lucide-react";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { playAppIntro } from "./AppIntro";
 import { KidsIntro } from "./KidsIntro";
 import { ProfilePinSheet } from "./ProfilePinSheet";
 import { hasProfilePin } from "../lib/profile-pin";
@@ -159,7 +160,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
     setCanGoBack(window.history.length > 1);
   }, []);
 
-  const enter = async (profile: StreamProfile) => {
+  const enter = async (profile: StreamProfile, withIntro = false) => {
     setEntering(true);
     try {
       // The PIN (if one is needed) has already been checked by this screen.
@@ -177,6 +178,8 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
       // Stay visible ("Opening…") until Home has really replaced this screen. Fading out first
       // left a blank page whenever the navigation was slow or did not complete.
       setExiting(true);
+      // After a PIN, the logo animation covers the switch to Home.
+      if (withIntro) playAppIntro();
       try {
         await navigate({ to: "/" });
       } finally {
@@ -364,7 +367,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
           onSuccess={() => {
             const { profile } = pinFor;
             setPinFor(null);
-            void enter(profile);
+            void enter(profile, true);
           }}
         />
       )}
