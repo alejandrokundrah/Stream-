@@ -943,7 +943,7 @@ html[data-tv] {
   --foreground: #ffffff;
   --primary: #ff0;
   --primary-foreground: #ffffff;
-  animation: spectrum-accent 10s linear infinite;
+  animation: spectrum-accent 50s linear infinite;
   --surface: #07070b;
   --muted: #0d0d14;
   --muted-foreground: #9a9ab0;
