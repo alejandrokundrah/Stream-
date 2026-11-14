@@ -941,8 +941,9 @@ html[data-tv] {
 :root[data-stream-theme="spectrum"] {
   --background: #000000;
   --foreground: #ffffff;
-  --primary: #22d3ee;
-  --primary-foreground: #001014;
+  --primary: #ff0;
+  --primary-foreground: #ffffff;
+  animation: spectrum-accent 10s linear infinite;
   --surface: #07070b;
   --muted: #0d0d14;
   --muted-foreground: #9a9ab0;
@@ -975,6 +976,34 @@ html[data-tv] {
   mask: repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px);
   animation: spectrum-drift 9s ease-in-out infinite alternate;
 }
+/* The accent walks through the intro's five colours: yellow, red, cyan, green, blue. */
+@property --primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f00;
+}
+@keyframes spectrum-accent {
+  0%,
+  100% {
+    --primary: #ff0;
+  }
+  20% {
+    --primary: #f00;
+  }
+  40% {
+    --primary: #0ff;
+  }
+  60% {
+    --primary: #0f0;
+  }
+  80% {
+    --primary: #00f;
+  }
+}
+:root[data-stream-theme="spectrum"].reduce-motion {
+  animation: none;
+  --primary: #f00;
+}
 @keyframes spectrum-drift {
   0% {
     transform: translateX(-8%);
@@ -990,5 +1019,5 @@ html[data-tv] {
 :root[data-stream-theme="spectrum"] .card-soft {
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.08),
-    0 8px 30px -12px rgba(34, 211, 238, 0.25);
+    0 8px 30px -12px color-mix(in srgb, var(--primary) 30%, transparent);
 }
