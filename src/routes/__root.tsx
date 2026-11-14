@@ -166,6 +166,7 @@ import { MusicPlayerBar } from "../components/MusicPlayerBar";
 import { PwaStatus } from "../components/PwaStatus";
 import { LaunchProfileGate } from "../components/LaunchProfileGate";
 import { InspectGuard } from "../components/InspectGuard";
+import { AppIntro } from "../components/AppIntro";
 import { DeviceHeartbeat } from "../components/DeviceHeartbeat";
 import { MusicPlayerProvider } from "../lib/music-player";
 
@@ -214,6 +215,7 @@ function RootComponent() {
         <PwaStatus />
         <DeviceHeartbeat />
         <LaunchProfileGate />
+        <AppIntro />
         <InspectGuard />
         <SignInRequiredHost />
         <TvNavigation />
