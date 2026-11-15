@@ -186,6 +186,7 @@ const es: Record<string, string> = {
     "Los resultados en directo no están disponibles. Inténtelo de nuevo en breve.",
   "Loading 18+ catalog…": "Cargando catálogo +18…",
   "Loading episodes": "Cargando episodios",
+  "Starts in {time}": "Empieza en {time}",
   "Loading live matches…": "Cargando partidos en directo…",
   "Loading lyrics…": "Cargando letra…",
   "Loading more channels from online lists…": "Cargando más canales de listas en línea…",

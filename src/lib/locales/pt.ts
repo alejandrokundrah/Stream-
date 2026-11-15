@@ -184,6 +184,7 @@ const pt: Record<string, string> = {
     "Os placares ao vivo estão indisponíveis. Tente novamente em instantes.",
   "Loading 18+ catalog…": "Carregando catálogo 18+…",
   "Loading episodes": "Carregando episódios",
+  "Starts in {time}": "Começa em {time}",
   "Loading live matches…": "Carregando partidas ao vivo…",
   "Loading lyrics…": "Carregando letra…",
   "Loading more channels from online lists…": "Carregando mais canais de listas online…",

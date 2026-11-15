@@ -287,6 +287,30 @@ function mergeMatches(free: SportsMatch[], streamed: SportsMatch[]): SportsMatch
   return [...free.map((match) => merged.get(match.id) ?? match), ...rest];
 }
 
+/** A match more than this far from kickoff has no stream running yet: providers show "Stream starting soon". */
+const STARTS_SOON_MS = 10 * 60_000;
+
+/** Minutes until kickoff, or 0 when the match has started (or has no known start time). */
+function minutesUntilStart(match: SportsMatch, now: number): number {
+  if (!match.date) return 0;
+  const wait = match.date - now;
+  return wait > STARTS_SOON_MS ? Math.ceil(wait / 60_000) : 0;
+}
+
+function formatWait(minutes: number): string {
+  if (minutes >= 24 * 60)
+    return `${Math.floor(minutes / (24 * 60))}d ${Math.floor((minutes % (24 * 60)) / 60)}h`;
+  if (minutes >= 60) return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  return `${minutes}m`;
+}
+
+/** Matches that are on now come first; ones still waiting for kickoff follow, soonest first. */
+function startedFirst(list: SportsMatch[], now: number): SportsMatch[] {
+  const started = list.filter((m) => minutesUntilStart(m, now) === 0);
+  const waiting = list.filter((m) => minutesUntilStart(m, now) > 0).sort((a, b) => a.date - b.date);
+  return [...started, ...waiting];
+}
+
 function normalizeMatches(payload: unknown): SportsMatch[] {
   const rows = Array.isArray(payload) ? payload : [];
   return rows
@@ -462,7 +486,11 @@ function SportsPage() {
     retry: 1,
     refetchOnWindowFocus: false,
   });
-  const matches = mergeMatches(normalizeStreamFree(freePayload, t), normalizeMatches(matchPayload));
+  const now = Date.now();
+  const matches = startedFirst(
+    mergeMatches(normalizeStreamFree(freePayload, t), normalizeMatches(matchPayload)),
+    now,
+  );
   // Either provider may be down. Matches from the other still show; the notice appears only when
   // there is nothing to list and the main provider failed.
   const loading = isLoading || freeLoading;
@@ -573,6 +601,11 @@ function SportsPage() {
                   </span>
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground desk:mt-4 desk:text-sm">
+                  {minutesUntilStart(match, now) > 0 && (
+                    <span className="mr-2 rounded-md bg-foreground/10 px-1.5 py-0.5 font-bold text-foreground">
+                      {t("Starts in {time}", { time: formatWait(minutesUntilStart(match, now)) })}
+                    </span>
+                  )}
                   {match.date
                     ? new Date(match.date).toLocaleString()
                     : match.sources.length === 1
