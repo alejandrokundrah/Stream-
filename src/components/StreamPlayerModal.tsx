@@ -387,6 +387,13 @@ function StreamPlayerModalInner({
       ? `https://${frembedDomain}/embed/serie/${id}?sa=${season}&epi=${ep}`
       : `https://${frembedDomain}/embed/movie/${id}`;
 
+  const buildVideoApiUrl = (ep = currentEpisode) => {
+    const look = "skin=disney&primary_color=e50914";
+    return mediaType === "tv"
+      ? `https://videoapi.la/e/tv/${id}/${season}/${ep}?${look}`
+      : `https://videoapi.la/e/movie/${id}?${look}`;
+  };
+
   const buildVimeusUrl = (ep = currentEpisode) => {
     const base =
       mediaType === "tv"
@@ -533,6 +540,15 @@ function StreamPlayerModalInner({
         primaryServerKey === "vimeus"
           ? "Spanish audio & subtitles • Primary"
           : "Spanish audio & subtitles",
+      speed: "Regional",
+    },
+    {
+      key: "videoapi",
+      name: "VideoAPI",
+      tag: "SPANISH",
+      url: buildVideoApiUrl(),
+      referrerPolicy: "origin",
+      description: "Spanish audio & subtitles",
       speed: "Regional",
     },
     {
