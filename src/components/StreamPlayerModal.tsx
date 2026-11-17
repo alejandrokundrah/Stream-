@@ -71,15 +71,6 @@ const PRIMARY_SERVER_BY_LANGUAGE: Partial<Record<InterfaceLanguage, string>> = {
   Spanish: "vimeus",
   Portuguese: "myembed",
 };
-/**
- * VidCine only carries a small public-domain catalog, so its server is offered only for these TMDB
- * ids (from its docs). Shows: Sherlock Holmes, Bonanza, Annie Oakley.
- */
-const VIDCINE_MOVIES = new Set([
-  653, 10331, 961, 20367, 3085, 21159, 16093, 992, 234, 964, 10513, 17058, 24452, 643, 20246, 15856,
-  41462, 13562, 775,
-]);
-const VIDCINE_SHOWS = new Set([6560, 1018, 13577]);
 
 const VIMEUS_VIEW_KEY = "H1VQYVjeGACaQh3P-NccKYLi0h1QNb2gWjgzWrc-tl0";
 
@@ -412,7 +403,6 @@ function StreamPlayerModalInner({
       ? `https://player.vidcine.net/embed/tv/${id}/${season}/${ep}?${params}`
       : `https://player.vidcine.net/embed/movie/${id}?${params}`;
   };
-  const hasVidCine = (mediaType === "tv" ? VIDCINE_SHOWS : VIDCINE_MOVIES).has(Number(id));
 
   const buildVideoApiUrl = (ep = currentEpisode) => {
     const look = "skin=disney&primary_color=e50914";
@@ -494,26 +484,22 @@ function StreamPlayerModalInner({
       description: "Live progress sync & auto-next",
       speed: "Fastest",
     },
-    ...(hasVidCine
-      ? [
-          {
-            key: "vidcine",
-            name: "VidCine",
-            tag: "CLASSICS",
-            url: buildVidCineUrl(),
-            description: "Classic films & TV (public domain)",
-            speed: "Fast",
-          },
-          {
-            key: "vidcine-matinee",
-            name: "VidCine 2",
-            tag: "CLASSICS",
-            url: buildVidCineUrl(currentEpisode, "matinee"),
-            description: "Classics • alternate copy (Matinee)",
-            speed: "Fast",
-          },
-        ]
-      : []),
+    {
+      key: "vidcine",
+      name: "VidCine",
+      tag: "CLASSICS",
+      url: buildVidCineUrl(),
+      description: "Classic films & TV (public domain)",
+      speed: "Fast",
+    },
+    {
+      key: "vidcine-matinee",
+      name: "VidCine 2",
+      tag: "CLASSICS",
+      url: buildVidCineUrl(currentEpisode, "matinee"),
+      description: "Classics • alternate copy (Matinee)",
+      speed: "Fast",
+    },
     {
       key: "vidrift",
       name: "VidRift",
