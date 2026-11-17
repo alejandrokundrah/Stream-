@@ -387,6 +387,13 @@ function StreamPlayerModalInner({
       ? `https://${frembedDomain}/embed/serie/${id}?sa=${season}&epi=${ep}`
       : `https://${frembedDomain}/embed/movie/${id}`;
 
+  const buildVidRiftUrl = (ep = currentEpisode) => {
+    const look = new URLSearchParams({ title, brand: "STREAM+", brandColor: "e50914" });
+    return mediaType === "tv"
+      ? `https://embed.vidrift.net/embed/tv/${id}/${season}/${ep}?${look}`
+      : `https://embed.vidrift.net/embed/movie/${id}?${look}`;
+  };
+
   const buildVideoApiUrl = (ep = currentEpisode) => {
     const look = "skin=disney&primary_color=e50914";
     return mediaType === "tv"
@@ -466,6 +473,14 @@ function StreamPlayerModalInner({
       url: buildCineSrcUrl(),
       description: "Live progress sync & auto-next",
       speed: "Fastest",
+    },
+    {
+      key: "vidrift",
+      name: "VidRift",
+      tag: "HD",
+      url: buildVidRiftUrl(),
+      description: "Episode list, auto-next & subtitles",
+      speed: "Fast",
     },
     {
       key: "viduki-api-3",
