@@ -404,10 +404,14 @@ function StreamPlayerModalInner({
       : `https://embed.vidrift.net/embed/movie/${id}?${look}`;
   };
 
-  const buildVidCineUrl = (ep = currentEpisode) =>
-    mediaType === "tv"
-      ? `https://player.vidcine.net/embed/tv/${id}/${season}/${ep}?color=e50914`
-      : `https://player.vidcine.net/embed/movie/${id}?color=e50914`;
+  // VidCine has two copies of many titles: "marquee" (default) and "matinee". If a title lacks the
+  // requested copy, the player falls back to its default.
+  const buildVidCineUrl = (ep = currentEpisode, server: "marquee" | "matinee" = "marquee") => {
+    const params = new URLSearchParams({ color: "e50914", server });
+    return mediaType === "tv"
+      ? `https://player.vidcine.net/embed/tv/${id}/${season}/${ep}?${params}`
+      : `https://player.vidcine.net/embed/movie/${id}?${params}`;
+  };
   const hasVidCine = (mediaType === "tv" ? VIDCINE_SHOWS : VIDCINE_MOVIES).has(Number(id));
 
   const buildVideoApiUrl = (ep = currentEpisode) => {
@@ -498,6 +502,14 @@ function StreamPlayerModalInner({
             tag: "CLASSICS",
             url: buildVidCineUrl(),
             description: "Classic films & TV (public domain)",
+            speed: "Fast",
+          },
+          {
+            key: "vidcine-matinee",
+            name: "VidCine 2",
+            tag: "CLASSICS",
+            url: buildVidCineUrl(currentEpisode, "matinee"),
+            description: "Classics • alternate copy (Matinee)",
             speed: "Fast",
           },
         ]
