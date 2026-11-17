@@ -634,6 +634,8 @@ const es: Record<string, string> = {
   "Remove from Watchlist": "Quitar de la lista de seguimiento",
   "Resume S{season} E{episode}": "Reanudar T{season} E{episode}",
   SPANISH: "ESPAÑOL",
+  CLASSICS: "CLÁSICOS",
+  "Classic films & TV (public domain)": "Cine y TV clásicos (dominio público)",
   FRENCH: "FRANCÉS",
   "Saved in My List": "Guardado en Mi lista",
   "Sci-Fi": "Ciencia ficción",
