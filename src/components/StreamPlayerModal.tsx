@@ -400,6 +400,18 @@ function StreamPlayerModalInner({
       ? `https://player.vidcine.net/embed/tv/${id}/${season}/${ep}?color=e50914`
       : `https://player.vidcine.net/embed/movie/${id}?color=e50914`;
 
+  // VidSrc: `/embed/movie/{tmdb}` and `/embed/tv/{tmdb}/{season}/{episode}` (IMDB ids also work).
+  // Direct no-click autoplay only works on VidSrc custom domains; here it just autoplays after the
+  // viewer's first click.
+  const buildVidSrcUrl = (ep = currentEpisode) => {
+    const params = new URLSearchParams({ autoplay: "1" });
+    if (mediaType === "tv") params.set("autonext", "1");
+    if (initialProgress > 10) params.set("startAt", String(Math.floor(initialProgress)));
+    return mediaType === "tv"
+      ? `https://vidsrc.sh/embed/tv/${id}/${season}/${ep}?${params}`
+      : `https://vidsrc.sh/embed/movie/${id}?${params}`;
+  };
+
   // FMOV: `/embed/movie/{tmdb}` and `/embed/series/{tmdb}/{season}/{episode}`. It fails over between
   // its own servers automatically.
   const buildFmovUrl = (ep = currentEpisode) => {
@@ -495,6 +507,14 @@ function StreamPlayerModalInner({
       tag: "CLASSICS",
       url: buildVidCineUrl(),
       description: "Classic films & TV (public domain)",
+      speed: "Fast",
+    },
+    {
+      key: "vidsrc",
+      name: "VidSrc",
+      tag: "HD",
+      url: buildVidSrcUrl(),
+      description: "Subtitles, auto-next & resume",
       speed: "Fast",
     },
     {
