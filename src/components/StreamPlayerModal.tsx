@@ -400,6 +400,15 @@ function StreamPlayerModalInner({
       ? `https://player.vidcine.net/embed/tv/${id}/${season}/${ep}?color=e50914`
       : `https://player.vidcine.net/embed/movie/${id}?color=e50914`;
 
+  // FMOV: `/embed/movie/{tmdb}` and `/embed/series/{tmdb}/{season}/{episode}`. It fails over between
+  // its own servers automatically.
+  const buildFmovUrl = (ep = currentEpisode) => {
+    const params = new URLSearchParams({ color: "e50914", autoplay: "1" });
+    return mediaType === "tv"
+      ? `https://fmov.my/embed/series/${id}/${season}/${ep}?${params}`
+      : `https://fmov.my/embed/movie/${id}?${params}`;
+  };
+
   const buildVideoApiUrl = (ep = currentEpisode) => {
     const look = "skin=disney&primary_color=e50914";
     return mediaType === "tv"
@@ -486,6 +495,14 @@ function StreamPlayerModalInner({
       tag: "CLASSICS",
       url: buildVidCineUrl(),
       description: "Classic films & TV (public domain)",
+      speed: "Fast",
+    },
+    {
+      key: "fmov",
+      name: "FMOV",
+      tag: "HD",
+      url: buildFmovUrl(),
+      description: "Multi-server failover & subtitles",
       speed: "Fast",
     },
     {
