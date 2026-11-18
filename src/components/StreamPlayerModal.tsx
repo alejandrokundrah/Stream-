@@ -72,6 +72,47 @@ const PRIMARY_SERVER_BY_LANGUAGE: Partial<Record<InterfaceLanguage, string>> = {
   Portuguese: "myembed",
 };
 
+/**
+ * Which servers each interface language may see, in display order. The language's own primary
+ * server (see PRIMARY_SERVER_BY_LANGUAGE) is moved to the top afterwards.
+ */
+const SERVER_KEYS_BY_LANGUAGE: Record<InterfaceLanguage, string[]> = {
+  English: [
+    "vidfast-vc",
+    "bingr",
+    "cinesrc",
+    "vidcine",
+    "autoembed",
+    "vidsrc",
+    "fmov",
+    "vidrift",
+    "viduki-api-3", // shown as "Multi-Server"
+    "mapple",
+    "scape",
+    "zxcstream",
+    "vidbolt",
+    "filmu",
+    "vidstuck",
+    "vidout",
+    "multiembed",
+    "vidcore",
+    "primesrc",
+    "viduki-api-1",
+  ],
+  Spanish: [
+    "vimeus",
+    "videoapi",
+    "bingr",
+    "zxcstream",
+    "vidbolt",
+    "filmu",
+    "vidstuck",
+    "vidrift",
+  ],
+  French: ["frembed", "bingr", "zxcstream", "vidbolt", "filmu", "vidstuck", "vidrift"],
+  Portuguese: ["myembed", "bingr", "zxcstream", "vidbolt", "filmu", "vidstuck", "vidrift"],
+};
+
 const VIMEUS_VIEW_KEY = "H1VQYVjeGACaQh3P-NccKYLi0h1QNb2gWjgzWrc-tl0";
 
 function buildVidFastEmbedUrl({
@@ -657,9 +698,13 @@ function StreamPlayerModalInner({
   ];
 
   // The language's preferred server goes first; the rest keep their order.
+  // Only the servers allowed for the chosen language, in that language's order.
+  const languageServers = SERVER_KEYS_BY_LANGUAGE[language].flatMap((key) =>
+    allServers.filter((s) => s.key === key),
+  );
   const servers = [
-    ...allServers.filter((s) => s.key === primaryServerKey),
-    ...allServers.filter((s) => s.key !== primaryServerKey),
+    ...languageServers.filter((s) => s.key === primaryServerKey),
+    ...languageServers.filter((s) => s.key !== primaryServerKey),
   ] as [StreamServer, ...StreamServer[]];
 
   const activeServer = servers.find((s) => s.key === activeServerKey) ?? servers[0];
