@@ -400,6 +400,14 @@ function StreamPlayerModalInner({
       ? `https://player.vidcine.net/embed/tv/${id}/${season}/${ep}?color=e50914`
       : `https://player.vidcine.net/embed/movie/${id}?color=e50914`;
 
+  // AutoEmbed: the movie page `autoembed.me/movie/tmdb/{id}` wraps `player.autoembed.me/embed/movie/{id}`.
+  // The TV pattern (`/embed/tv/{id}/{season}/{episode}`) follows the usual embed convention and is
+  // not confirmed by AutoEmbed's own docs.
+  const buildAutoEmbedUrl = (ep = currentEpisode) =>
+    mediaType === "tv"
+      ? `https://player.autoembed.me/embed/tv/${id}/${season}/${ep}`
+      : `https://player.autoembed.me/embed/movie/${id}`;
+
   // VidSrc: `/embed/movie/{tmdb}` and `/embed/tv/{tmdb}/{season}/{episode}` (IMDB ids also work).
   // Direct no-click autoplay only works on VidSrc custom domains; here it just autoplays after the
   // viewer's first click.
@@ -507,6 +515,14 @@ function StreamPlayerModalInner({
       tag: "CLASSICS",
       url: buildVidCineUrl(),
       description: "Classic films & TV (public domain)",
+      speed: "Fast",
+    },
+    {
+      key: "autoembed",
+      name: "AutoEmbed",
+      tag: "HD",
+      url: buildAutoEmbedUrl(),
+      description: "AutoEmbed player",
       speed: "Fast",
     },
     {
