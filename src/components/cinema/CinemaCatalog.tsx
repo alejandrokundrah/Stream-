@@ -3,7 +3,13 @@ import { Search, Star, X } from "lucide-react";
 import type { RefObject } from "react";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
-import { CinemaBackButton, CinemaBell, CinemaChip, CinemaScreen } from "./CinemaChrome";
+import {
+  CinemaBackButton,
+  CinemaBell,
+  CinemaChip,
+  CinemaMessage,
+  CinemaScreen,
+} from "./CinemaChrome";
 
 export type CinemaCatalogItem = {
   id: number;
@@ -119,9 +125,9 @@ export function CinemaCatalog({
         </div>
       )}
 
-      {error && <Message title={errorTitle} text={t("Please try again in a moment.")} />}
+      {error && <CinemaMessage title={errorTitle} text={t("Please try again in a moment.")} />}
 
-      {!loading && !error && items.length === 0 && <Message title={emptyTitle} />}
+      {!loading && !error && items.length === 0 && <CinemaMessage title={emptyTitle} />}
 
       {items.length > 0 && (
         <div className="grid grid-cols-3 gap-x-3 gap-y-6 px-5">
@@ -163,16 +169,5 @@ export function CinemaCatalog({
         )}
       </div>
     </CinemaScreen>
-  );
-}
-
-function Message({ title, text }: { title: string; text?: string }) {
-  return (
-    <div className="mx-5 rounded-[32px] bg-[#121212] px-6 py-12 text-center">
-      <h2 className="text-[22px] font-bold">{title}</h2>
-      {text && (
-        <p className="mx-auto mt-2 max-w-xs text-[15px] leading-relaxed text-white/55">{text}</p>
-      )}
-    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Bell, ChevronLeft, ChevronRight } from "lucide-react";
+import { Bell, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
 import { useProfileSettings } from "../../lib/settings-supabase";
 import { useProfiles } from "../../lib/profiles-supabase";
@@ -29,14 +29,7 @@ export function CinemaBell() {
   const profileSettings = useProfileSettings(activeProfile?.id);
   const [open, setOpen] = useState(false);
 
-  const {
-    items,
-    readIds,
-    unreadCount,
-    isLoading,
-    markRead,
-    markAllRead,
-  } = useNotifications({
+  const { items, readIds, unreadCount, isLoading, markRead, markAllRead } = useNotifications({
     profileId: activeProfile?.id,
     settings: profileSettings.settings,
     kidsOnly: isKids,
@@ -72,7 +65,9 @@ export function CinemaBell() {
           </span>
         )}
         {unreadCount > 0 && (
-          <span className="sr-only">{t("{count} unread notifications", { count: unreadCount })}</span>
+          <span className="sr-only">
+            {t("{count} unread notifications", { count: unreadCount })}
+          </span>
         )}
       </button>
 
@@ -98,13 +93,7 @@ export function CinemaBell() {
 }
 
 /** Section title row: "Continue Watching ........ See All >". */
-export function CinemaSectionHeading({
-  title,
-  action,
-}: {
-  title: string;
-  action?: ReactNode;
-}) {
+export function CinemaSectionHeading({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <div className="flex items-center justify-between px-5">
       <h2 className="text-[26px] font-semibold leading-tight tracking-tight text-white/60">
@@ -174,5 +163,30 @@ export function CinemaChip({
     >
       {children}
     </button>
+  );
+}
+
+/** Rounded dark card for empty, error and "nothing here yet" states. */
+export function CinemaMessage({
+  title,
+  text,
+  icon: Icon,
+}: {
+  title: string;
+  text?: string | undefined;
+  icon?: LucideIcon | undefined;
+}) {
+  return (
+    <div className="mx-5 rounded-[32px] bg-[#121212] px-6 py-12 text-center">
+      {Icon && (
+        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-white/10">
+          <Icon className="size-8" strokeWidth={1.6} />
+        </div>
+      )}
+      <h2 className="text-[22px] font-bold">{title}</h2>
+      {text && (
+        <p className="mx-auto mt-2 max-w-xs text-[15px] leading-relaxed text-white/55">{text}</p>
+      )}
+    </div>
   );
 }

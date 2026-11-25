@@ -21,6 +21,8 @@ import { SectionBar } from "../components/browse";
 import { ChipRow, LoadMore, PageShell, SearchField, StateMessage } from "../components/page";
 import { LivePlayerModal } from "../components/LivePlayerModal";
 import { DesktopLiveHero } from "../components/desktop/DesktopLiveHero";
+import { CinemaLive } from "../components/cinema/CinemaLive";
+import { useCinemaSkin } from "../lib/skin";
 import { DADDY_CHANNELS } from "../lib/daddy-channels";
 import { ExtraChannelsSheet } from "../components/ExtraChannelsSheet";
 import { useAllowMature } from "../lib/mature";
@@ -333,6 +335,7 @@ function LiveTvPage() {
   const isKids = activeProfile?.isKids ?? false;
   const allowMature = useAllowMature();
   const [extraOpen, setExtraOpen] = useState(false);
+  const cinema = useCinemaSkin();
 
   const results = useQueries({
     queries: LIVE_SOURCES.map((source) => ({
@@ -609,6 +612,88 @@ function LiveTvPage() {
   const extraCount = DADDY_CHANNELS.filter((channel) => allowMature || !channel.adult).length;
   const note = "card-soft mx-5 mb-3 p-4 text-sm text-muted-foreground";
 
+  // The favorites toast, the extra-channels sheet and the player are the same for both skins.
+  const overlays = (
+    <>
+      {favoriteNotice && (
+        <div
+          role="status"
+          className={`pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-5 desk:bottom-8 desk:pl-[var(--desk-sidebar-w)] ${
+            cinema
+              ? "bottom-[calc(8.5rem+env(safe-area-inset-bottom))]"
+              : "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]"
+          }`}
+        >
+          <p
+            className={`rounded-full px-4 py-2 text-sm font-semibold shadow-lg ${
+              cinema ? "bg-white text-black" : "bg-foreground text-background"
+            }`}
+          >
+            {t(favoriteNotice)}
+          </p>
+        </div>
+      )}
+      {extraOpen && !isKids && (
+        <ExtraChannelsSheet allowAdult={allowMature} close={() => setExtraOpen(false)} />
+      )}
+      {selected && (
+        <LivePlayerModal
+          channel={selected}
+          onPrevious={selectedIndex > 0 ? () => zap(-1) : undefined}
+          onNext={
+            selectedIndex >= 0 && selectedIndex < filtered.length - 1 ? () => zap(1) : undefined
+          }
+          close={() => setSelectedId(null)}
+        />
+      )}
+    </>
+  );
+
+  if (cinema) {
+    const noFavorites = category === FAVORITES && favoriteChannelIds.size === 0;
+    return (
+      <>
+        <CinemaLive
+          query={query}
+          onQuery={setQuery}
+          categories={categoryOptions.filter((option) => option !== FAVORITES)}
+          category={category}
+          onCategory={setCategory}
+          allLabel={ALL}
+          favoritesActive={category === FAVORITES}
+          onToggleFavorites={() => setCategory(category === FAVORITES ? ALL : FAVORITES)}
+          favoriteCount={favoriteChannelIds.size}
+          showExtra={!isKids}
+          extraCount={extraCount}
+          onOpenExtra={() => setExtraOpen(true)}
+          countries={countryOptions}
+          country={country}
+          onCountry={setCountry}
+          channels={filtered.slice(0, visible)}
+          favoriteIds={favoriteChannelIds}
+          onSelect={select}
+          onToggleFavorite={(channel) => void toggleFavorite(channel)}
+          loading={localLoading}
+          unavailable={localFailed && channels.length === 0 && importedChannels.length === 0}
+          noFavorites={noFavorites && !localLoading}
+          empty={
+            !localLoading && !localFailed && filtered.length === 0 && !remoteLoading && !noFavorites
+          }
+          remoteLoading={remoteLoading && !localLoading}
+          remoteFailed={remoteFailed && !remoteLoading}
+          favoriteError={favoriteError}
+          hasMore={hasMore}
+          loadMoreRef={loadMoreRef}
+          onImportFile={(file) => void handleImport(file)}
+          onImportUrl={(url) => void handleImportUrl(url)}
+          isImporting={isImporting}
+          importMessage={importMessage}
+        />
+        {overlays}
+      </>
+    );
+  }
+
   return (
     <>
       <PageShell title={t("Live TV")}>
@@ -791,29 +876,7 @@ function LiveTvPage() {
         </section>
       </PageShell>
 
-      {favoriteNotice && (
-        <div
-          role="status"
-          className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-5 desk:bottom-8 desk:pl-[var(--desk-sidebar-w)]"
-        >
-          <p className="rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-lg">
-            {t(favoriteNotice)}
-          </p>
-        </div>
-      )}
-      {extraOpen && !isKids && (
-        <ExtraChannelsSheet allowAdult={allowMature} close={() => setExtraOpen(false)} />
-      )}
-      {selected && (
-        <LivePlayerModal
-          channel={selected}
-          onPrevious={selectedIndex > 0 ? () => zap(-1) : undefined}
-          onNext={
-            selectedIndex >= 0 && selectedIndex < filtered.length - 1 ? () => zap(1) : undefined
-          }
-          close={() => setSelectedId(null)}
-        />
-      )}
+      {overlays}
     </>
   );
 }
