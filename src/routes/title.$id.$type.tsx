@@ -41,6 +41,8 @@ import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { PinGateSheet } from "../components/PinGateSheet";
 import { PosterRail, SectionBar } from "../components/browse";
 import { DesktopTitleView } from "../components/desktop/DesktopTitleView";
+import { CinemaTitle } from "../components/cinema/CinemaTitle";
+import { useCinemaSkin } from "../lib/skin";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
 import { useTranslation } from "../lib/i18n";
@@ -119,6 +121,7 @@ type Detail = {
   release_date?: string;
   first_air_date?: string;
   vote_average?: number;
+  vote_count?: number;
   adult?: boolean;
   maturity_rating?: string;
   kid_friendly?: boolean;
@@ -204,6 +207,7 @@ function TitleDetailsPage() {
   const { activeProfile } = useProfiles();
   const kidsOnly = activeProfile?.isKids === true;
   const { settings: activeProfileSettings } = useProfileSettings(activeProfile?.id);
+  const cinema = useCinemaSkin();
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["title-details", id, mediaType],
@@ -423,6 +427,25 @@ function TitleDetailsPage() {
     });
   }, [autoPlayRequested, data, lastResolved, isMature, mediaType, selectedEpisode, bypassTick]);
 
+  if (isLoading && cinema) {
+    return (
+      <div className="min-h-screen bg-black pb-36" aria-hidden="true">
+        <div className="mx-auto max-w-xl">
+          <div className="aspect-[0.86] animate-pulse rounded-b-[40px] bg-white/[0.07]" />
+          <div className="space-y-5 px-5 pt-6">
+            <div className="h-14 animate-pulse rounded-full bg-white/[0.07]" />
+            <div className="space-y-2.5">
+              <div className="h-3.5 w-full animate-pulse rounded-full bg-white/[0.07]" />
+              <div className="h-3.5 w-11/12 animate-pulse rounded-full bg-white/[0.07]" />
+              <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-white/[0.07]" />
+            </div>
+            <div className="h-14 animate-pulse rounded-full bg-white/[0.07]" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (isLoading) {
     return (
       <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
@@ -545,7 +568,9 @@ function TitleDetailsPage() {
 
   if (isMature && !allowed) {
     return (
-      <div className="app-canvas relative min-h-screen pb-24 text-foreground">
+      <div
+        className={`relative min-h-screen pb-24 ${cinema ? "bg-black text-white" : "app-canvas text-foreground"}`}
+      >
         {/* Hinted blurred backdrop so user glimpses the content (but can't read) */}
         {data.backdrop_path ? (
           <div
@@ -565,8 +590,12 @@ function TitleDetailsPage() {
         </div>
 
         <main className="relative z-10 flex min-h-[calc(100vh-5rem)] flex-col items-center justify-center px-5 pb-12 pt-24 text-center">
-          <div className="card-soft w-full max-w-md rounded-3xl p-7">
-            <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <div
+            className={`w-full max-w-md p-7 ${cinema ? "rounded-[32px] bg-[#121212]" : "card-soft rounded-3xl"}`}
+          >
+            <div
+              className={`mx-auto flex size-20 items-center justify-center rounded-full ${cinema ? "bg-white/10 text-white" : "bg-primary/10 text-primary"}`}
+            >
               <ShieldAlert className="size-10" strokeWidth={1.6} />
             </div>
             <h1 className="mt-5 font-display text-2xl font-extrabold tracking-tight">
@@ -586,7 +615,7 @@ function TitleDetailsPage() {
                   triggerHaptic("light");
                   setPinGateOpen(true);
                 }}
-                className="flex h-14 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground transition active:scale-[0.98]"
+                className={`flex h-14 items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.98] ${cinema ? "bg-white text-black" : "bg-primary text-primary-foreground"}`}
               >
                 {t("Enter 18+ PIN")}
               </button>
@@ -596,7 +625,7 @@ function TitleDetailsPage() {
                   triggerHaptic("light");
                   void navigate({ to: "/" });
                 }}
-                className="flex h-14 items-center justify-center rounded-full bg-foreground/[0.07] text-base font-semibold transition active:scale-[0.98]"
+                className={`flex h-14 items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.98] ${cinema ? "bg-white/[0.09]" : "bg-foreground/[0.07]"}`}
               >
                 {t("Return to Home")}
               </button>
@@ -695,6 +724,98 @@ function TitleDetailsPage() {
     },
     ...(hasRating ? [{ label: t("Rating"), value: t("{rating} / 10 on TMDB", { rating }) }] : []),
   ];
+
+  // The player and the PIN sheet are the same for both skins.
+  const overlays = (
+    <>
+      {/* Redesigned Stream Player Modal */}
+      {activePlayer && (
+        <StreamPlayerModal
+          id={id}
+          title={name}
+          mediaType={mediaType}
+          backdrop={data.backdrop_path ?? data.poster_path}
+          season={selectedSeason}
+          episode={activePlayer.episode ?? selectedEpisode}
+          totalEpisodes={data.number_of_episodes ?? episodes.length}
+          episodesList={episodes}
+          onSelectEpisode={(epNumber) => {
+            setSelectedEpisode(epNumber);
+            setLastWatched({ season: selectedSeason, episode: epNumber });
+            setActivePlayer({ key: activePlayer.key, episode: epNumber });
+          }}
+          close={() => setActivePlayer(null)}
+          isSaved={saved}
+          onToggleWatchlist={toggleSaved}
+        />
+      )}
+
+      {/* PIN gate sheet — appears when mature content is opened without bypass */}
+      <PinGateSheet
+        open={pinGateOpen}
+        mode="verify"
+        context={t("Enter your 4–8 digit access PIN to view this mature title.")}
+        onOpenChange={(open) => {
+          setPinGateOpen(open);
+          if (!open && canAccessAdultContent()) setBypassTick((n) => n + 1);
+        }}
+        onSuccess={() => {
+          setPinGateOpen(false);
+          setBypassTick((n) => n + 1);
+        }}
+      />
+    </>
+  );
+
+  if (cinema) {
+    return (
+      <main className="min-h-screen bg-black text-white">
+        <CinemaTitle
+          name={name}
+          mediaType={mediaType}
+          imageBase={IMAGE_BASE}
+          heroPath={heroPath}
+          overview={overview}
+          genres={(data.genres ?? []).map((genre) => genre.name)}
+          year={year}
+          rating={rating}
+          voteCount={data.vote_count}
+          maturityRating={data.maturity_rating}
+          lengthLabel={lengthLabel}
+          saved={saved}
+          playLabel={tvPlayLabel}
+          onPlay={() => play(type === "tv" ? selectedEpisode : undefined)}
+          onToggleSaved={() => void toggleSaved()}
+          {...(mediaType === "tv"
+            ? { onPlan: () => void navigate({ to: "/calendar/plan/$id", params: { id } }) }
+            : {})}
+          onBack={goBack}
+          onShare={handleShare}
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          seasons={seasons.map((season) => season.season_number)}
+          selectedSeason={selectedSeason}
+          onSelectSeason={(season) => {
+            setSelectedSeason(season);
+            setSelectedEpisode(1);
+          }}
+          episodes={episodes}
+          episodesLoading={episodesLoading}
+          selectedEpisode={selectedEpisode}
+          lastWatchedEpisode={lastEpisodeInSeason}
+          onPlayEpisode={(episode) => {
+            setSelectedEpisode(episode);
+            play(episode);
+          }}
+          cast={cast}
+          details={detailRows}
+          moreLikeThis={moreLikeThis}
+        />
+        {overlays}
+      </main>
+    );
+  }
 
   return (
     <main className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
@@ -1075,42 +1196,7 @@ function TitleDetailsPage() {
         )}
       </div>
 
-      {/* Redesigned Stream Player Modal */}
-      {activePlayer && (
-        <StreamPlayerModal
-          id={id}
-          title={name}
-          mediaType={mediaType}
-          backdrop={data.backdrop_path ?? data.poster_path}
-          season={selectedSeason}
-          episode={activePlayer.episode ?? selectedEpisode}
-          totalEpisodes={data.number_of_episodes ?? episodes.length}
-          episodesList={episodes}
-          onSelectEpisode={(epNumber) => {
-            setSelectedEpisode(epNumber);
-            setLastWatched({ season: selectedSeason, episode: epNumber });
-            setActivePlayer({ key: activePlayer.key, episode: epNumber });
-          }}
-          close={() => setActivePlayer(null)}
-          isSaved={saved}
-          onToggleWatchlist={toggleSaved}
-        />
-      )}
-
-      {/* PIN gate sheet — appears when mature content is opened without bypass */}
-      <PinGateSheet
-        open={pinGateOpen}
-        mode="verify"
-        context={t("Enter your 4–8 digit access PIN to view this mature title.")}
-        onOpenChange={(open) => {
-          setPinGateOpen(open);
-          if (!open && canAccessAdultContent()) setBypassTick((n) => n + 1);
-        }}
-        onSuccess={() => {
-          setPinGateOpen(false);
-          setBypassTick((n) => n + 1);
-        }}
-      />
+      {overlays}
     </main>
   );
 }
