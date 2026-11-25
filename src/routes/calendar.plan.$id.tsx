@@ -7,6 +7,8 @@ import { tmdbFetch } from "../lib/tmdb-client";
 import { posterUrl } from "../lib/tmdb-browse";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles } from "../lib/profiles-supabase";
+import { CinemaPlan } from "../components/cinema/CinemaPlan";
+import { useCinemaSkin } from "../lib/skin";
 import {
   addDays,
   buildSchedule,
@@ -88,6 +90,7 @@ function PlanPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const { activeProfile } = useProfiles();
+  const cinema = useCinemaSkin();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["watch-plan-episodes", id],
     queryFn: () => loadEpisodes(id),
@@ -141,6 +144,33 @@ function PlanPage() {
   const field =
     "h-12 w-full rounded-2xl border border-foreground/15 bg-surface px-4 text-base outline-none focus:border-primary";
   const label = "mb-2 block text-sm font-semibold text-foreground/80";
+
+  if (cinema) {
+    return (
+      <CinemaPlan
+        loading={isLoading}
+        error={isError}
+        nothingAired={Boolean(data) && episodes.length === 0}
+        show={data ? { name: data.show.name, posterPath: data.show.poster_path } : null}
+        episodes={episodes}
+        unaired={data?.unaired ?? 0}
+        startDate={startDate}
+        onStartDate={setStartDate}
+        days={days}
+        onToggleDay={toggleDay}
+        mode={mode}
+        onMode={setMode}
+        perDayPick={perDayPick}
+        onPerDayPick={setPerDayPick}
+        endDate={endDate}
+        onEndDate={setEndDate}
+        perDay={perDay}
+        schedule={schedule}
+        busiest={busiest}
+        onSave={save}
+      />
+    );
+  }
 
   return (
     <PageShell title={t("Plan to watch")} width="max-w-3xl">
