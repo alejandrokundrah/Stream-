@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
-import { Bell, ChevronRight } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Bell, ChevronLeft, ChevronRight } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
 import { useProfileSettings } from "../../lib/settings-supabase";
 import { useProfiles } from "../../lib/profiles-supabase";
@@ -127,5 +127,52 @@ export function CinemaSeeAll({ to }: { to: "/profile" | "/explore" | "/movies" |
       {t("See All")}
       <ChevronRight className="size-5" strokeWidth={2.4} />
     </Link>
+  );
+}
+
+/** Round back button for screens that are opened from another one (not a bottom-bar tab). */
+export function CinemaBackButton() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      aria-label={t("Go back")}
+      onClick={() => {
+        triggerHaptic("light");
+        if (window.history.length > 1) window.history.back();
+        else void navigate({ to: "/" });
+      }}
+      className="flex size-[52px] items-center justify-center rounded-full bg-white/[0.09] transition active:scale-90"
+    >
+      <ChevronLeft className="size-7" strokeWidth={2.2} />
+    </button>
+  );
+}
+
+/** Genre / category pill: white when chosen, soft grey otherwise. */
+export function CinemaChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={() => {
+        triggerHaptic("selection");
+        onClick();
+      }}
+      className={`shrink-0 rounded-full px-5 py-2.5 text-[17px] font-semibold transition active:scale-95 ${
+        active ? "bg-white text-black" : "bg-white/[0.09] text-white/75"
+      }`}
+    >
+      {children}
+    </button>
   );
 }

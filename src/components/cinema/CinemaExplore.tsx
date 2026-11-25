@@ -14,7 +14,13 @@ import {
 } from "../../lib/tmdb-browse";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
-import { CinemaBell, CinemaScreen, CinemaSectionHeading, CinemaSeeAll } from "./CinemaChrome";
+import {
+  CinemaBell,
+  CinemaChip,
+  CinemaScreen,
+  CinemaSectionHeading,
+  CinemaSeeAll,
+} from "./CinemaChrome";
 
 type Filters = { allowMature: boolean; kidsOnly: boolean };
 
@@ -83,17 +89,17 @@ export function CinemaExplore() {
           aria-label={t("Categories")}
           className="no-scrollbar flex gap-2.5 overflow-x-auto px-5 pb-6 [scrollbar-width:none]"
         >
-          <Chip active={genre === null} onClick={() => setGenre(null)}>
+          <CinemaChip active={genre === null} onClick={() => setGenre(null)}>
             {t("All")}
-          </Chip>
+          </CinemaChip>
           {CATEGORIES.map((category) => (
-            <Chip
+            <CinemaChip
               key={category.id}
               active={genre === category.id}
               onClick={() => setGenre(category.id)}
             >
               {t(category.label)}
-            </Chip>
+            </CinemaChip>
           ))}
         </div>
       )}
@@ -125,32 +131,6 @@ export function CinemaExplore() {
         ))}
       </div>
     </CinemaScreen>
-  );
-}
-
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={() => {
-        triggerHaptic("selection");
-        onClick();
-      }}
-      className={`shrink-0 rounded-full px-5 py-2.5 text-[17px] font-semibold transition active:scale-95 ${
-        active ? "bg-white text-black" : "bg-white/[0.09] text-white/75"
-      }`}
-    >
-      {children}
-    </button>
   );
 }
 

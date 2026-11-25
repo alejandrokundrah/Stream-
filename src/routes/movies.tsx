@@ -16,6 +16,8 @@ import {
 import { filterMatureContent } from "../lib/library-supabase";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
+import { CinemaCatalog } from "../components/cinema/CinemaCatalog";
+import { useCinemaSkin } from "../lib/skin";
 
 import { useTranslation } from "../lib/i18n";
 export const Route = createFileRoute("/movies")({ ssr: false, component: MoviesPage });
@@ -103,6 +105,7 @@ function MoviesPage() {
   const allowMature = useAllowMature();
   const { activeProfile } = useProfiles();
   const kidsOnly = activeProfile?.isKids === true;
+  const cinema = useCinemaSkin();
 
   useEffect(() => setSelectedGenre("All"), [kidsOnly]);
 
@@ -167,6 +170,36 @@ function MoviesPage() {
       allowMature,
     );
   }, [visibleMovies, query, selectedGenre, allowMature]);
+
+  if (cinema) {
+    return (
+      <CinemaCatalog
+        title={t("Movies")}
+        type="movie"
+        searchPlaceholder={t("Search all movies…")}
+        genres={["All", ...visibleGenreOptions.map((genre) => genre.name)]}
+        genre={selectedGenre}
+        onGenre={setSelectedGenre}
+        query={query}
+        onQuery={setQuery}
+        items={filteredMovies.map((movie) => ({
+          id: movie.id,
+          title: movie.title,
+          poster: movie.poster,
+          year: movie.year,
+          genre: movie.genres[0],
+          rating: movie.rating,
+        }))}
+        loading={isLoading}
+        error={isError}
+        errorTitle={t("Movies are temporarily unavailable.")}
+        emptyTitle={t("No movies match that search.")}
+        loadMoreRef={loadMoreRef}
+        loadingMore={isFetchingNextPage}
+        loadMoreLabel="Loading more movies…"
+      />
+    );
+  }
 
   return (
     <PageShell title={t("Movies")}>
