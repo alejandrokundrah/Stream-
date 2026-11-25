@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { getDisplayMode, setDisplayMode, type DisplayMode } from "../lib/display-mode";
+import { SKIN_OPTIONS, setSkin, useSkin } from "../lib/skin";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { supabase } from "../lib/supabase";
 import {
@@ -273,6 +274,28 @@ function Panel({
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * Chooses the look of the phone screens. It is saved on this device (not per profile) and takes
+ * effect immediately; desktop and TV keep the classic layout.
+ */
+function SkinField() {
+  const { t } = useTranslation();
+  const skin = useSkin();
+  return (
+    <>
+      <SelectField
+        label={t("Skin")}
+        value={skin}
+        options={SKIN_OPTIONS}
+        onChange={(value) => setSkin(value === "cinema" ? "cinema" : "classic")}
+      />
+      <p className="px-4 pb-3 text-xs text-muted-foreground">
+        {t("Cinema is a dark, poster-first design for Home, Collection and Profile on phones.")}
+      </p>
+    </>
   );
 }
 
@@ -1082,6 +1105,9 @@ function SectionContent({
               checked={settings.reduce_motion}
               onChange={(value) => void update({ reduce_motion: value })}
             />
+          </Group>
+          <Group title={t("Skin")}>
+            <SkinField />
           </Group>
           <Group title={t("Screen")}>
             <DisplayModeField />

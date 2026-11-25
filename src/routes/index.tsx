@@ -21,6 +21,8 @@ import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { useProfiles } from "../lib/profiles-supabase";
 import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings-supabase";
 import { useTranslation } from "../lib/i18n";
+import { CinemaHome } from "../components/cinema/CinemaHome";
+import { useCinemaSkin } from "../lib/skin";
 
 /** How long the router may wait for the first batch of titles before showing Home without them. */
 const HOME_LOADER_TIMEOUT_MS = 3500;
@@ -77,8 +79,13 @@ export const Route = createFileRoute("/")({
         ]
       : [],
   }),
-  component: StreamApp,
+  component: HomeRoute,
 });
+
+/** The Cinema skin has its own phone Home; everything else (and desktop/TV) uses the classic one. */
+function HomeRoute() {
+  return useCinemaSkin() ? <CinemaHome /> : <StreamApp />;
+}
 
 type Title = {
   id: number;

@@ -14,8 +14,14 @@ import {
 } from "../components/page";
 import { posterUrl } from "../lib/tmdb-browse";
 import { useTranslation } from "../lib/i18n";
+import { CinemaCollection } from "../components/cinema/CinemaCollection";
+import { useCinemaSkin } from "../lib/skin";
 
-export const Route = createFileRoute("/watchlist")({ component: WatchlistPage });
+export const Route = createFileRoute("/watchlist")({ component: WatchlistRoute });
+
+function WatchlistRoute() {
+  return useCinemaSkin() ? <CinemaCollection /> : <WatchlistPage />;
+}
 
 function WatchlistPage() {
   const { t } = useTranslation();

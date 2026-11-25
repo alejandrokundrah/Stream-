@@ -5,6 +5,8 @@ import { WatchlistIcon } from "./WatchlistIcon";
 import { triggerHaptic } from "../lib/haptics";
 import { isProfileFlowPath, useProfiles } from "../lib/profiles";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
+import { CinemaNavBar } from "./cinema/CinemaNavBar";
 
 const tabs = [
   { label: "Home", href: "/", icon: LayoutGrid, match: (path: string) => path === "/" },
@@ -47,12 +49,14 @@ export function MobileNavBar() {
   const pathname = useLocation().pathname;
   const { isKids } = useProfiles();
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const visibleTabs = tabs.filter((tab) => !(isKids && "hideForKids" in tab && tab.hideForKids));
 
   // The profile screens are full-screen, with their own buttons at the bottom.
   if (isProfileFlowPath(pathname)) return null;
   // The Videos page has its own bottom bar.
   if (pathname.startsWith("/videos")) return null;
+  if (cinema) return <CinemaNavBar />;
 
   return (
     <nav
