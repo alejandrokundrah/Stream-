@@ -146,6 +146,17 @@ export function planToIcs(plan: WatchPlan): string {
 const keyFor = (profileId: string | undefined) => `streamplus:watch-plans:${profileId ?? "guest"}`;
 const CHANGED = "streamplus:watch-plans-changed";
 
+/** Saves the plan as an .ics calendar file, so it can be added to a phone or desktop calendar. */
+export function downloadPlan(plan: WatchPlan) {
+  const blob = new Blob([planToIcs(plan)], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${plan.title.replace(/[^\w]+/g, "-")}-watch-calendar.ics`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function readPlans(profileId: string | undefined): WatchPlan[] {
   try {
     const raw = localStorage.getItem(keyFor(profileId));

@@ -4,13 +4,15 @@ import { CalendarDays, Check, Download, Play, Trash2 } from "lucide-react";
 import { PageShell, StateMessage } from "../components/page";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles } from "../lib/profiles-supabase";
+import { CinemaCalendar } from "../components/cinema/CinemaCalendar";
+import { useCinemaSkin } from "../lib/skin";
 import {
   buildSchedule,
   deletePlan,
+  downloadPlan,
   episodeKey,
   formatDay,
   formatMinutes,
-  planToIcs,
   toDateString,
   toggleDone,
   totalMinutes,
@@ -26,17 +28,11 @@ export const Route = createFileRoute("/calendar/")({
       { name: "description", content: "Your day-by-day plan for finishing a series." },
     ],
   }),
-  component: CalendarPage,
+  component: CalendarRoute,
 });
 
-function download(plan: WatchPlan) {
-  const blob = new Blob([planToIcs(plan)], { type: "text/calendar;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${plan.title.replace(/[^\w]+/g, "-")}-watch-calendar.ics`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+function CalendarRoute() {
+  return useCinemaSkin() ? <CinemaCalendar /> : <CalendarPage />;
 }
 
 function PlanCard({ plan, profileId }: { plan: WatchPlan; profileId: string | undefined }) {
@@ -68,7 +64,7 @@ function PlanCard({ plan, profileId }: { plan: WatchPlan; profileId: string | un
             <button
               type="button"
               aria-label={`Download ${plan.title} calendar file`}
-              onClick={() => download(plan)}
+              onClick={() => downloadPlan(plan)}
               className="flex size-10 items-center justify-center rounded-full hover:bg-foreground/10 active:scale-90"
             >
               <Download className="size-5" />
