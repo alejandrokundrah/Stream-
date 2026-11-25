@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Bell, ChevronRight } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
 import { useProfileSettings } from "../../lib/settings-supabase";
 import { useProfiles } from "../../lib/profiles-supabase";
@@ -111,5 +112,20 @@ export function CinemaSectionHeading({
       </h2>
       {action}
     </div>
+  );
+}
+
+/** "See All >" link that sits at the right of a section heading. */
+export function CinemaSeeAll({ to }: { to: "/profile" | "/explore" | "/movies" | "/series" }) {
+  const { t } = useTranslation();
+  return (
+    <Link
+      to={to}
+      onClick={() => triggerHaptic("light")}
+      className="flex items-center gap-1 text-[17px] font-semibold text-white transition active:opacity-60"
+    >
+      {t("See All")}
+      <ChevronRight className="size-5" strokeWidth={2.4} />
+    </Link>
   );
 }

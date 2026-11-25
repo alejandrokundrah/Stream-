@@ -8,6 +8,9 @@ import { FeaturedCarousel, PosterRail, PosterRailSkeleton, SectionBar } from "..
 import { useAllowMature } from "../lib/mature";
 import { useTranslation } from "../lib/i18n";
 import { useProfiles } from "../lib/profiles-supabase";
+import { EXPLORE_RAILS, EXPLORE_STALE } from "../lib/explore-rails";
+import { CinemaExplore } from "../components/cinema/CinemaExplore";
+import { useCinemaSkin } from "../lib/skin";
 import {
   applyBrowseFilters,
   CATEGORIES,
@@ -26,41 +29,16 @@ export const Route = createFileRoute("/explore")({
       },
     ],
   }),
-  component: ExplorePage,
+  component: ExploreRoute,
 });
 
-const RAILS = [
-  {
-    key: "action",
-    label: "Action & Thrillers",
-    media: "movie",
-    params: "with_genres=28&sort_by=popularity.desc",
-    href: "/movies",
-  },
-  {
-    key: "scifi",
-    label: "Sci-Fi & Cyberpunk",
-    media: "movie",
-    params: "with_genres=878&sort_by=popularity.desc",
-    href: "/movies",
-  },
-  {
-    key: "anime",
-    label: "Anime & Fantasy",
-    media: "tv",
-    params: "with_genres=16&with_original_language=ja&sort_by=popularity.desc",
-    href: "/series",
-  },
-  {
-    key: "horror",
-    label: "Horror & Suspense",
-    media: "movie",
-    params: "with_genres=27&sort_by=popularity.desc",
-    href: "/movies",
-  },
-] as const;
+function ExploreRoute() {
+  return useCinemaSkin() ? <CinemaExplore /> : <ExplorePage />;
+}
 
-const STALE = 1000 * 60 * 30;
+const RAILS = EXPLORE_RAILS;
+
+const STALE = EXPLORE_STALE;
 
 function withPoster(titles: BrowseTitle[]) {
   return titles.filter((title) => title.poster).slice(0, 20);

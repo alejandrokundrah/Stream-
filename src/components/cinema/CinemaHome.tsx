@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { tmdbFetch } from "../../lib/tmdb-client";
 import { loadHistory, removeFromHistory, type LibraryEntry } from "../../lib/library-supabase";
 import {
@@ -17,7 +17,7 @@ import { useProfileSettings } from "../../lib/settings-supabase";
 import { useAllowMature } from "../../lib/mature";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
-import { CinemaBell, CinemaScreen, CinemaSectionHeading } from "./CinemaChrome";
+import { CinemaBell, CinemaScreen, CinemaSectionHeading, CinemaSeeAll } from "./CinemaChrome";
 
 const STALE = 1000 * 60 * 30;
 
@@ -140,20 +140,6 @@ function CategoryMenu() {
   );
 }
 
-function SeeAll({ to }: { to: "/profile" | "/explore" }) {
-  const { t } = useTranslation();
-  return (
-    <Link
-      to={to}
-      onClick={() => triggerHaptic("light")}
-      className="flex items-center gap-1 text-[17px] font-semibold text-white transition active:opacity-60"
-    >
-      {t("See All")}
-      <ChevronRight className="size-5" strokeWidth={2.4} />
-    </Link>
-  );
-}
-
 /* ── Continue Watching: tall posters with a progress bar ──────────────────── */
 
 function ContinueWatching() {
@@ -185,7 +171,7 @@ function ContinueWatching() {
 
   return (
     <section>
-      <CinemaSectionHeading title={t("Continue Watching")} action={<SeeAll to="/profile" />} />
+      <CinemaSectionHeading title={t("Continue Watching")} action={<CinemaSeeAll to="/profile" />} />
       <div className="touch-rail no-scrollbar mt-4 flex gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
         {items.map((item) => (
           <ContinueCard
@@ -314,7 +300,7 @@ function Upcoming({ filters }: { filters: { allowMature: boolean; kidsOnly: bool
 
   return (
     <section>
-      <CinemaSectionHeading title={t("Upcoming")} action={<SeeAll to="/explore" />} />
+      <CinemaSectionHeading title={t("Upcoming")} action={<CinemaSeeAll to="/explore" />} />
       <div className="touch-rail no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
         {items.map((title) => {
           const label = monthLabel(title.releaseDate);
@@ -359,7 +345,7 @@ function Animations({ filters }: { filters: { allowMature: boolean; kidsOnly: bo
 
   return (
     <section>
-      <CinemaSectionHeading title={t("Animations")} action={<SeeAll to="/explore" />} />
+      <CinemaSectionHeading title={t("Animations")} action={<CinemaSeeAll to="/explore" />} />
       <div className="touch-rail no-scrollbar mt-4 flex gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
         {items.map((title) => (
           <Link
