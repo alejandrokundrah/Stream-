@@ -12,6 +12,8 @@ import { useProfiles, type StreamProfile } from "../lib/profiles-supabase";
 import { tmdbFetch } from "../lib/tmdb-client";
 
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
+import { CinemaChooseProfile } from "./cinema/CinemaChooseProfile";
 type HeroRow = { poster_path?: string | null; adult?: boolean };
 
 /**
@@ -118,6 +120,7 @@ function ActionTile({
 
 export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string | undefined }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const navigate = useNavigate();
   const { profiles, activeProfile, loading, canAddProfile, setActiveProfile, profileNeedsPin } =
     useProfiles();
@@ -222,6 +225,60 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
     triggerHaptic("light");
     window.history.back();
   };
+
+  const overlays = (
+    <>
+      {pinFor && (
+        <ProfilePinSheet
+          mode="verify"
+          {...(pinForHasPin ? { target: pinFor.profile.id } : {})}
+          title={`Enter ${pinFor.profile.name}'s PIN`}
+          description={
+            pinForHasPin
+              ? `Enter the secret PIN to open ${pinFor.profile.name}.`
+              : `Enter the parental PIN to open ${pinFor.profile.name}.`
+          }
+          onClose={() => setPinFor(null)}
+          onSuccess={() => {
+            const { profile } = pinFor;
+            setPinFor(null);
+            void enter(profile, true);
+          }}
+        />
+      )}
+
+      {kidsIntro && (
+        <KidsIntro profile={kidsIntro} onDone={() => void navigate({ to: "/", replace: true })} />
+      )}
+    </>
+  );
+
+  if (cinema) {
+    return (
+      <>
+        <CinemaChooseProfile
+          profiles={profiles}
+          selectedId={selected.id}
+          loading={loading}
+          managing={managing}
+          canAdd={canAddProfile}
+          canGoBack={canGoBack}
+          entering={entering}
+          exiting={exiting}
+          error={error}
+          onPress={(profile) => void press(profile)}
+          onAdd={() => {
+            triggerHaptic("light");
+            void navigate({ to: "/profiles/new" });
+          }}
+          onToggleManage={() => setManaging((value) => !value)}
+          onGoBack={goBack}
+          onLetsGo={() => void letsGo()}
+        />
+        {overlays}
+      </>
+    );
+  }
 
   return (
     <main
@@ -353,28 +410,7 @@ export function ChooseProfileScreen({ preselectedId }: { preselectedId?: string 
         </div>
       </section>
 
-      {pinFor && (
-        <ProfilePinSheet
-          mode="verify"
-          {...(pinForHasPin ? { target: pinFor.profile.id } : {})}
-          title={`Enter ${pinFor.profile.name}'s PIN`}
-          description={
-            pinForHasPin
-              ? `Enter the secret PIN to open ${pinFor.profile.name}.`
-              : `Enter the parental PIN to open ${pinFor.profile.name}.`
-          }
-          onClose={() => setPinFor(null)}
-          onSuccess={() => {
-            const { profile } = pinFor;
-            setPinFor(null);
-            void enter(profile, true);
-          }}
-        />
-      )}
-
-      {kidsIntro && (
-        <KidsIntro profile={kidsIntro} onDone={() => void navigate({ to: "/", replace: true })} />
-      )}
+      {overlays}
     </main>
   );
 }
