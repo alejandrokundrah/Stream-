@@ -17,7 +17,7 @@ import { filterMatureContent } from "../lib/library-supabase";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
 import { CinemaCatalog } from "../components/cinema/CinemaCatalog";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 
 import { useTranslation } from "../lib/i18n";
 export const Route = createFileRoute("/series")({ ssr: false, component: SeriesPage });

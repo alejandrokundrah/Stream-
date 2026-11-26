@@ -46,7 +46,7 @@ export function CinemaDesktopHome<T extends CinemaHeroTitle>({
   return (
     <div className="cinema-settings min-h-screen bg-black pb-16 text-white fade-up">
       <MobileHeader />
-      <main id="top" className="pb-8">
+      <main id="top" className="px-5 pb-8">
         <Hero
           titles={titles}
           index={index}
@@ -89,7 +89,7 @@ function Hero<T extends CinemaHeroTitle>({
   return (
     <section
       aria-label={t("Featured titles")}
-      className="relative isolate mx-10 h-[34rem] overflow-hidden rounded-[32px] bg-[#121212]"
+      className="relative isolate h-[34rem] overflow-hidden rounded-[32px] bg-[#121212]"
     >
       <img
         key={hero.id}

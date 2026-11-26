@@ -10,7 +10,7 @@ import { useTranslation } from "../lib/i18n";
 import { useProfiles } from "../lib/profiles-supabase";
 import { EXPLORE_RAILS, EXPLORE_STALE } from "../lib/explore-rails";
 import { CinemaExplore } from "../components/cinema/CinemaExplore";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import { NetworkRailPage } from "../components/NetworkRailPage";
 import { findNetworkRail } from "../lib/kids-home";
 import {

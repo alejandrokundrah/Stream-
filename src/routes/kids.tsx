@@ -15,7 +15,7 @@ import {
   StateMessage,
 } from "../components/page";
 import { CinemaCatalog } from "../components/cinema/CinemaCatalog";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 
 export const Route = createFileRoute("/kids")({ component: KidsPage });
 

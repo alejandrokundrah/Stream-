@@ -6,7 +6,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { SearchPillLink } from "../components/SearchPill";
 import { TitleRow } from "../components/browse";
 import { CinemaTopSearches } from "../components/cinema/CinemaTopSearches";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
 import { useTranslation } from "../lib/i18n";

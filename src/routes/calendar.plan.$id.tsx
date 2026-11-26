@@ -8,7 +8,7 @@ import { posterUrl } from "../lib/tmdb-browse";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles } from "../lib/profiles-supabase";
 import { CinemaPlan } from "../components/cinema/CinemaPlan";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import {
   addDays,
   buildSchedule,

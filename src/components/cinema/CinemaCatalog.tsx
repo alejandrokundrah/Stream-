@@ -115,7 +115,7 @@ export function CinemaCatalog({
       )}
 
       {loading && (
-        <div className="grid grid-cols-3 gap-3 px-5" aria-hidden="true">
+        <div className="grid grid-cols-3 gap-3 px-5 desk:grid-cols-6 desk:gap-5" aria-hidden="true">
           {Array.from({ length: 12 }).map((_, index) => (
             <div key={index}>
               <div className="aspect-[0.67] animate-pulse rounded-[22px] bg-white/[0.07]" />
@@ -130,7 +130,7 @@ export function CinemaCatalog({
       {!loading && !error && items.length === 0 && <CinemaMessage title={emptyTitle} />}
 
       {items.length > 0 && (
-        <div className="grid grid-cols-3 gap-x-3 gap-y-6 px-5">
+        <div className="grid grid-cols-3 gap-x-3 gap-y-6 px-5 desk:grid-cols-6 desk:gap-x-5 desk:gap-y-8">
           {items.map((item) => (
             <Link
               key={item.id}

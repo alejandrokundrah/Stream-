@@ -5,7 +5,7 @@ import { PageShell, StateMessage } from "../components/page";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles } from "../lib/profiles-supabase";
 import { CinemaCalendar } from "../components/cinema/CinemaCalendar";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import {
   buildSchedule,
   deletePlan,

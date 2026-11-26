@@ -134,7 +134,7 @@ export function CinemaCollection() {
             <div
               className={
                 expanded
-                  ? "mt-4 grid grid-cols-3 gap-3"
+                  ? "mt-4 grid grid-cols-3 gap-3 desk:grid-cols-6 desk:gap-5"
                   : "touch-rail no-scrollbar mt-4 flex gap-3 overflow-x-auto [scrollbar-width:none]"
               }
             >

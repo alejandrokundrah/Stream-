@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ProfileSettingsHub } from "../components/ProfileSettingsHub";
 import { CinemaProfile } from "../components/cinema/CinemaProfile";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 
 export const Route = createFileRoute("/profile")({
   // `?settings=true` opens the settings hub from the Cinema profile screen.

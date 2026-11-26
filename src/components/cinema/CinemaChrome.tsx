@@ -7,6 +7,7 @@ import { useProfiles } from "../../lib/profiles-supabase";
 import { useNotifications } from "../../lib/use-notifications";
 import { useTranslation } from "../../lib/i18n";
 import { CinemaNotificationsSheet } from "./CinemaNotificationsSheet";
+import { MobileHeader } from "../MobileHeader";
 
 /**
  * Pieces shared by the Cinema skin screens. The skin always draws on black, whatever the app theme
@@ -16,8 +17,12 @@ import { CinemaNotificationsSheet } from "./CinemaNotificationsSheet";
 /** Full-screen black canvas that leaves room for the bottom bar and the phone's top inset. */
 export function CinemaScreen({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-black pb-36 pt-[max(0.75rem,env(safe-area-inset-top))] text-white fade-up">
-      <div className="mx-auto max-w-xl">{children}</div>
+    <div className="cinema-settings min-h-screen bg-black pb-36 pt-[max(0.75rem,env(safe-area-inset-top))] text-white fade-up desk:pb-14 desk:pt-0">
+      {/* Laptops and TVs: the usual top bar, since there is no bottom bar there. */}
+      <div className="hidden desk:block">
+        <MobileHeader />
+      </div>
+      <div className="mx-auto max-w-xl desk:max-w-[96rem] desk:px-5 desk:pt-6">{children}</div>
     </div>
   );
 }
@@ -53,7 +58,7 @@ export function CinemaBell() {
           triggerHaptic("light");
           setOpen(true);
         }}
-        className="relative flex size-11 shrink-0 items-center justify-center rounded-full text-white transition active:scale-90"
+        className="relative flex size-11 shrink-0 items-center justify-center rounded-full text-white transition active:scale-90 desk:hidden"
       >
         <Bell className="size-[30px]" strokeWidth={1.9} />
         {unreadCount > 0 && (
@@ -95,7 +100,7 @@ export function CinemaBell() {
 /** Section title row: "Continue Watching ........ See All >". */
 export function CinemaSectionHeading({ title, action }: { title: string; action?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between px-5 desk:px-10">
+    <div className="flex items-center justify-between px-5">
       <h2 className="text-[26px] font-semibold leading-tight tracking-tight text-white/60 desk:text-[28px]">
         {title}
       </h2>
@@ -130,7 +135,7 @@ export function CinemaRail({
     <div className="group/rail relative mt-4">
       <div
         ref={ref}
-        className={`touch-rail no-scrollbar flex overflow-x-auto px-5 [scrollbar-width:none] desk:px-10 ${className}`}
+        className={`touch-rail no-scrollbar flex overflow-x-auto px-5 [scrollbar-width:none] ${className}`}
       >
         {children}
       </div>

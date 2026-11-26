@@ -85,6 +85,14 @@ export function useCinemaSkin(): boolean {
   return skin === "cinema" && !desktop;
 }
 
+/**
+ * True whenever the Cinema skin is selected, on any device. Screens that were redesigned to work
+ * at every size use this one; screens that still only have a phone version use useCinemaSkin().
+ */
+export function useCinemaSkinAnywhere(): boolean {
+  return useSkin() === "cinema";
+}
+
 /** True when the Cinema skin is selected and this is a laptop, desktop or TV layout. */
 export function useCinemaDesktop(): boolean {
   const skin = useSkin();

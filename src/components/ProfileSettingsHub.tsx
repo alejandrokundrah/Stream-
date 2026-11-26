@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { getDisplayMode, setDisplayMode, type DisplayMode } from "../lib/display-mode";
-import { SKIN_OPTIONS, setSkin, useCinemaSkin, useSkin } from "../lib/skin";
+import { SKIN_OPTIONS, setSkin, useCinemaSkinAnywhere as useCinemaSkin, useSkin } from "../lib/skin";
 import { CinemaAppBar } from "./cinema/CinemaChrome";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { supabase } from "../lib/supabase";

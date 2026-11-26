@@ -17,6 +17,7 @@ import { useTranslation } from "../../lib/i18n";
 import {
   CinemaBell,
   CinemaChip,
+  CinemaRail,
   CinemaScreen,
   CinemaSectionHeading,
   CinemaSeeAll,
@@ -146,7 +147,7 @@ function RailSkeleton({ large = false }: { large?: boolean }) {
           key={index}
           className={`shrink-0 animate-pulse bg-white/[0.07] ${
             large
-              ? "aspect-[0.83] w-[44vw] max-w-[220px] rounded-[28px]"
+              ? "aspect-[0.83] w-[44vw] max-w-[220px] rounded-[28px] desk:w-60 desk:max-w-none"
               : "aspect-[0.78] w-[22vw] min-w-[92px] max-w-[130px] rounded-[20px]"
           }`}
         />
@@ -172,7 +173,7 @@ function FeaturedRail({ titles }: { titles: BrowseTitle[] }) {
           return (
             <div
               key={`${title.type}-${title.id}`}
-              className="relative aspect-[1.05] w-[84vw] max-w-[420px] shrink-0 snap-start overflow-hidden rounded-[32px] bg-[#1a1a1a]"
+              className="relative aspect-[1.05] w-[84vw] max-w-[420px] shrink-0 desk:aspect-[1.6] desk:w-[38rem] desk:max-w-none snap-start overflow-hidden rounded-[32px] bg-[#1a1a1a]"
             >
               <Link
                 {...open}
@@ -219,7 +220,7 @@ function FeaturedRail({ titles }: { titles: BrowseTitle[] }) {
 /** Large rounded posters, like Upcoming on Home. */
 function BigPosterRail({ titles }: { titles: BrowseTitle[] }) {
   return (
-    <div className="touch-rail no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
+    <CinemaRail className="snap-x snap-mandatory gap-3">
       {titles.map((title) => (
         <Link
           key={`${title.type}-${title.id}`}
@@ -227,7 +228,7 @@ function BigPosterRail({ titles }: { titles: BrowseTitle[] }) {
           params={{ id: String(title.id), type: title.type }}
           aria-label={title.name}
           onClick={() => triggerHaptic("light")}
-          className="relative block aspect-[0.83] w-[44vw] max-w-[220px] shrink-0 snap-start overflow-hidden rounded-[28px] bg-white/[0.08] transition active:scale-[0.97]"
+          className="relative block aspect-[0.83] w-[44vw] max-w-[220px] shrink-0 desk:w-60 desk:max-w-none snap-start overflow-hidden rounded-[28px] bg-white/[0.08] transition active:scale-[0.97]"
         >
           <img src={title.poster ?? ""} alt="" loading="lazy" className="size-full object-cover" />
           {title.rating && (
@@ -238,7 +239,7 @@ function BigPosterRail({ titles }: { titles: BrowseTitle[] }) {
           )}
         </Link>
       ))}
-    </div>
+    </CinemaRail>
   );
 }
 
@@ -269,7 +270,7 @@ function GenreRail({
       {isLoading ? (
         <RailSkeleton />
       ) : (
-        <div className="touch-rail no-scrollbar mt-4 flex gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
+        <CinemaRail className="gap-3">
           {titles.map((title) => (
             <Link
               key={`${title.type}-${title.id}`}
@@ -277,7 +278,7 @@ function GenreRail({
               params={{ id: String(title.id), type: title.type }}
               aria-label={title.name}
               onClick={() => triggerHaptic("light")}
-              className="block aspect-[0.78] w-[22vw] min-w-[92px] max-w-[130px] shrink-0 overflow-hidden rounded-[20px] bg-white/[0.08] transition active:scale-95"
+              className="block aspect-[0.78] w-[22vw] min-w-[92px] max-w-[130px] shrink-0 desk:w-40 desk:max-w-none overflow-hidden rounded-[20px] bg-white/[0.08] transition active:scale-95"
             >
               <img
                 src={title.poster ?? ""}
@@ -287,7 +288,7 @@ function GenreRail({
               />
             </Link>
           ))}
-        </div>
+        </CinemaRail>
       )}
     </section>
   );

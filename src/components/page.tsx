@@ -5,7 +5,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "./MobileHeader";
 import { ScreenHeader } from "./ScreenHeader";
 import { useTranslation } from "../lib/i18n";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import { CinemaAppBar } from "./cinema/CinemaChrome";
 import { CinemaThemeProvider, useCinemaTheme } from "../lib/cinema-theme";
 
@@ -158,7 +158,8 @@ export function ChipRow({
 const GRID =
   "grid grid-cols-3 gap-3 px-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 desk:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] desk:gap-5";
 
-const CINEMA_GRID = "grid grid-cols-2 gap-3.5 px-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
+const CINEMA_GRID =
+  "grid grid-cols-2 gap-3.5 px-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 desk:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] desk:gap-5";
 
 export function PosterGrid({ children }: { children: ReactNode }) {
   const cinema = useCinemaTheme();

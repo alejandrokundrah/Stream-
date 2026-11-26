@@ -15,7 +15,7 @@ import {
 import { posterUrl } from "../lib/tmdb-browse";
 import { useTranslation } from "../lib/i18n";
 import { CinemaCollection } from "../components/cinema/CinemaCollection";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 
 export const Route = createFileRoute("/watchlist")({ component: WatchlistRoute });
 

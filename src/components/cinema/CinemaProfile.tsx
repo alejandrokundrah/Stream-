@@ -200,7 +200,7 @@ function PosterGrid({
   if (items.length === 0) return <Empty text={empty} />;
 
   return (
-    <ul className="grid grid-cols-2 gap-3">
+    <ul className="grid grid-cols-2 gap-3 desk:grid-cols-5 desk:gap-5">
       {items.map((item) => {
         const image = posterUrl(item.posterPath);
         return (
@@ -245,7 +245,7 @@ function FavoriteChannels({ items }: { items: LiveFavoriteEntry[] }) {
     return <Empty icon={Tv} text={t("Channels you favourite in Live TV will show up here.")} />;
   }
   return (
-    <ul className="grid grid-cols-2 gap-3">
+    <ul className="grid grid-cols-2 gap-3 desk:grid-cols-5 desk:gap-5">
       {items.map((channel) => (
         <li key={channel.channelId}>
           <Link

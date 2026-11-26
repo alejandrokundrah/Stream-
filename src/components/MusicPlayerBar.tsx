@@ -11,7 +11,7 @@ import { triggerHaptic } from "../lib/haptics";
 import type { MusicTrack } from "../lib/music-types";
 
 import { useTranslation } from "../lib/i18n";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 /** Current position and length of the playing track, refreshed twice a second. */
 function useTrackTime(active: boolean) {
   const { getTime, current } = useMusicPlayer();
@@ -363,7 +363,7 @@ function NowPlayingSheet() {
         <div className="contents desk:flex desk:min-w-0 desk:flex-1 desk:flex-col desk:rounded-[2rem] desk:border desk:border-border desk:bg-surface desk:p-5">
           {tabs("hidden desk:flex desk:gap-2 desk:pb-3")}
           <div className={`no-scrollbar mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 desk:mx-0 ${
-            cinema ? "mt-4 rounded-t-[32px] bg-[#121212] px-4 pt-4" : "px-3"
+            cinema ? "mt-4 rounded-t-[32px] bg-[#121212] px-4 pt-4 desk:mt-0 desk:rounded-none desk:bg-transparent" : "px-3"
           } desk:mx-0 desk:max-w-none desk:px-0 desk:pb-0 desk:pt-1`}>
             {tab === "queue" ? (
               upNext.length > 0 ? (

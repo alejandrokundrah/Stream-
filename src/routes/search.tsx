@@ -6,7 +6,7 @@ import { MobileHeader } from "../components/MobileHeader";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { SearchPillInput } from "../components/SearchPill";
 import { CinemaSearch } from "../components/cinema/CinemaSearch";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import { PosterRail, PosterRailSkeleton, SectionBar, TitleRow } from "../components/browse";
 import { triggerHaptic } from "../lib/haptics";
 import { loadHistory, type LibraryEntry } from "../lib/library-supabase";

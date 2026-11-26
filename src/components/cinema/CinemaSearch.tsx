@@ -8,6 +8,7 @@ import {
   CinemaBackButton,
   CinemaChip,
   CinemaMessage,
+  CinemaRail,
   CinemaScreen,
   CinemaSectionHeading,
   CinemaSeeAll,
@@ -150,7 +151,7 @@ export function CinemaSearch({
             {error ? (
               <CinemaMessage title={t("Search is temporarily unavailable.")} />
             ) : results.length > 0 ? (
-              <div className="grid grid-cols-3 gap-x-3 gap-y-6 px-5">
+              <div className="grid grid-cols-3 gap-x-3 gap-y-6 px-5 desk:grid-cols-6 desk:gap-x-5 desk:gap-y-8">
                 {results.map((title) => (
                   <Link
                     key={`${title.type}-${title.id}`}
@@ -255,7 +256,7 @@ export function CinemaSearch({
               </div>
             ) : (
               recommended.length > 0 && (
-                <div className="touch-rail no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
+                <CinemaRail className="snap-x snap-mandatory gap-3">
                   {recommended.map((title) => (
                     <Link
                       key={`${title.type}-${title.id}`}
@@ -278,7 +279,7 @@ export function CinemaSearch({
                       )}
                     </Link>
                   ))}
-                </div>
+                </CinemaRail>
               )
             )}
           </section>
