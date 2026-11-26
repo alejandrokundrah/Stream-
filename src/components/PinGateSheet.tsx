@@ -21,6 +21,7 @@ import {
 import { triggerHaptic } from "../lib/haptics";
 import { useAdultPinGate } from "../lib/library-supabase";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
 
 export type PinGateMode = "create" | "verify" | "change" | "remove";
 
@@ -39,6 +40,7 @@ const MAX_PIN_LEN = 8;
 
 export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: PinGateSheetProps) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const gate = useAdultPinGate();
   const [step, setStep] = useState<1 | 2>(1); // create=choose then confirm; change=old then new
   const [pin, setPin] = useState("");
@@ -291,8 +293,12 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        overlayClassName="bg-black/60 backdrop-blur-sm"
-        className="w-[92%] max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain rounded-3xl border-0 bg-surface p-0 text-foreground shadow-2xl data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+        overlayClassName={cinema ? "bg-black/75 backdrop-blur-md" : "bg-black/60 backdrop-blur-sm"}
+        className={`w-[92%] max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain border-0 p-0 shadow-2xl data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 ${
+          cinema
+            ? "force-dark rounded-[32px] bg-[#121212] text-white"
+            : "rounded-3xl bg-surface text-foreground"
+        }`}
         style={
           // Keep Radix's translate-x/translate-y centering untouched. Changing
           // transform here overrides those utilities and can send the panel
@@ -310,7 +316,11 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
           type="button"
           aria-label={t("Close")}
           onClick={close}
-          className="absolute right-3 top-3 flex size-10 items-center justify-center rounded-full text-foreground/60 transition hover:bg-foreground/[0.06] hover:text-foreground active:scale-90"
+          className={`absolute right-3 top-3 flex size-10 items-center justify-center rounded-full transition active:scale-90 ${
+            cinema
+              ? "bg-white/[0.09] text-white"
+              : "text-foreground/60 hover:bg-foreground/[0.06] hover:text-foreground"
+          }`}
         >
           <X className="size-5" strokeWidth={1.8} />
         </button>
@@ -320,7 +330,9 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
             className={`flex size-16 items-center justify-center rounded-full ${
               mode === "remove"
                 ? "bg-destructive/10 text-destructive"
-                : "bg-primary/10 text-primary"
+                : cinema
+                  ? "bg-white/10 text-white"
+                  : "bg-primary/10 text-primary"
             }`}
           >
             {headerIcon}
@@ -331,7 +343,9 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
           <DialogHeader
             className={`space-y-2 text-center sm:text-center ${twoStep ? "mt-1.5" : "mt-4"}`}
           >
-            <DialogTitle className="font-display text-xl font-bold leading-snug tracking-tight text-foreground">
+            <DialogTitle
+              className={`font-display font-bold leading-snug tracking-tight text-foreground ${cinema ? "text-[24px]" : "text-xl"}`}
+            >
               {title}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
@@ -396,10 +410,14 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
             disabled={submitting || !!successMsg}
             aria-busy={submitting}
             onClick={handleSubmit}
-            className={`flex h-14 w-full items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.98] disabled:opacity-60 ${
+            className={`flex w-full items-center justify-center rounded-full font-semibold transition active:scale-[0.98] disabled:opacity-60 ${
+              cinema ? "h-[56px] text-[18px] font-bold" : "h-14 text-base"
+            } ${
               mode === "remove" && !successMsg
                 ? "bg-destructive text-white"
-                : "bg-primary text-primary-foreground"
+                : cinema
+                  ? "bg-white text-black"
+                  : "bg-primary text-primary-foreground"
             }`}
           >
             {primaryLabel}
@@ -408,7 +426,9 @@ export function PinGateSheet({ open, onOpenChange, mode, onSuccess, context }: P
             <button
               type="button"
               onClick={onBack}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground/[0.07] text-sm font-semibold transition active:scale-[0.98]"
+              className={`flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold transition active:scale-[0.98] ${
+                cinema ? "bg-white/[0.09] text-white" : "bg-foreground/[0.07]"
+              }`}
             >
               <ArrowLeft className="size-4" />
               {secondaryLabel}
@@ -434,6 +454,7 @@ const PinField = forwardRef<HTMLInputElement, PinFieldProps>(function PinField(
   ref,
 ) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between px-1">
@@ -469,7 +490,11 @@ const PinField = forwardRef<HTMLInputElement, PinFieldProps>(function PinField(
             }
           }}
           placeholder="••••"
-          className="h-14 w-full rounded-2xl border border-foreground/15 bg-background px-14 text-center font-mono text-xl tracking-[0.5em] text-foreground outline-none transition placeholder:tracking-normal placeholder:text-muted-foreground focus:border-primary"
+          className={`h-14 w-full px-14 text-center font-mono text-xl tracking-[0.5em] text-foreground outline-none transition placeholder:tracking-normal placeholder:text-muted-foreground ${
+            cinema
+              ? "h-[58px] rounded-full border border-transparent bg-white/[0.08] focus:border-white/60"
+              : "rounded-2xl border border-foreground/15 bg-background focus:border-primary"
+          }`}
         />
         <button
           type="button"
@@ -484,12 +509,22 @@ const PinField = forwardRef<HTMLInputElement, PinFieldProps>(function PinField(
           )}
         </button>
       </div>
-      <PinDots length={value.length} max={MAX_PIN_LEN} min={MIN_PIN_LEN} />
+      <PinDots length={value.length} max={MAX_PIN_LEN} min={MIN_PIN_LEN} cinema={cinema} />
     </div>
   );
 });
 
-function PinDots({ length, max, min }: { length: number; max: number; min: number }) {
+function PinDots({
+  length,
+  max,
+  min,
+  cinema,
+}: {
+  length: number;
+  max: number;
+  min: number;
+  cinema: boolean;
+}) {
   return (
     <div className="flex items-center justify-center gap-2 pt-1" aria-hidden="true">
       {Array.from({ length: max }).map((_, i) => {
@@ -501,7 +536,9 @@ function PinDots({ length, max, min }: { length: number; max: number; min: numbe
             className={`block size-2.5 rounded-full transition-all ${
               filled
                 ? reached
-                  ? "scale-110 bg-primary"
+                  ? cinema
+                    ? "scale-110 bg-white"
+                    : "scale-110 bg-primary"
                   : "bg-foreground/40"
                 : i < min
                   ? "bg-foreground/15"

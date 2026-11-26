@@ -4,6 +4,7 @@ import { AlertCircle, ChevronDown, ExternalLink, RotateCcw, X } from "lucide-rea
 import type { MatureVideo } from "../lib/eporner";
 import { triggerHaptic } from "../lib/haptics";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
 import { openExternal } from "../lib/external-link";
 import { setImmersiveMode } from "../lib/immersive";
 import { registerOverlayClose } from "../lib/overlay";
@@ -23,6 +24,7 @@ type MaturePlayerModalProps = {
 
 function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const [status, setStatus] = useState<"loading" | "ready" | "stalled">("loading");
   const [nonce, setNonce] = useState(0);
 
@@ -61,22 +63,36 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
       aria-modal="true"
       aria-label={t("{title} player", { title: video.title })}
     >
-      <header className="flex shrink-0 items-center gap-2 border-b border-foreground/10 bg-background px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))]">
+      <header
+        className={`flex shrink-0 items-center px-3.5 pt-[max(0.65rem,env(safe-area-inset-top))] ${
+          cinema
+            ? "gap-3 bg-black pb-3"
+            : "gap-2 border-b border-foreground/10 bg-background py-2.5"
+        }`}
+      >
         <button
           type="button"
           onClick={close}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
+          className={`flex shrink-0 items-center justify-center rounded-full text-foreground active:scale-90 ${
+            cinema ? "size-11 bg-white/[0.12]" : "size-9 bg-foreground/10"
+          }`}
           aria-label={t("Close player")}
         >
           <ChevronDown className="size-5" />
         </button>
-        <h2 className="min-w-0 flex-1 truncate font-display text-sm font-bold text-foreground">
+        <h2
+          className={`min-w-0 flex-1 truncate font-display font-bold text-foreground ${
+            cinema ? "text-[18px]" : "text-sm"
+          }`}
+        >
           {video.title}
         </h2>
         <button
           type="button"
           onClick={retry}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
+          className={`flex shrink-0 items-center justify-center rounded-full text-foreground active:scale-90 ${
+            cinema ? "size-11 bg-white/[0.12]" : "size-9 bg-foreground/10"
+          }`}
           aria-label={t("Reload video")}
         >
           <RotateCcw className="size-4" />
@@ -84,7 +100,9 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
         <button
           type="button"
           onClick={() => void openExternal(video.watchUrl)}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
+          className={`flex shrink-0 items-center justify-center rounded-full text-foreground active:scale-90 ${
+            cinema ? "size-11 bg-white/[0.12]" : "size-9 bg-foreground/10"
+          }`}
           aria-label={t("Open video in browser")}
         >
           <ExternalLink className="size-4" />
@@ -92,7 +110,9 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
         <button
           type="button"
           onClick={close}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground active:scale-90"
+          className={`flex shrink-0 items-center justify-center rounded-full text-foreground active:scale-90 ${
+            cinema ? "size-11 bg-white/[0.12]" : "size-9 bg-foreground/10"
+          }`}
           aria-label={t("Close player")}
         >
           <X className="size-4" />
@@ -114,7 +134,11 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
 
           {status === "loading" && (
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/60">
-              <div className="size-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <div
+                className={`size-10 animate-spin rounded-full border-2 border-t-transparent ${
+                  cinema ? "border-white" : "border-primary"
+                }`}
+              />
               <p className="text-[11px] text-foreground/70">{t("Loading video…")}</p>
             </div>
           )}
@@ -132,7 +156,11 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
               <button
                 type="button"
                 onClick={() => void openExternal(video.watchUrl)}
-                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg bg-black/75 px-2.5 py-2 text-[10px] font-bold text-white/80 backdrop-blur hover:text-white"
+                className={`pointer-events-auto inline-flex items-center gap-1.5 bg-black/75 font-bold text-white/80 backdrop-blur hover:text-white ${
+                  cinema
+                    ? "rounded-full px-3.5 py-2 text-[12px]"
+                    : "rounded-lg px-2.5 py-2 text-[10px]"
+                }`}
               >
                 <ExternalLink className="size-3" />
                 {t("Trouble with controls?")}
@@ -155,14 +183,18 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
                 <button
                   type="button"
                   onClick={retry}
-                  className="rounded-xl bg-foreground/10 px-4 py-2 text-xs font-bold text-foreground active:scale-95"
+                  className={`bg-foreground/10 px-4 py-2 text-xs font-bold text-foreground active:scale-95 ${
+                    cinema ? "rounded-full bg-white/[0.12]" : "rounded-xl"
+                  }`}
                 >
                   {t("Retry")}
                 </button>
                 <button
                   type="button"
                   onClick={() => void openExternal(video.watchUrl)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white active:scale-95"
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold active:scale-95 ${
+                    cinema ? "rounded-full bg-white text-black" : "rounded-xl bg-primary text-white"
+                  }`}
                 >
                   <ExternalLink className="size-3.5" />
                   {t("Open in browser")}
@@ -180,7 +212,13 @@ function MaturePlayerModalInner({ video, close }: MaturePlayerModalProps) {
         </div>
       </div>
 
-      <p className="shrink-0 border-t border-foreground/10 bg-background px-4 py-2 text-[10px] text-foreground/50">
+      <p
+        className={`shrink-0 px-4 py-2 text-[10px] text-foreground/50 ${
+          cinema
+            ? "bg-black pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            : "border-t border-foreground/10 bg-background"
+        }`}
+      >
         {video.duration} · {video.watchUrl.replace(/^https:\/\/www\./, "")}
       </p>
     </div>
