@@ -18,7 +18,13 @@ import { useAllowMature } from "../../lib/mature";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import { CinemaKidsRails } from "./CinemaKidsRails";
-import { CinemaBell, CinemaScreen, CinemaSectionHeading, CinemaSeeAll } from "./CinemaChrome";
+import {
+  CinemaBell,
+  CinemaRail,
+  CinemaScreen,
+  CinemaSectionHeading,
+  CinemaSeeAll,
+} from "./CinemaChrome";
 
 const STALE = 1000 * 60 * 30;
 
@@ -76,13 +82,26 @@ export function CinemaHome() {
         <CinemaBell />
       </header>
 
-      <div className="space-y-9">
-        {!isKids && <ContinueWatching />}
-        <CinemaKidsRails filters={filters} />
-        <Upcoming filters={filters} />
-        <Animations filters={filters} />
-      </div>
+      <CinemaHomeSections filters={filters} isKids={isKids} />
     </CinemaScreen>
+  );
+}
+
+/** The shelves under the header (phone) or the hero (desktop and TV). */
+export function CinemaHomeSections({
+  filters,
+  isKids,
+}: {
+  filters: { allowMature: boolean; kidsOnly: boolean };
+  isKids: boolean;
+}) {
+  return (
+    <div className="space-y-9 desk:space-y-12">
+      {!isKids && <ContinueWatching />}
+      <CinemaKidsRails filters={filters} />
+      <Upcoming filters={filters} />
+      <Animations filters={filters} />
+    </div>
   );
 }
 
@@ -200,7 +219,7 @@ function ContinueWatching() {
         title={t("Continue Watching")}
         action={<CinemaSeeAll to="/profile" />}
       />
-      <div className="touch-rail no-scrollbar mt-4 flex gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
+      <CinemaRail className="gap-3">
         {items.map((item) => (
           <ContinueCard
             key={`${item.mediaType}-${item.mediaId}`}
@@ -214,7 +233,7 @@ function ContinueWatching() {
             }}
           />
         ))}
-      </div>
+      </CinemaRail>
     </section>
   );
 }
@@ -245,7 +264,7 @@ function ContinueCard({ item, onRemove }: { item: LibraryEntry; onRemove: () => 
   const fraction = useWatchedFraction(item);
 
   return (
-    <div className="group relative w-[27vw] min-w-[104px] max-w-[150px] shrink-0">
+    <div className="group relative w-[27vw] min-w-[104px] max-w-[150px] shrink-0 desk:w-40 desk:max-w-none">
       <Link
         to="/title/$id/$type"
         params={{ id: item.mediaId, type: item.mediaType === "tv" ? "tv" : "movie" }}
@@ -329,7 +348,7 @@ function Upcoming({ filters }: { filters: { allowMature: boolean; kidsOnly: bool
   return (
     <section>
       <CinemaSectionHeading title={t("Upcoming")} action={<CinemaSeeAll to="/explore" />} />
-      <div className="touch-rail no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
+      <CinemaRail className="snap-x snap-mandatory gap-3">
         {items.map((title) => {
           const label = monthLabel(title.releaseDate);
           return (
@@ -339,7 +358,7 @@ function Upcoming({ filters }: { filters: { allowMature: boolean; kidsOnly: bool
               params={{ id: String(title.id), type: "movie" }}
               aria-label={title.name}
               onClick={() => triggerHaptic("light")}
-              className="relative block aspect-[0.83] w-[44vw] max-w-[220px] shrink-0 snap-start overflow-hidden rounded-[28px] bg-white/[0.08] transition active:scale-[0.97]"
+              className="relative block aspect-[0.83] w-[44vw] max-w-[220px] shrink-0 desk:w-60 desk:max-w-none snap-start overflow-hidden rounded-[28px] bg-white/[0.08] transition active:scale-[0.97]"
             >
               {title.poster && (
                 <img src={title.poster} alt="" loading="lazy" className="size-full object-cover" />
@@ -352,7 +371,7 @@ function Upcoming({ filters }: { filters: { allowMature: boolean; kidsOnly: bool
             </Link>
           );
         })}
-      </div>
+      </CinemaRail>
     </section>
   );
 }
@@ -374,7 +393,7 @@ function Animations({ filters }: { filters: { allowMature: boolean; kidsOnly: bo
   return (
     <section>
       <CinemaSectionHeading title={t("Animations")} action={<CinemaSeeAll to="/explore" />} />
-      <div className="touch-rail no-scrollbar mt-4 flex gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
+      <CinemaRail className="gap-3">
         {items.map((title) => (
           <Link
             key={title.id}
@@ -382,7 +401,7 @@ function Animations({ filters }: { filters: { allowMature: boolean; kidsOnly: bo
             params={{ id: String(title.id), type: "movie" }}
             aria-label={title.name}
             onClick={() => triggerHaptic("light")}
-            className="block aspect-[0.78] w-[22vw] min-w-[92px] max-w-[130px] shrink-0 overflow-hidden rounded-[20px] bg-white/[0.08] transition active:scale-95"
+            className="block aspect-[0.78] w-[22vw] min-w-[92px] max-w-[130px] shrink-0 desk:w-40 desk:max-w-none overflow-hidden rounded-[20px] bg-white/[0.08] transition active:scale-95"
           >
             <img
               src={title.poster ?? ""}
@@ -392,7 +411,7 @@ function Animations({ filters }: { filters: { allowMature: boolean; kidsOnly: bo
             />
           </Link>
         ))}
-      </div>
+      </CinemaRail>
     </section>
   );
 }

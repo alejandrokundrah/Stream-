@@ -14,7 +14,7 @@ import {
 import { applyBrowseFilters, genreLine, type BrowseTitle } from "../../lib/tmdb-browse";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
-import { CinemaSectionHeading, CinemaSeeAll } from "./CinemaChrome";
+import { CinemaRail, CinemaSectionHeading, CinemaSeeAll } from "./CinemaChrome";
 
 const STALE = 1000 * 60 * 30;
 
@@ -57,7 +57,8 @@ function TopTen({ filters }: { filters: Filters }) {
   return (
     <section aria-label={t("Top 10 Today")}>
       <CinemaSectionHeading title={t("Top 10 Today")} />
-      <ol className="touch-rail no-scrollbar mt-4 flex gap-1 overflow-x-auto px-5 [scrollbar-width:none]">
+      <CinemaRail className="gap-1">
+      <ol className="contents">
         {data.map((title, index) => (
           <li key={`${title.type}-${title.id}`} className="shrink-0">
             <Link
@@ -68,11 +69,11 @@ function TopTen({ filters }: { filters: Filters }) {
             >
               <span
                 aria-hidden="true"
-                className="-mr-4 mb-1 select-none text-[124px] font-black leading-[0.8] tracking-[-0.08em] text-black [-webkit-text-stroke:3px_rgba(255,255,255,0.85)]"
+                className="-mr-4 mb-1 select-none text-[124px] desk:text-[160px] font-black leading-[0.8] tracking-[-0.08em] text-black [-webkit-text-stroke:3px_rgba(255,255,255,0.85)]"
               >
                 {index + 1}
               </span>
-              <span className="relative z-10 block aspect-[0.7] w-[30vw] min-w-[110px] max-w-[140px] overflow-hidden rounded-[22px] bg-white/[0.08]">
+              <span className="relative z-10 block aspect-[0.7] w-[30vw] min-w-[110px] max-w-[140px] overflow-hidden desk:w-44 desk:max-w-none rounded-[22px] bg-white/[0.08]">
                 {title.poster && (
                   <img
                     src={title.poster}
@@ -86,6 +87,7 @@ function TopTen({ filters }: { filters: Filters }) {
           </li>
         ))}
       </ol>
+      </CinemaRail>
     </section>
   );
 }
@@ -105,14 +107,14 @@ function TopSearches({ filters }: { filters: Filters }) {
   return (
     <section aria-label={t("Top Searches")}>
       <CinemaSectionHeading title={t("Top Searches")} action={<CinemaSeeAll to="/top-searches" />} />
-      <div className="touch-rail no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
+      <CinemaRail className="snap-x snap-mandatory gap-3">
         {items.map((title) => (
           <Link
             key={`${title.type}-${title.id}`}
             {...open(title)}
             aria-label={title.name}
             onClick={() => triggerHaptic("light")}
-            className="relative block aspect-video w-[72vw] max-w-[320px] shrink-0 snap-start overflow-hidden rounded-[26px] bg-white/[0.08] transition active:scale-[0.97]"
+            className="relative block aspect-video w-[72vw] max-w-[320px] shrink-0 desk:w-[26rem] desk:max-w-none snap-start overflow-hidden rounded-[26px] bg-white/[0.08] transition active:scale-[0.97]"
           >
             <img
               src={title.backdrop ?? title.poster ?? ""}
@@ -134,7 +136,7 @@ function TopSearches({ filters }: { filters: Filters }) {
             </span>
           </Link>
         ))}
-      </div>
+      </CinemaRail>
     </section>
   );
 }
@@ -153,14 +155,14 @@ function NetworkRail({ rail, filters }: { rail: KidsNetworkRail; filters: Filter
   return (
     <section aria-label={t(rail.label)}>
       <CinemaSectionHeading title={t(rail.label)} action={<CinemaSeeAll to="/explore" rail={rail.key} />} />
-      <div className="touch-rail no-scrollbar mt-4 flex gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
+      <CinemaRail className="gap-3">
         {items.map((title) => (
           <Link
             key={`${title.type}-${title.id}`}
             {...open(title)}
             aria-label={title.name}
             onClick={() => triggerHaptic("light")}
-            className="block aspect-[0.78] w-[30vw] min-w-[110px] max-w-[150px] shrink-0 overflow-hidden rounded-[22px] bg-white/[0.08] transition active:scale-95"
+            className="block aspect-[0.78] w-[30vw] min-w-[110px] max-w-[150px] shrink-0 desk:w-44 desk:max-w-none overflow-hidden rounded-[22px] bg-white/[0.08] transition active:scale-95"
           >
             <img
               src={title.poster ?? ""}
@@ -170,7 +172,7 @@ function NetworkRail({ rail, filters }: { rail: KidsNetworkRail; filters: Filter
             />
           </Link>
         ))}
-      </div>
+      </CinemaRail>
     </section>
   );
 }

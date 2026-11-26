@@ -22,7 +22,8 @@ import { useProfiles } from "../lib/profiles-supabase";
 import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings-supabase";
 import { useTranslation } from "../lib/i18n";
 import { CinemaHome } from "../components/cinema/CinemaHome";
-import { useCinemaSkin } from "../lib/skin";
+import { CinemaDesktopHome } from "../components/cinema/CinemaDesktopHome";
+import { useCinemaDesktop, useCinemaSkin } from "../lib/skin";
 import {
   ADULT_NETWORK_RAILS,
   fetchKidsNetwork,
@@ -229,6 +230,7 @@ function StreamApp() {
   const { activeProfile } = useProfiles();
   const { settings: activeProfileSettings } = useProfileSettings(activeProfile?.id);
   const kidsOnly = activeProfile?.isKids === true;
+  const cinemaDesktop = useCinemaDesktop();
   const initialTitles = Route.useLoaderData();
 
   const {
@@ -470,6 +472,35 @@ function StreamApp() {
   const recommended = catalog.slice(5, 19);
   const topSearchCandidates = catalog.slice(19, 24);
   const topSearches = topSearchCandidates.length >= 3 ? topSearchCandidates : catalog.slice(0, 5);
+
+  if (cinemaDesktop) {
+    return (
+      <>
+        <CinemaDesktopHome
+          titles={heroList}
+          index={heroIndex}
+          onSelect={setHeroIndex}
+          onWatch={(title) => {
+            triggerHaptic("medium");
+            setActiveTitle(title);
+          }}
+          isSaved={(title) => savedTitles.has(`${title.mediaType}-${title.id}`)}
+          onToggleWatchlist={toggleWatchlist}
+        />
+        {activeTitle && (
+          <StreamPlayerModal
+            id={activeTitle.id}
+            title={activeTitle.name}
+            mediaType={activeTitle.mediaType}
+            backdrop={activeTitle.backdrop ?? activeTitle.image}
+            close={() => setActiveTitle(null)}
+            isSaved={savedTitles.has(`${activeTitle.mediaType}-${activeTitle.id}`)}
+            onToggleWatchlist={() => toggleWatchlist(activeTitle)}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12 fade-up">

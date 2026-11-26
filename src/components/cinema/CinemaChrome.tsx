@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Bell, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
@@ -95,11 +95,61 @@ export function CinemaBell() {
 /** Section title row: "Continue Watching ........ See All >". */
 export function CinemaSectionHeading({ title, action }: { title: string; action?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between px-5">
-      <h2 className="text-[26px] font-semibold leading-tight tracking-tight text-white/60">
+    <div className="flex items-center justify-between px-5 desk:px-10">
+      <h2 className="text-[26px] font-semibold leading-tight tracking-tight text-white/60 desk:text-[28px]">
         {title}
       </h2>
       {action}
+    </div>
+  );
+}
+
+/**
+ * Horizontal shelf of posters. Swipes on touch screens; on laptops and TVs it shows round
+ * previous/next buttons while the pointer or focus is on the shelf, since a mouse has no swipe.
+ */
+export function CinemaRail({
+  className = "",
+  children,
+}: {
+  /** Layout of the items (gap, snapping). */
+  className?: string;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+  const scroll = (direction: number) => {
+    const node = ref.current;
+    if (!node) return;
+    triggerHaptic("selection");
+    node.scrollBy({ left: node.clientWidth * 0.8 * direction, behavior: "smooth" });
+  };
+  const arrow =
+    "absolute top-1/2 z-20 hidden size-14 -translate-y-1/2 items-center justify-center rounded-full bg-black/75 text-white opacity-0 backdrop-blur-md transition hover:bg-black focus-visible:opacity-100 group-hover/rail:opacity-100 group-focus-within/rail:opacity-100 desk:flex";
+  return (
+    <div className="group/rail relative mt-4">
+      <div
+        ref={ref}
+        className={`touch-rail no-scrollbar flex overflow-x-auto px-5 [scrollbar-width:none] desk:px-10 ${className}`}
+      >
+        {children}
+      </div>
+      <button
+        type="button"
+        onClick={() => scroll(-1)}
+        aria-label={t("Scroll left")}
+        className={`${arrow} left-3`}
+      >
+        <ChevronLeft className="size-7" strokeWidth={2.2} />
+      </button>
+      <button
+        type="button"
+        onClick={() => scroll(1)}
+        aria-label={t("Scroll right")}
+        className={`${arrow} right-3`}
+      >
+        <ChevronRight className="size-7" strokeWidth={2.2} />
+      </button>
     </div>
   );
 }

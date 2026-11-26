@@ -9,6 +9,7 @@ import { WatchlistIcon } from "../WatchlistIcon";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import { useProfiles } from "../../lib/profiles-supabase";
+import { useCinemaDesktop } from "../../lib/skin";
 
 type NavItem = {
   label: string;
@@ -68,11 +69,14 @@ export function DesktopSidebar() {
   const { t } = useTranslation();
   const { profiles, activeProfile, isKids } = useProfiles();
   const items = ITEMS.filter((item) => !(isKids && item.hideForKids));
+  const cinema = useCinemaDesktop();
 
   return (
     <aside
       aria-label={t("Sidebar")}
-      className="desk-sidebar fixed inset-y-0 left-0 z-50 hidden w-[var(--desk-sidebar-w)] flex-col overflow-y-auto overflow-x-hidden px-4 pb-6 pt-7 backdrop-blur-xl desk:flex"
+      className={`desk-sidebar fixed inset-y-0 left-0 z-50 hidden w-[var(--desk-sidebar-w)] flex-col overflow-y-auto overflow-x-hidden px-4 pb-6 pt-7 backdrop-blur-xl desk:flex ${
+        cinema ? "cinema-settings" : ""
+      }`}
     >
       <Link
         to="/"
