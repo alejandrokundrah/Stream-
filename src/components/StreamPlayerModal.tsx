@@ -16,6 +16,7 @@ import {
 import { WatchlistIcon } from "./WatchlistIcon";
 import { useTranslation, type InterfaceLanguage } from "../lib/i18n";
 import { triggerHaptic } from "../lib/haptics";
+import { useCinemaSkin } from "../lib/skin";
 import { openExternal } from "../lib/external-link";
 import { setImmersiveMode } from "../lib/immersive";
 import { registerOverlayClose } from "../lib/overlay";
@@ -99,16 +100,7 @@ const SERVER_KEYS_BY_LANGUAGE: Record<InterfaceLanguage, string[]> = {
     "primesrc",
     "viduki-api-1",
   ],
-  Spanish: [
-    "vimeus",
-    "videoapi",
-    "bingr",
-    "zxcstream",
-    "vidbolt",
-    "filmu",
-    "vidstuck",
-    "vidrift",
-  ],
+  Spanish: ["vimeus", "videoapi", "bingr", "zxcstream", "vidbolt", "filmu", "vidstuck", "vidrift"],
   French: ["frembed", "bingr", "zxcstream", "vidbolt", "filmu", "vidstuck", "vidrift"],
   Portuguese: ["myembed", "bingr", "zxcstream", "vidbolt", "filmu", "vidstuck", "vidrift"],
 };
@@ -233,6 +225,7 @@ function StreamPlayerModalInner({
   onToggleWatchlist,
 }: StreamPlayerModalProps) {
   const { t, language } = useTranslation();
+  const cinema = useCinemaSkin();
   const primaryServerKey = PRIMARY_SERVER_BY_LANGUAGE[language] ?? PRIMARY_SERVER_KEY;
   const frembedDomain = useFrembedDomain();
   const [currentEpisode, setCurrentEpisode] = useState(episode);
@@ -875,10 +868,16 @@ function StreamPlayerModalInner({
                 triggerHaptic("light");
                 setIsServerMenuOpen((open) => !open);
               }}
-              className={`group relative flex size-11 items-center justify-center rounded-2xl border transition-all duration-300 active:scale-95 ${
+              className={`group relative flex items-center justify-center border transition-all duration-300 active:scale-95 ${
+                cinema ? "size-12 rounded-full" : "size-11 rounded-2xl"
+              } ${
                 isServerMenuOpen
-                  ? "border-primary/60 bg-primary text-white shadow-[0_0_24px_rgba(229,9,20,0.6)]"
-                  : "border-white/15 bg-black/60 text-white shadow-2xl backdrop-blur-xl hover:border-white/30 hover:bg-black/80"
+                  ? cinema
+                    ? "border-white bg-white text-black"
+                    : "border-primary/60 bg-primary text-white shadow-[0_0_24px_rgba(229,9,20,0.6)]"
+                  : cinema
+                    ? "border-transparent bg-white/[0.16] text-white backdrop-blur-xl"
+                    : "border-white/15 bg-black/60 text-white shadow-2xl backdrop-blur-xl hover:border-white/30 hover:bg-black/80"
               }`}
               title={t("Streaming Servers & Sources")}
               aria-label={t("Choose a streaming server")}
@@ -904,20 +903,40 @@ function StreamPlayerModalInner({
 
                 <div
                   id="floating-player-server-menu"
-                  className="animate-in fade-in zoom-in-95 duration-200 absolute right-14 top-1/2 z-50 flex max-h-[min(84vh,32rem)] w-72 sm:w-80 -translate-y-1/2 flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0e0f17]/95 p-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.9)] backdrop-blur-2xl"
+                  className={`animate-in fade-in zoom-in-95 duration-200 absolute top-1/2 z-50 flex max-h-[min(84vh,32rem)] -translate-y-1/2 flex-col overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.9)] backdrop-blur-2xl ${
+                    cinema
+                      ? "right-16 w-80 rounded-[32px] border-0 bg-[#121212]/97 p-4 sm:w-96"
+                      : "right-14 w-72 rounded-3xl border border-white/15 bg-[#0e0f17]/95 p-3.5 sm:w-80"
+                  }`}
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Header */}
-                  <div className="flex items-center justify-between border-b border-white/10 pb-3 px-1">
+                  <div
+                    className={`flex items-center justify-between px-1 pb-3 ${cinema ? "" : "border-b border-white/10"}`}
+                  >
                     <div className="flex items-center gap-2.5">
-                      <div className="flex size-9 items-center justify-center rounded-xl border border-primary/25 bg-primary/20 text-primary shadow-inner">
+                      <div
+                        className={`flex size-9 items-center justify-center ${
+                          cinema
+                            ? "rounded-full bg-white/10 text-white"
+                            : "rounded-xl border border-primary/25 bg-primary/20 text-primary shadow-inner"
+                        }`}
+                      >
                         <ActivityIcon className="size-4" />
                       </div>
                       <div>
-                        <h3 className="font-display text-xs font-extrabold uppercase tracking-wider text-white">
+                        <h3
+                          className={`font-display font-extrabold text-white ${
+                            cinema
+                              ? "text-[17px] tracking-tight"
+                              : "text-xs uppercase tracking-wider"
+                          }`}
+                        >
                           {t("Streaming Servers")}
                         </h3>
-                        <p className="text-[10px] font-medium text-muted-foreground">
+                        <p
+                          className={`font-medium text-muted-foreground ${cinema ? "text-[12px]" : "text-[10px]"}`}
+                        >
                           {t("Switch if video buffers or stops")}
                         </p>
                       </div>
@@ -925,7 +944,9 @@ function StreamPlayerModalInner({
                     <button
                       type="button"
                       onClick={() => setIsServerMenuOpen(false)}
-                      className="flex size-7 items-center justify-center rounded-full bg-white/5 text-muted-foreground transition hover:bg-white/15 hover:text-white active:scale-95"
+                      className={`flex items-center justify-center rounded-full text-muted-foreground transition hover:bg-white/15 hover:text-white active:scale-95 ${
+                        cinema ? "size-9 bg-white/[0.12] text-white" : "size-7 bg-white/5"
+                      }`}
                       aria-label={t("Close server menu")}
                     >
                       <X className="size-3.5" />
@@ -948,25 +969,41 @@ function StreamPlayerModalInner({
                             setIsIframeLoading(true);
                             setIsServerMenuOpen(false);
                           }}
-                          className={`group relative flex items-center justify-between gap-3 rounded-2xl border p-2.5 text-left transition-all duration-200 active:scale-[0.98] ${
-                            isSelected
-                              ? "border-primary/50 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent shadow-lg text-white"
-                              : "border-white/5 bg-white/[0.03] text-foreground/80 hover:border-white/15 hover:bg-white/[0.08] hover:text-white"
+                          className={`group relative flex items-center justify-between gap-3 border text-left transition-all duration-200 active:scale-[0.98] ${
+                            cinema ? "rounded-[22px] p-3" : "rounded-2xl p-2.5"
+                          } ${
+                            cinema
+                              ? isSelected
+                                ? "border-transparent bg-white text-black"
+                                : "border-transparent bg-white/[0.07] text-white"
+                              : isSelected
+                                ? "border-primary/50 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent shadow-lg text-white"
+                                : "border-white/5 bg-white/[0.03] text-foreground/80 hover:border-white/15 hover:bg-white/[0.08] hover:text-white"
                           }`}
                         >
                           <div className="flex min-w-0 items-center gap-2.5">
                             <div
                               className={`flex size-8 shrink-0 items-center justify-center rounded-xl transition ${
-                                isSelected
-                                  ? "bg-primary text-white shadow-md shadow-primary/30"
-                                  : "bg-white/5 text-muted-foreground group-hover:bg-white/10 group-hover:text-white"
+                                cinema
+                                  ? isSelected
+                                    ? "bg-black text-white"
+                                    : "bg-white/10 text-white/80"
+                                  : isSelected
+                                    ? "bg-primary text-white shadow-md shadow-primary/30"
+                                    : "bg-white/5 text-muted-foreground group-hover:bg-white/10 group-hover:text-white"
                               }`}
                             >
                               <ActivityIcon className="size-3.5" />
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
-                                <span className="font-display truncate text-xs font-bold text-white">
+                                <span
+                                  className={`font-display truncate font-bold ${
+                                    cinema
+                                      ? `text-[15px] ${isSelected ? "text-black" : "text-white"}`
+                                      : "text-xs text-white"
+                                  }`}
+                                >
                                   {server.name}
                                 </span>
                                 {isSelected && (
@@ -974,7 +1011,13 @@ function StreamPlayerModalInner({
                                 )}
                               </div>
                               {server.description && (
-                                <p className="truncate text-[10px] font-medium text-muted-foreground">
+                                <p
+                                  className={`truncate font-medium ${
+                                    cinema
+                                      ? `text-[12px] ${isSelected ? "text-black/60" : "text-white/50"}`
+                                      : "text-[10px] text-muted-foreground"
+                                  }`}
+                                >
                                   {t(server.description)}
                                 </p>
                               )}
@@ -984,17 +1027,24 @@ function StreamPlayerModalInner({
                           <div className="flex shrink-0 items-center gap-1.5">
                             <span
                               className={`rounded-full px-2 py-0.5 text-[9px] font-black tracking-wider uppercase border ${
-                                server.tag === "HD"
-                                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                                  : server.tag === "COMMUNITY"
-                                    ? "border-purple-500/30 bg-purple-500/10 text-purple-400"
-                                    : "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                                cinema
+                                  ? isSelected
+                                    ? "border-black/15 bg-black/10 text-black"
+                                    : "border-transparent bg-white/10 text-white/80"
+                                  : server.tag === "HD"
+                                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                                    : server.tag === "COMMUNITY"
+                                      ? "border-purple-500/30 bg-purple-500/10 text-purple-400"
+                                      : "border-amber-500/30 bg-amber-500/10 text-amber-400"
                               }`}
                             >
                               {t(server.tag)}
                             </span>
                             {isSelected && (
-                              <Check className="size-3.5 text-primary" strokeWidth={3} />
+                              <Check
+                                className={`size-3.5 ${cinema ? "text-black" : "text-primary"}`}
+                                strokeWidth={3}
+                              />
                             )}
                           </div>
                         </button>
