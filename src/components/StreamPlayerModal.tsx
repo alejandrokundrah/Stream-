@@ -1346,12 +1346,29 @@ function StreamPlayerModalInner({
             orientation lock (desktop web, locked-down webviews). */}
         {!isLandscape && (
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black px-8 text-center">
-            <RotateCcw className="size-12 animate-[spin_3s_linear_infinite] text-primary" />
+            {cinema ? (
+              <span className="flex size-24 items-center justify-center rounded-full bg-white/10">
+                <RotateCcw
+                  className="size-11 animate-[spin_3s_linear_infinite] text-white"
+                  strokeWidth={1.8}
+                />
+              </span>
+            ) : (
+              <RotateCcw className="size-12 animate-[spin_3s_linear_infinite] text-primary" />
+            )}
             <div>
-              <p className="font-display text-lg font-black text-foreground">
+              <p
+                className={`font-display font-black text-foreground ${
+                  cinema ? "text-[28px] tracking-tight" : "text-lg"
+                }`}
+              >
                 {t("Rotate your phone")}
               </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              <p
+                className={`leading-relaxed text-muted-foreground ${
+                  cinema ? "mt-2 text-[15px]" : "mt-1.5 text-xs"
+                }`}
+              >
                 {t("{title} plays in full-screen landscape.", { title })}
               </p>
             </div>
@@ -1361,7 +1378,11 @@ function StreamPlayerModalInner({
                 triggerHaptic("light");
                 close();
               }}
-              className="rounded-xl bg-foreground/10 px-5 py-2.5 text-xs font-bold text-foreground transition hover:bg-foreground/20 active:scale-95"
+              className={`font-bold transition active:scale-95 ${
+                cinema
+                  ? "rounded-full bg-white px-8 py-3.5 text-[17px] text-black"
+                  : "rounded-xl bg-foreground/10 px-5 py-2.5 text-xs text-foreground hover:bg-foreground/20"
+              }`}
             >
               {t("Go back")}
             </button>
