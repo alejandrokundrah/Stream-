@@ -14,6 +14,7 @@ import {
 } from "../lib/profiles-supabase";
 import { updateProfileSettings, useProfileSettings } from "../lib/settings-supabase";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
 
 function Toggle({
   checked,
@@ -24,6 +25,7 @@ function Toggle({
   onChange: (next: boolean) => void;
   label: string;
 }) {
+  const cinema = useCinemaSkin();
   return (
     <button
       type="button"
@@ -35,13 +37,13 @@ function Toggle({
         onChange(!checked);
       }}
       className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${
-        checked ? "bg-primary" : "bg-foreground/20"
+        checked ? (cinema ? "bg-white" : "bg-primary") : cinema ? "bg-white/20" : "bg-foreground/20"
       }`}
     >
       <span
-        className={`absolute top-1 size-6 rounded-full bg-white shadow transition-all ${
-          checked ? "left-7" : "left-1"
-        }`}
+        className={`absolute top-1 size-6 rounded-full shadow transition-all ${
+          cinema && checked ? "bg-black" : "bg-white"
+        } ${checked ? "left-7" : "left-1"}`}
       />
     </button>
   );
@@ -58,8 +60,13 @@ function ToggleRow({
   checked: boolean;
   onChange: (next: boolean) => void;
 }) {
+  const cinema = useCinemaSkin();
   return (
-    <div className="flex items-start gap-4 desk:items-center desk:rounded-2xl desk:bg-foreground/[0.06] desk:p-5">
+    <div
+      className={`flex items-start gap-4 desk:items-center desk:rounded-2xl desk:bg-foreground/[0.06] desk:p-5 ${
+        cinema ? "rounded-[28px] bg-[#121212] p-5" : ""
+      }`}
+    >
       <div className="min-w-0 flex-1">
         <p className="font-display text-xl font-semibold leading-tight desk:text-lg">{title}</p>
         <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground desk:mt-1 desk:text-sm">
@@ -83,6 +90,7 @@ function AvatarPicker({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);
@@ -110,7 +118,7 @@ function AvatarPicker({
       aria-pressed={current === image}
       onClick={() => onPick(image)}
       className={`relative rounded-full p-[3px] outline-none transition active:scale-90 focus-visible:ring-2 focus-visible:ring-primary ${
-        current === image ? "ring-2 ring-primary" : ""
+        current === image ? (cinema ? "ring-2 ring-white" : "ring-2 ring-primary") : ""
       }`}
     >
       <ProfileAvatar
@@ -118,7 +126,9 @@ function AvatarPicker({
         className="size-16 rounded-full desk:size-20"
       />
       {current === image && (
-        <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-surface">
+        <span
+          className={`absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full ${cinema ? "bg-white text-black" : "bg-primary text-primary-foreground"} ring-2 ring-surface`}
+        >
           <Check className="size-3" strokeWidth={3} />
         </span>
       )}
@@ -135,7 +145,7 @@ function AvatarPicker({
         aria-modal="true"
         aria-label={t("Choose an avatar")}
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-md rounded-t-3xl border border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:rounded-3xl desk:max-w-2xl desk:p-8"
+        className={`w-full max-w-md rounded-t-3xl ${cinema ? "force-dark border-0 bg-[#121212]" : "border border-border bg-surface"} p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:rounded-3xl desk:max-w-2xl desk:p-8`}
       >
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl font-extrabold">{t("Choose an avatar")}</h2>
@@ -143,7 +153,11 @@ function AvatarPicker({
             type="button"
             onClick={onClose}
             aria-label={t("Close")}
-            className="flex size-10 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/70 transition active:scale-90"
+            className={`flex items-center justify-center rounded-full transition active:scale-90 ${
+              cinema
+                ? "size-11 bg-white/[0.12] text-white"
+                : "size-10 bg-foreground/[0.06] text-foreground/70"
+            }`}
           >
             <X className="size-4" />
           </button>
@@ -190,6 +204,7 @@ function AvatarPicker({
 
 export function CreateProfileScreen({ editId }: { editId?: string | undefined }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const navigate = useNavigate();
   const { profiles, loading, canAddProfile, createProfile, updateProfile, deleteProfile } =
     useProfiles();
@@ -366,7 +381,11 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
 
   if (editId && editAccess !== "allowed") {
     return (
-      <main className="app-canvas grid min-h-[100dvh] place-items-center px-6 text-center text-foreground">
+      <main
+        className={`grid min-h-[100dvh] place-items-center px-6 text-center text-foreground ${
+          cinema ? "force-dark bg-black" : "app-canvas"
+        }`}
+      >
         <div className="w-full max-w-sm">
           <h1 className="font-display text-2xl font-bold">
             {editAccess === "loading"
@@ -388,7 +407,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
             <button
               type="button"
               onClick={() => void navigate({ to: "/profiles" })}
-              className="mt-6 rounded-full bg-primary px-7 py-3 text-sm font-bold text-primary-foreground"
+              className={`mt-6 rounded-full ${cinema ? "bg-white px-7 py-3 text-sm font-bold text-black" : "bg-primary px-7 py-3 text-sm font-bold text-primary-foreground"}`}
             >
               {t("Back to profiles")}
             </button>
@@ -413,18 +432,26 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
   }
 
   return (
-    <div className="app-canvas flex min-h-[100dvh] flex-col text-foreground">
-      <header className="sticky top-0 z-20 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl desk:absolute desk:inset-x-0 desk:bg-transparent desk:backdrop-blur-none">
+    <div
+      className={`flex min-h-[100dvh] flex-col text-foreground ${
+        cinema ? "force-dark bg-black text-white" : "app-canvas"
+      }`}
+    >
+      <header
+        className={`sticky top-0 z-20 ${cinema ? "bg-black/90" : "bg-background/90"} pt-[env(safe-area-inset-top)] backdrop-blur-xl desk:absolute desk:inset-x-0 desk:bg-transparent desk:backdrop-blur-none`}
+      >
         <div className="mx-auto grid h-16 w-full max-w-md grid-cols-[2.75rem_1fr_2.75rem] items-center px-4 desk:flex desk:h-24 desk:max-w-none desk:gap-8 desk:px-8">
           <button
             type="button"
             onClick={goBack}
             aria-label={t("Go back")}
-            className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
+            className={`flex ${cinema ? "size-[52px] items-center justify-center rounded-full bg-white/[0.09] transition" : "size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06]"} active:scale-90`}
           >
             <ArrowLeft className="size-6" strokeWidth={1.8} />
           </button>
-          <h1 className="text-center font-display text-2xl font-bold desk:sr-only">
+          <h1
+            className={`text-center font-display ${cinema ? "text-[30px] tracking-tight" : "text-2xl"} font-bold desk:sr-only`}
+          >
             {editId ? t("Edit Profile") : t("Create Profile")}
           </h1>
           <img
@@ -447,7 +474,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
           <button
             type="button"
             onClick={() => void navigate({ to: "/profiles" })}
-            className="mt-6 h-12 rounded-full bg-primary px-8 text-sm font-bold text-primary-foreground transition active:scale-95"
+            className={`mt-6 h-12 rounded-full ${cinema ? "bg-white px-8 text-sm font-bold text-black" : "bg-primary px-8 text-sm font-bold text-primary-foreground"} transition active:scale-95`}
           >
             {t("Back to profiles")}
           </button>
@@ -474,7 +501,9 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
               aria-label={t("Change avatar")}
               className="group relative size-36 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary desk:size-60 desk:rounded-[2rem]"
             >
-              <span className="block size-full overflow-hidden rounded-full bg-foreground/[0.07] desk:rounded-[2rem]">
+              <span
+                className={`block size-full overflow-hidden rounded-full ${cinema ? "bg-white/[0.09]" : "bg-foreground/[0.07]"} desk:rounded-[2rem]`}
+              >
                 {image ? (
                   <ProfileAvatar
                     profile={{ name: name.trim() || "A", image, isKids }}
@@ -490,7 +519,9 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   </span>
                 )}
               </span>
-              <span className="absolute -bottom-1 -right-1 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-background transition group-active:scale-90 desk:-bottom-3 desk:-right-3 desk:size-14 desk:group-hover:scale-110">
+              <span
+                className={`absolute -bottom-1 -right-1 flex size-12 items-center justify-center rounded-full ${cinema ? "bg-white text-black ring-4 ring-black" : "bg-primary text-primary-foreground ring-4 ring-background"} transition group-active:scale-90 desk:-bottom-3 desk:-right-3 desk:size-14 desk:group-hover:scale-110`}
+              >
                 <Pencil className="size-5" strokeWidth={2} />
               </span>
             </button>
@@ -515,7 +546,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
               if (error) setError("");
             }}
             aria-invalid={Boolean(error) && !name.trim()}
-            className="mt-3 h-16 w-full rounded-full border-2 border-foreground/15 bg-transparent px-6 text-lg outline-none transition focus:border-primary desk:col-start-2 desk:rounded-2xl desk:bg-foreground/[0.06] desk:text-xl"
+            className={`mt-3 h-16 w-full rounded-full ${cinema ? "border-2 border-transparent bg-white/[0.09] px-6 text-lg outline-none transition focus:border-white/60" : "border-2 border-foreground/15 bg-transparent px-6 text-lg outline-none transition focus:border-primary"} desk:col-start-2 desk:rounded-2xl desk:bg-foreground/[0.06] desk:text-xl`}
           />
 
           <div className="mt-10 space-y-7 desk:col-start-2 desk:mt-8 desk:space-y-3">
@@ -545,7 +576,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   <button
                     type="button"
                     onClick={changePin}
-                    className="mt-3 text-sm font-semibold text-primary transition active:opacity-70"
+                    className={`mt-3 text-sm font-semibold ${cinema ? "text-white underline underline-offset-4" : "text-primary"} transition active:opacity-70`}
                   >
                     {pendingPin ? t("New PIN set · change again") : t("Change PIN")}
                   </button>
@@ -569,7 +600,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   type="button"
                   disabled={busy || loading}
                   onClick={() => void save(locked)}
-                  className="flex h-16 w-full items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50 desk:h-14 desk:w-auto desk:px-12 desk:text-lg desk:hover:opacity-90"
+                  className={`flex h-16 w-full items-center justify-center rounded-full ${cinema ? "bg-white text-xl font-bold text-black" : "bg-primary text-xl font-semibold text-primary-foreground"} transition active:scale-[0.98] disabled:opacity-50 desk:h-14 desk:w-auto desk:px-12 desk:text-lg desk:hover:opacity-90`}
                 >
                   {busy ? t("Saving…") : t("Save changes")}
                 </button>
@@ -577,7 +608,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   type="button"
                   disabled={busy}
                   onClick={() => void remove()}
-                  className="mt-3 flex h-14 w-full items-center justify-center text-xl font-medium text-destructive transition active:scale-[0.98] disabled:opacity-50 desk:mt-0 desk:w-auto desk:rounded-full desk:border-2 desk:border-destructive/40 desk:px-8 desk:text-lg desk:hover:bg-destructive/10"
+                  className={`mt-3 flex h-14 w-full items-center ${cinema ? "justify-center rounded-full bg-white/[0.09] text-xl font-semibold text-[#ff6b78]" : "justify-center text-xl font-medium text-destructive"} transition active:scale-[0.98] disabled:opacity-50 desk:mt-0 desk:w-auto desk:rounded-full desk:border-2 desk:border-destructive/40 desk:px-8 desk:text-lg desk:hover:bg-destructive/10`}
                 >
                   {t("Delete profile")}
                 </button>
@@ -588,7 +619,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   type="button"
                   disabled={busy || loading}
                   onClick={() => void save(true)}
-                  className="flex h-16 w-full items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50 desk:h-14 desk:w-auto desk:px-12 desk:text-lg desk:hover:opacity-90"
+                  className={`flex h-16 w-full items-center justify-center rounded-full ${cinema ? "bg-white text-xl font-bold text-black" : "bg-primary text-xl font-semibold text-primary-foreground"} transition active:scale-[0.98] disabled:opacity-50 desk:h-14 desk:w-auto desk:px-12 desk:text-lg desk:hover:opacity-90`}
                 >
                   {t("Create Pin")}
                 </button>
@@ -596,7 +627,7 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
                   type="button"
                   disabled={busy || loading}
                   onClick={() => void save(false)}
-                  className="mt-3 flex h-14 w-full items-center justify-center text-xl font-medium text-primary transition active:scale-[0.98] disabled:opacity-50 desk:mt-0 desk:w-auto desk:rounded-full desk:border-2 desk:border-foreground/25 desk:px-10 desk:text-lg desk:text-foreground desk:hover:bg-foreground/[0.08]"
+                  className={`mt-3 flex h-14 w-full items-center ${cinema ? "justify-center rounded-full bg-white/[0.09] text-xl font-semibold text-white" : "justify-center text-xl font-medium text-primary"} transition active:scale-[0.98] disabled:opacity-50 desk:mt-0 desk:w-auto desk:rounded-full desk:border-2 desk:border-foreground/25 desk:px-10 desk:text-lg desk:text-foreground desk:hover:bg-foreground/[0.08]`}
                 >
                   {busy ? t("Creating…") : t("Without Pin")}
                 </button>
