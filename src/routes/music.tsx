@@ -26,6 +26,8 @@ import type { MusicCard, MusicSection, MusicTrack } from "../lib/music-types";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles } from "../lib/profiles-supabase";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaTheme } from "../lib/cinema-theme";
+import { useCinemaSkin } from "../lib/skin";
 import { useMusicPlaylists, usePlaylistSuggestions } from "../lib/use-music-playlists";
 import type { MusicPlaylist } from "../lib/music-playlists";
 
@@ -86,8 +88,13 @@ function shuffled<T>(items: T[]): T[] {
 }
 
 function Rail({ children }: { children: ReactNode }) {
+  const cinema = useCinemaTheme();
   return (
-    <div className="no-scrollbar flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] desk:gap-5 desk:pb-3">
+    <div
+      className={`no-scrollbar flex overflow-x-auto px-5 pb-1 [scrollbar-width:none] desk:gap-5 desk:pb-3 ${
+        cinema ? "touch-rail gap-3.5" : "gap-3"
+      }`}
+    >
       {children}
     </div>
   );
@@ -102,27 +109,49 @@ function TrackTile({
   active: boolean;
   onPlay: () => void;
 }) {
+  const cinema = useCinemaTheme();
   return (
     <button
       type="button"
       onClick={onPlay}
-      className="tv-lift group w-36 shrink-0 rounded-xl text-left transition-transform active:scale-95 desk:w-52"
+      className={`tv-lift group shrink-0 text-left transition-transform active:scale-95 desk:w-52 ${
+        cinema ? "w-[40vw] max-w-[180px] rounded-[26px]" : "w-36 rounded-xl"
+      }`}
     >
       <div className="relative">
         <CoverArt
           src={track.image}
-          className={`aspect-square w-full desk:rounded-[1.5rem]! ${active ? "ring-2 ring-primary" : ""}`}
+          className={`aspect-square w-full desk:rounded-[1.5rem]! ${
+            cinema ? "rounded-[26px]!" : ""
+          } ${active ? "ring-2 ring-primary" : ""}`}
         />
-        <span className="absolute bottom-2 right-2 flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100">
-          <Play className="size-4 fill-current" />
-        </span>
+        {cinema ? (
+          <span
+            aria-hidden="true"
+            className="absolute bottom-2.5 left-2.5 flex size-10 items-center justify-center rounded-full bg-black/65 backdrop-blur-sm"
+          >
+            <Play className="size-[18px] translate-x-px fill-white text-white" />
+          </span>
+        ) : (
+          <span className="absolute bottom-2 right-2 flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100">
+            <Play className="size-4 fill-current" />
+          </span>
+        )}
       </div>
       <p
-        className={`mt-2 truncate text-sm font-bold desk:mt-3 desk:text-base ${active ? "text-primary" : ""}`}
+        className={`truncate font-bold desk:mt-3 desk:text-base ${
+          cinema ? "mt-3 text-[17px] font-semibold" : "mt-2 text-sm"
+        } ${active ? "text-primary" : ""}`}
       >
         {track.title}
       </p>
-      <p className="truncate text-xs text-muted-foreground desk:text-sm">{track.artists}</p>
+      <p
+        className={`truncate desk:text-sm ${
+          cinema ? "text-[15px] text-white/55" : "text-xs text-muted-foreground"
+        }`}
+      >
+        {track.artists}
+      </p>
     </button>
   );
 }
@@ -138,19 +167,24 @@ function CardTile({
   rank?: number;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaTheme();
   const round = card.kind === "artist";
   return (
     <Link
       to="/music"
       search={cardSearch(card, q)}
       onClick={() => triggerHaptic("light")}
-      className="tv-lift w-36 shrink-0 rounded-xl transition-transform active:scale-95 desk:w-52"
+      className={`tv-lift shrink-0 transition-transform active:scale-95 desk:w-52 ${
+        cinema ? "w-[40vw] max-w-[180px] rounded-[26px]" : "w-36 rounded-xl"
+      }`}
     >
       <div className="relative">
         <CoverArt
           src={card.image}
           round={round}
-          className="aspect-square w-full desk:rounded-[1.5rem]!"
+          className={`aspect-square w-full desk:rounded-[1.5rem]! ${
+            cinema && !round ? "rounded-[26px]!" : ""
+          }`}
         />
         {rank !== undefined && (
           <span
@@ -164,13 +198,17 @@ function CardTile({
         )}
       </div>
       <p
-        className={`mt-2 truncate text-sm font-bold desk:mt-3 desk:text-base ${round ? "text-center" : ""}`}
+        className={`truncate font-bold desk:mt-3 desk:text-base ${
+          cinema ? "mt-3 text-[17px] font-semibold" : "mt-2 text-sm"
+        } ${round ? "text-center" : ""}`}
       >
         {card.title}
       </p>
       {card.subtitle && (
         <p
-          className={`truncate text-xs text-muted-foreground desk:text-sm ${round ? "text-center" : ""}`}
+          className={`truncate desk:text-sm ${
+            cinema ? "text-[15px] text-white/55" : "text-xs text-muted-foreground"
+          } ${round ? "text-center" : ""}`}
         >
           {card.subtitle}
         </p>
@@ -188,22 +226,40 @@ function TrackRow({
   active: boolean;
   onPlay: () => void;
 }) {
+  const cinema = useCinemaTheme();
   return (
     <button
       type="button"
       onClick={onPlay}
-      className={`tv-lift flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition active:scale-[0.99] desk:gap-4 desk:rounded-2xl desk:px-3 desk:py-3 ${
-        active ? "bg-primary/10" : "hover:bg-foreground/5"
+      className={`tv-lift flex w-full items-center text-left transition active:scale-[0.99] desk:gap-4 desk:rounded-2xl desk:px-3 desk:py-3 ${
+        cinema ? "gap-3.5 rounded-[24px] p-2.5 pr-4" : "gap-3 rounded-xl px-2 py-2"
+      } ${
+        cinema
+          ? active
+            ? "bg-white/[0.14]"
+            : "bg-[#121212]"
+          : active
+            ? "bg-primary/10"
+            : "hover:bg-foreground/5"
       }`}
     >
-      <CoverArt src={track.image} className="size-12 desk:size-16 desk:rounded-xl!" />
+      <CoverArt
+        src={track.image}
+        className={`desk:size-16 desk:rounded-xl! ${cinema ? "size-14 rounded-[18px]!" : "size-12"}`}
+      />
       <span className="min-w-0 flex-1">
         <span
-          className={`block truncate text-sm font-bold desk:text-base ${active ? "text-primary" : ""}`}
+          className={`block truncate font-bold desk:text-base ${
+            cinema ? "text-[17px] font-semibold" : "text-sm"
+          } ${active ? "text-primary" : ""}`}
         >
           {track.title}
         </span>
-        <span className="block truncate text-xs text-muted-foreground desk:text-sm">
+        <span
+          className={`block truncate desk:text-sm ${
+            cinema ? "text-[15px] text-white/55" : "text-xs text-muted-foreground"
+          }`}
+        >
           {[track.artists, track.album].filter(Boolean).join(" · ")}
         </span>
       </span>
@@ -217,8 +273,9 @@ function TrackRow({
 function TrackList({ tracks, limit }: { tracks: MusicTrack[]; limit?: number }) {
   const player = useMusicPlayer();
   const shown = limit ? tracks.slice(0, limit) : tracks;
+  const cinema = useCinemaTheme();
   return (
-    <ul className="space-y-0.5 px-3 desk:grid desk:grid-cols-2 desk:gap-x-6 desk:space-y-0 desk:px-5 2xl:desk:grid-cols-3">
+    <ul className={`${cinema ? "space-y-2.5 px-5" : "space-y-0.5 px-3"} desk:grid desk:grid-cols-2 desk:gap-x-6 desk:space-y-0 desk:px-5 2xl:desk:grid-cols-3`}>
       {shown.map((track, index) => (
         <li key={`${track.id}-${index}`}>
           <TrackRow
@@ -284,7 +341,7 @@ function QueryProblem({ error, retry }: { error: unknown; retry: () => void }) {
 function SectionBlock({ section, q }: { section: MusicSection; q: string | undefined }) {
   const player = useMusicPlayer();
   return (
-    <section className="mt-8" aria-label={section.title}>
+    <section className="mt-9" aria-label={section.title}>
       <SectionBar title={section.title} />
       {section.tracks.length > 0 && (
         <Rail>
@@ -467,6 +524,7 @@ type Detail = { kind: "album" | "playlist" | "artist"; id: string };
 function DetailView({ detail, q }: { detail: Detail; q: string | undefined }) {
   const { t } = useTranslation();
   const player = useMusicPlayer();
+  const cinema = useCinemaTheme();
   const query = useQuery({
     queryKey: ["music", detail.kind, detail.id],
     queryFn: ({ signal }) =>
@@ -514,32 +572,65 @@ function DetailView({ detail, q }: { detail: Detail; q: string | undefined }) {
 
   return (
     <>
-      <section className="mt-6 flex items-end gap-4 px-5" aria-label={title}>
-        <CoverArt src={image} round={round} className="size-32 shadow-xl sm:size-44 desk:size-60" />
-        <div className="min-w-0 pb-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">{label}</p>
-          <h2 className="mt-1 line-clamp-2 font-display text-2xl font-extrabold leading-tight sm:text-4xl desk:text-6xl">
+      {cinema ? (
+        <section className="mt-7 flex flex-col items-center px-5 text-center" aria-label={title}>
+          <CoverArt
+            src={image}
+            round={round}
+            className={`size-[58vw] max-h-60 max-w-60 shadow-[0_24px_60px_-20px_rgba(255,255,255,0.18)] ${
+              round ? "" : "rounded-[32px]!"
+            }`}
+          />
+          <p className="mt-5 text-[13px] font-semibold uppercase tracking-wider text-white/50">
+            {label}
+          </p>
+          <h2 className="mt-1 line-clamp-2 text-[30px] font-extrabold leading-tight tracking-tight">
             {title}
           </h2>
           {subtitle && (
-            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{subtitle}</p>
+            <p className="mt-1 line-clamp-2 text-[16px] text-white/55">{subtitle}</p>
           )}
-        </div>
-      </section>
+        </section>
+      ) : (
+        <section className="mt-6 flex items-end gap-4 px-5" aria-label={title}>
+          <CoverArt
+            src={image}
+            round={round}
+            className="size-32 shadow-xl sm:size-44 desk:size-60"
+          />
+          <div className="min-w-0 pb-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+              {label}
+            </p>
+            <h2 className="mt-1 line-clamp-2 font-display text-2xl font-extrabold leading-tight sm:text-4xl desk:text-6xl">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{subtitle}</p>
+            )}
+          </div>
+        </section>
+      )}
 
       {tracks.length > 0 && (
-        <div className="mt-5 flex gap-3 px-5">
+        <div className={`mt-5 flex gap-3 px-5 ${cinema ? "justify-center" : ""}`}>
           <button
             type="button"
             onClick={() => start(tracks)}
-            className="tv-lift inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition active:scale-95 desk:min-h-14 desk:px-8 desk:text-base"
+            className={`tv-lift inline-flex items-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground transition active:scale-95 desk:min-h-14 desk:px-8 desk:text-base ${
+              cinema ? "h-[52px] px-8 text-[17px]" : "px-6 py-3 text-sm"
+            }`}
           >
             <Play className="size-4 fill-current" /> {t("Play")}
           </button>
           <button
             type="button"
             onClick={() => start(shuffled(tracks))}
-            className="tv-lift inline-flex items-center gap-2 rounded-full border border-foreground/15 px-6 py-3 text-sm font-semibold transition active:scale-95 desk:min-h-14 desk:px-8 desk:text-base"
+            className={`tv-lift inline-flex items-center gap-2 rounded-full font-semibold transition active:scale-95 desk:min-h-14 desk:px-8 desk:text-base ${
+              cinema
+                ? "h-[52px] bg-white/[0.09] px-8 text-[17px]"
+                : "border border-foreground/15 px-6 py-3 text-sm"
+            }`}
           >
             <Shuffle className="size-4" /> {t("Shuffle")}
           </button>
@@ -775,11 +866,18 @@ function MyPlaylistsSection({
 }) {
   const navigate = useNavigate({ from: "/music" });
   const { t } = useTranslation();
+  const cinema = useCinemaTheme();
   if (playlists.length === 0) {
     return (
-      <section className="mt-8" aria-label={t("Your playlists")}>
+      <section className="mt-9" aria-label={t("Your playlists")}>
         <SectionBar title={t("Your Playlists")} />
-        <div className="mx-5 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-foreground/15 bg-foreground/[0.02] px-6 py-8 text-center">
+        <div
+          className={`mx-5 flex flex-col items-center gap-3 px-6 py-8 text-center ${
+            cinema
+              ? "rounded-[32px] bg-[#121212] py-10"
+              : "rounded-2xl border border-dashed border-foreground/15 bg-foreground/[0.02]"
+          }`}
+        >
           <ListMusic className="size-10 text-foreground/30" />
           <div>
             <p className="text-sm font-bold">{t("No playlists yet")}</p>
@@ -790,7 +888,9 @@ function MyPlaylistsSection({
           <button
             type="button"
             onClick={onCreate}
-            className="mt-1 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground active:scale-95"
+            className={`mt-1 inline-flex items-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground active:scale-95 ${
+              cinema ? "h-[52px] px-7 text-[17px]" : "px-5 py-2.5 text-sm"
+            }`}
           >
             <Plus className="size-4" /> {t("Create playlist")}
           </button>
@@ -799,7 +899,7 @@ function MyPlaylistsSection({
     );
   }
   return (
-    <section className="mt-8" aria-label={t("Your playlists")}>
+    <section className="mt-9" aria-label={t("Your playlists")}>
       <SectionBar title={t("Your Playlists")} />
       <Rail>
         {playlists.map((pl) => (
@@ -808,19 +908,33 @@ function MyPlaylistsSection({
             to="/music"
             search={{ myPlaylist: pl.id }}
             onClick={() => triggerHaptic("light")}
-            className="tv-lift w-36 shrink-0 rounded-xl transition-transform active:scale-95 desk:w-52"
+            className={`tv-lift shrink-0 transition-transform active:scale-95 desk:w-52 ${
+              cinema ? "w-[40vw] max-w-[180px] rounded-[26px]" : "w-36 rounded-xl"
+            }`}
           >
             <div className="relative">
               <CoverArt
                 src={pl.coverUrl ?? pl.tracks[0]?.image}
-                className="aspect-square w-full desk:rounded-[1.5rem]!"
+                className={`aspect-square w-full desk:rounded-[1.5rem]! ${
+                  cinema ? "rounded-[26px]!" : ""
+                }`}
               />
               <span className="absolute bottom-2 right-2 flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-lg transition group-hover:opacity-100">
                 <Play className="size-4 fill-current" />
               </span>
             </div>
-            <p className="mt-2 truncate text-sm font-bold desk:mt-3 desk:text-base">{pl.name}</p>
-            <p className="truncate text-xs text-muted-foreground desk:text-sm">
+            <p
+              className={`truncate font-bold desk:mt-3 desk:text-base ${
+                cinema ? "mt-3 text-[17px] font-semibold" : "mt-2 text-sm"
+              }`}
+            >
+              {pl.name}
+            </p>
+            <p
+              className={`truncate desk:text-sm ${
+                cinema ? "text-[15px] text-white/55" : "text-xs text-muted-foreground"
+              }`}
+            >
               {pl.tracks.length === 1
                 ? t("{count} song", { count: pl.tracks.length })
                 : t("{count} songs", { count: pl.tracks.length })}
@@ -1273,12 +1387,79 @@ function MusicBanner() {
   );
 }
 
+/** Cinema skin hero: big dark card with the two quick-start buttons. */
+function CinemaMusicHero() {
+  const { t } = useTranslation();
+  const player = useMusicPlayer();
+  const discover = useQuery({
+    queryKey: ["music", "discover"],
+    queryFn: ({ signal }) => musicApi.discover(signal),
+    staleTime: STALE,
+    retry: 1,
+  });
+  const tracks = discover.data?.sections.find((section) => section.tracks.length > 0)?.tracks ?? [];
+  const cover = tracks.find((track) => track.image)?.image;
+
+  return (
+    <section
+      aria-label={t("Your Music")}
+      className="relative mx-5 mt-5 overflow-hidden rounded-[32px] bg-[#121212] p-6"
+    >
+      {cover && (
+        <img
+          src={cover}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute inset-0 size-full scale-125 object-cover opacity-30 blur-2xl"
+        />
+      )}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10" />
+      <div className="relative">
+        <span className="flex size-12 items-center justify-center rounded-full bg-white/[0.12]">
+          <Music2 className="size-6" strokeWidth={1.9} />
+        </span>
+        <h2 className="mt-4 text-[30px] font-extrabold leading-tight tracking-tight">
+          {t("Your Music")}
+        </h2>
+        <p className="mt-1 max-w-xs text-[16px] leading-snug text-white/65">
+          {t("Charts, new releases, playlists and your favourite artists, streamed on STREAM+.")}
+        </p>
+        {tracks.length > 0 && (
+          <div className="mt-5 flex gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("medium");
+                player.play(tracks, 0);
+              }}
+              className="flex h-[52px] items-center gap-2 rounded-full bg-white px-6 text-[17px] font-bold text-black transition active:scale-95"
+            >
+              <Play className="size-[18px] fill-current" /> {t("Play top picks")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("medium");
+                player.play(shuffled(tracks), 0);
+              }}
+              className="flex h-[52px] items-center gap-2 rounded-full bg-white/[0.14] px-6 text-[17px] font-semibold transition active:scale-95"
+            >
+              <Shuffle className="size-[18px]" /> {t("Shuffle")}
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function MusicPage() {
   const { t } = useTranslation();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/music" });
   const { activeProfile } = useProfiles();
   const isKids = activeProfile?.isKids ?? false;
+  const cinemaSkin = useCinemaSkin();
 
   useEffect(() => {
     if (!isKids) prepareMusicPlayer();
@@ -1338,8 +1519,24 @@ function MusicPage() {
   };
 
   return (
-    <PageShell title={t("Music")} hideDesktopTitle={!detail && !q && !myPlaylist}>
-      {!detail && !q && !myPlaylist && <MusicBanner />}
+    <PageShell
+      title={t("Music")}
+      hideDesktopTitle={!detail && !q && !myPlaylist}
+      cinemaSettings
+    >
+      {!detail && !q && !myPlaylist && (
+        <>
+          <div className="hidden desk:block">
+            <MusicBanner />
+          </div>
+          {cinemaSkin && (
+            <div className="desk:hidden">
+              <CinemaMusicHero />
+            </div>
+          )}
+        </>
+      )}
+      <div className={cinemaSkin ? "pt-5" : ""} />
       <SearchField
         value={text}
         onChange={setText}

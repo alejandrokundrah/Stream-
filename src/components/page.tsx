@@ -7,6 +7,7 @@ import { ScreenHeader } from "./ScreenHeader";
 import { useTranslation } from "../lib/i18n";
 import { useCinemaSkin } from "../lib/skin";
 import { CinemaAppBar } from "./cinema/CinemaChrome";
+import { CinemaThemeProvider, useCinemaTheme } from "../lib/cinema-theme";
 
 /** Shared frame for list screens: soft canvas, app bar on phones, main header on desktop. */
 export function PageShell({
@@ -28,6 +29,7 @@ export function PageShell({
   const translatedTitle = t(title);
   const cinema = useCinemaSkin() && cinemaSettings;
   return (
+    <CinemaThemeProvider value={cinema}>
     <div
       className={`app-canvas min-h-screen text-foreground desk:pb-12 ${
         cinema ? "cinema-settings pb-36" : "pb-28"
@@ -50,6 +52,7 @@ export function PageShell({
         {children}
       </main>
     </div>
+    </CinemaThemeProvider>
   );
 }
 
@@ -68,16 +71,28 @@ export function SearchField({
 }) {
   const { t } = useTranslation();
   const translatedPlaceholder = t(placeholder);
+  const cinema = useCinemaTheme();
   return (
     <div className={className ?? "px-5 pt-1 desk:pt-4"}>
-      <label className="flex h-14 items-center gap-3 rounded-full border border-foreground/15 bg-surface px-5 focus-within:border-primary">
-        <Search className="size-6 shrink-0 text-foreground/70" strokeWidth={1.7} />
+      <label
+        className={
+          cinema
+            ? "flex h-[52px] items-center gap-3 rounded-full bg-white/[0.09] px-4"
+            : "flex h-14 items-center gap-3 rounded-full border border-foreground/15 bg-surface px-5 focus-within:border-primary"
+        }
+      >
+        <Search
+          className={cinema ? "size-[26px] shrink-0 text-white/80" : "size-6 shrink-0 text-foreground/70"}
+          strokeWidth={cinema ? 1.9 : 1.7}
+        />
         <input
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={translatedPlaceholder}
           aria-label={translatedPlaceholder}
-          className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+          className={`min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground ${
+            cinema ? "text-[19px] font-medium" : "text-base"
+          }`}
         />
         {value && (
           <button
@@ -105,8 +120,13 @@ export function ChipRow({
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaTheme();
   return (
-    <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+    <div
+      className={`no-scrollbar flex overflow-x-auto px-5 [scrollbar-width:none] ${
+        cinema ? "mt-5 gap-2.5" : "mt-4 gap-2"
+      }`}
+    >
       {options.map((option) => (
         <button
           key={option}
@@ -116,10 +136,16 @@ export function ChipRow({
             triggerHaptic("selection");
             onChange(option);
           }}
-          className={`shrink-0 rounded-xl px-5 py-2.5 text-[15px] font-semibold transition active:scale-95 desk:rounded-full desk:px-6 desk:text-base ${
-            value === option
-              ? "bg-primary text-primary-foreground"
-              : "text-foreground/80 desk:bg-foreground/[0.08] desk:hover:bg-foreground/[0.14]"
+          className={`shrink-0 px-5 py-2.5 font-semibold transition active:scale-95 ${
+            cinema
+              ? `rounded-full text-[17px] ${
+                  value === option ? "bg-white text-black" : "bg-white/[0.09] text-white/75"
+                }`
+              : `rounded-xl text-[15px] desk:rounded-full desk:px-6 desk:text-base ${
+                  value === option
+                    ? "bg-primary text-primary-foreground"
+                    : "text-foreground/80 desk:bg-foreground/[0.08] desk:hover:bg-foreground/[0.14]"
+                }`
           }`}
         >
           {t(option)}
@@ -234,6 +260,23 @@ export function StateMessage({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaTheme();
+  if (cinema) {
+    return (
+      <div className="mx-5 mt-8 flex flex-col items-center rounded-[32px] bg-[#121212] px-6 py-12 text-center">
+        {Icon && (
+          <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-white/10">
+            <Icon className="size-8" strokeWidth={1.6} />
+          </div>
+        )}
+        <h2 className="text-[22px] font-bold">{t(title)}</h2>
+        {text && (
+          <p className="mx-auto mt-2 max-w-xs text-[15px] leading-relaxed text-white/55">{t(text)}</p>
+        )}
+        {children && <div className="mt-6">{children}</div>}
+      </div>
+    );
+  }
   return (
     <div className="mx-auto flex max-w-sm flex-col items-center px-5 py-16 text-center">
       {Icon && (

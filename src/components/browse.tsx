@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { CirclePlay, Play } from "lucide-react";
+import { ChevronRight, CirclePlay, Play } from "lucide-react";
 import { useRef, useState } from "react";
 import { triggerHaptic } from "../lib/haptics";
 import { genreLine, titleLinkProps, type BrowseTitle } from "../lib/tmdb-browse";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaTheme } from "../lib/cinema-theme";
 
 /** Bold section title with an optional red action link ("See All", "Clear All"). */
 export function SectionBar({
@@ -18,6 +19,28 @@ export function SectionBar({
   onAction?: () => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaTheme();
+  if (cinema) {
+    const link = "flex items-center gap-1 text-[17px] font-semibold text-white transition active:opacity-60";
+    return (
+      <div className="mb-4 flex items-center justify-between gap-3 px-5">
+        <h2 className="min-w-0 truncate text-[26px] font-semibold leading-tight tracking-tight text-white/60">
+          {t(title)}
+        </h2>
+        {href ? (
+          <Link to={href} className={link}>
+            {t(actionLabel)}
+            <ChevronRight className="size-5" strokeWidth={2.4} />
+          </Link>
+        ) : onAction ? (
+          <button type="button" onClick={onAction} className={link}>
+            {t(actionLabel)}
+            <ChevronRight className="size-5" strokeWidth={2.4} />
+          </button>
+        ) : null}
+      </div>
+    );
+  }
   const action =
     "text-sm font-medium text-primary transition hover:opacity-80 desk:rounded-full desk:bg-foreground/[0.08] desk:px-5 desk:py-2.5 desk:text-foreground desk:hover:bg-foreground/[0.14] desk:hover:opacity-100";
   return (

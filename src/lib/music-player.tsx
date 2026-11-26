@@ -10,6 +10,7 @@ import {
 } from "react";
 import { isSignedInNow, requestSignIn } from "./auth-gate";
 import { musicApi } from "./music-client";
+import { useCinemaSkin } from "./skin";
 import type { MusicTrack } from "./music-types";
 
 /**
@@ -158,6 +159,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const cinema = useCinemaSkin();
 
   const expandedRef = useRef(false);
   const queueRef = useRef<MusicTrack[]>([]);
@@ -476,6 +478,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           current ? "" : "invisible pointer-events-none",
           expanded
             ? `left-0 right-0 top-[calc(env(safe-area-inset-top)+3.5rem)] z-[71] mx-auto aspect-video w-full max-w-2xl desk:left-8 desk:right-auto desk:top-[calc(env(safe-area-inset-top)+5rem)] desk:mx-0 desk:max-w-none desk:rounded-[2rem] ${DESK_NOW_PLAYING_WIDTH}`
+            : cinema
+            ? "bottom-[calc(5.9rem+env(safe-area-inset-bottom)+0.4rem)] left-5 h-[4.25rem] w-[7.5rem] rounded-[20px] shadow-lg desk:bottom-[1.625rem] desk:left-[calc(var(--desk-sidebar-w)+1.625rem)] desk:rounded-2xl"
             : "bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.4rem)] left-3 h-[4.25rem] w-[7.5rem] rounded-xl shadow-lg desk:bottom-[1.625rem] desk:left-[calc(var(--desk-sidebar-w)+1.625rem)] desk:rounded-2xl",
         ].join(" ")}
       />

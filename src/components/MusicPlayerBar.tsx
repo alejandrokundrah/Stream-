@@ -11,6 +11,7 @@ import { triggerHaptic } from "../lib/haptics";
 import type { MusicTrack } from "../lib/music-types";
 
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
 /** Current position and length of the playing track, refreshed twice a second. */
 function useTrackTime(active: boolean) {
   const { getTime, current } = useMusicPlayer();
@@ -397,6 +398,7 @@ export function MusicPlayerBar() {
   const { current, playing, error, expanded, setExpanded } = player;
   const time = useTrackTime(playing);
   const pathname = useLocation().pathname;
+  const cinema = useCinemaSkin();
   // Position while the seek handle is being dragged (desktop and TV bar).
   const [scrub, setScrub] = useState<number | null>(null);
 
@@ -408,7 +410,11 @@ export function MusicPlayerBar() {
   return (
     <>
       <div
-        className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 h-[5.05rem] border-t border-border bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:bottom-3 desk:left-[calc(var(--desk-sidebar-w)+0.75rem)] desk:right-3 desk:h-24 desk:overflow-hidden desk:rounded-[2rem] desk:border desk:shadow-[0_20px_60px_-24px_rgba(0,0,0,0.7)]"
+        className={`fixed z-40 h-[5.05rem] backdrop-blur-xl desk:bottom-3 desk:left-[calc(var(--desk-sidebar-w)+0.75rem)] desk:right-3 desk:h-24 desk:overflow-hidden desk:rounded-[2rem] desk:border desk:shadow-[0_20px_60px_-24px_rgba(0,0,0,0.7)]${
+          cinema
+            ? " bottom-[calc(5.9rem+env(safe-area-inset-bottom))] left-3 right-3 overflow-hidden rounded-[28px] bg-[#1b1b1b]/95 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.9)]"
+            : " bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-0 right-0 border-t border-border bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)]"
+        }`}
         role="region"
         aria-label={t("Music player")}
       >
