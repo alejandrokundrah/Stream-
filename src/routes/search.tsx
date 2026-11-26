@@ -5,6 +5,8 @@ import { X } from "lucide-react";
 import { MobileHeader } from "../components/MobileHeader";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { SearchPillInput } from "../components/SearchPill";
+import { CinemaSearch } from "../components/cinema/CinemaSearch";
+import { useCinemaSkin } from "../lib/skin";
 import { PosterRail, PosterRailSkeleton, SectionBar, TitleRow } from "../components/browse";
 import { triggerHaptic } from "../lib/haptics";
 import { loadHistory, type LibraryEntry } from "../lib/library-supabase";
@@ -51,6 +53,7 @@ function SearchPage() {
   const kidsOnly = activeProfile?.isKids === true;
   const filters = useMemo(() => ({ allowMature, kidsOnly }), [allowMature, kidsOnly]);
   const recent = useRecentSearches();
+  const cinema = useCinemaSkin();
 
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -97,6 +100,28 @@ function SearchPage() {
     window.addEventListener("streamplus:library-changed", refresh);
     return () => window.removeEventListener("streamplus:library-changed", refresh);
   }, []);
+
+  if (cinema) {
+    return (
+      <CinemaSearch
+        query={query}
+        onQuery={setQuery}
+        onSubmit={() => recent.add(query)}
+        filterOpen={filterOpen}
+        onToggleFilter={() => setFilterOpen((open) => !open)}
+        typeFilter={typeFilter}
+        onTypeFilter={setTypeFilter}
+        searching={search.isLoading || query.trim() !== debounced}
+        error={search.isError}
+        results={results}
+        onOpenResult={() => recent.add(query)}
+        recent={recent}
+        recommendedLoading={recommended.isLoading}
+        recommended={recommendedTitles}
+        viewed={viewed}
+      />
+    );
+  }
 
   return (
     <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
