@@ -39,6 +39,8 @@ import { triggerHaptic } from "../lib/haptics";
 import { useAdultPinGate } from "../lib/library-supabase";
 import { useProfiles } from "../lib/profiles-supabase";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
+import { CinemaMature } from "../components/cinema/CinemaMature";
 
 export const Route = createFileRoute("/mature")({
   // No loader: nothing from the 18+ catalog is fetched or rendered server-side,
@@ -70,6 +72,7 @@ const PERIOD_LABELS: Record<MaturePeriod, string> = {
 
 function MaturePage() {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const navigate = useNavigate();
   const { activeProfile } = useProfiles();
   useEffect(() => {
@@ -180,6 +183,115 @@ function MaturePage() {
   }
 
   if (activeProfile?.isKids) return null;
+
+  const resultsLabel = search
+    ? `${t("Results for “{query}”", { query: search })}${
+        data?.pages[0]?.totalCount
+          ? ` · ${t("{count} available", { count: formatCount(data.pages[0].totalCount) })}`
+          : ""
+      }${data?.pages[0] && data.pages[0].videos.length === 0 ? ` · ${t("none found")}` : ""}`
+    : `${t("Browsing the full catalog")}${
+        data?.pages[0]?.totalCount
+          ? ` · ${t("{count} available", { count: formatCount(data.pages[0].totalCount) })}`
+          : ""
+      }`;
+
+  const overlays = (
+    <>
+      <PinGateSheet
+        open={sheetMode !== null}
+        mode={sheetMode ?? "create"}
+        {...(sheetMode === "verify"
+          ? { context: t("This section is for adults only. Enter your 18+ PIN to continue.") }
+          : {})}
+        onOpenChange={(open) => {
+          if (!open) setSheetMode(null);
+        }}
+      />
+
+      {activeVideo && <MaturePlayerModal video={activeVideo} close={() => setActiveVideo(null)} />}
+    </>
+  );
+
+  if (cinema) {
+    return (
+      <>
+        <CinemaMature
+          mounted={mounted}
+          unlocked={unlocked}
+          hasPin={gate.hasPin}
+          acknowledged={acknowledged}
+          onAcknowledge={() => {
+            triggerHaptic("selection");
+            setAcknowledged((value) => !value);
+          }}
+          onContinue={() => {
+            triggerHaptic("medium");
+            setSheetMode(gate.hasPin ? "verify" : "create");
+          }}
+          onLock={() => {
+            triggerHaptic("medium");
+            gate.lock();
+          }}
+          queryDraft={queryDraft}
+          onQueryDraft={setQueryDraft}
+          onSubmit={submitSearch}
+          onClearFilters={clearFilters}
+          categories={MATURE_CATEGORIES.map((option) => ({
+            value: option.slug,
+            label: t(option.label),
+          }))}
+          category={category}
+          onCategory={selectCategory}
+          sorts={MATURE_SORTS.map((option) => ({ value: option, label: t(SORT_LABELS[option]) }))}
+          sort={sort}
+          onSort={(value) => {
+            triggerHaptic("selection");
+            setSort(value as MatureSort);
+            setRevealed({});
+          }}
+          periods={MATURE_PERIODS.map((option) => ({
+            value: option,
+            label: t(PERIOD_LABELS[option]),
+          }))}
+          period={period}
+          onPeriod={(value) => {
+            triggerHaptic("selection");
+            setPeriod(value as MaturePeriod);
+          }}
+          showPeriods={sort !== "latest"}
+          summary={resultsLabel}
+          heading={
+            search
+              ? t("Results")
+              : t(MATURE_CATEGORIES.find((option) => option.slug === category)?.label ?? "Browse")
+          }
+          browsing={browsing}
+          hidePreviews={hidePreviews}
+          onToggleHidePreviews={() => setHidePreviews((value) => !value)}
+          loading={isLoading}
+          error={isError}
+          emptyText={
+            !isLoading && !isError && videos.length === 0
+              ? search
+                ? t(
+                    "No results for “{query}”. Try a single keyword — the provider matches phrases.",
+                    { query: search },
+                  )
+                : t("No results for this category right now.")
+              : null
+          }
+          videos={videos}
+          revealed={revealed}
+          onReveal={(id) => setRevealed((current) => ({ ...current, [id]: true }))}
+          onPlay={setActiveVideo}
+          loadMoreRef={loadMoreRef}
+          loadingMore={isFetchingNextPage}
+        />
+        {overlays}
+      </>
+    );
+  }
 
   return (
     <>
@@ -445,18 +557,7 @@ function MaturePage() {
         )}
       </PageShell>
 
-      <PinGateSheet
-        open={sheetMode !== null}
-        mode={sheetMode ?? "create"}
-        {...(sheetMode === "verify"
-          ? { context: t("This section is for adults only. Enter your 18+ PIN to continue.") }
-          : {})}
-        onOpenChange={(open) => {
-          if (!open) setSheetMode(null);
-        }}
-      />
-
-      {activeVideo && <MaturePlayerModal video={activeVideo} close={() => setActiveVideo(null)} />}
+      {overlays}
     </>
   );
 }

@@ -23,8 +23,20 @@ const STALE = 1000 * 60 * 30;
 
 type MenuLink = {
   label: string;
-  href: "/" | "/movies" | "/series" | "/live" | "/sports" | "/videos" | "/clips" | "/music" | "/kids";
+  href:
+    | "/"
+    | "/movies"
+    | "/series"
+    | "/live"
+    | "/sports"
+    | "/videos"
+    | "/clips"
+    | "/music"
+    | "/kids"
+    | "/mature";
   hideForKids?: boolean;
+  /** Only listed when the profile has "Show 18+ content" on. */
+  matureOnly?: boolean;
 };
 
 /** Everything the classic bottom bar and category rail offered, so no section becomes unreachable. */
@@ -38,6 +50,7 @@ const MENU: MenuLink[] = [
   { label: "Clips", href: "/clips" },
   { label: "Music", href: "/music", hideForKids: true },
   { label: "Kids", href: "/kids" },
+  { label: "18+", href: "/mature", hideForKids: true, matureOnly: true },
 ];
 
 export function CinemaHome() {
@@ -76,7 +89,15 @@ function CategoryMenu() {
   const { t } = useTranslation();
   const { isKids } = useProfiles();
   const [open, setOpen] = useState(false);
-  const links = MENU.filter((link) => !(isKids && link.hideForKids));
+  const { activeProfile } = useProfiles();
+  const { settings } = useProfileSettings(activeProfile?.id);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // Same rule as the classic category rail: the 18+ entry follows the profile's toggle.
+  const matureOn = mounted && !isKids && Boolean(settings?.mature_content);
+  const links = MENU.filter(
+    (link) => !(isKids && link.hideForKids) && (!link.matureOnly || matureOn),
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -156,7 +177,9 @@ function ContinueWatching() {
         if (!active) return;
         const hidden = settings?.hidden_continue_watching ?? [];
         setItems(
-          history.filter((item) => !hidden.includes(`${item.mediaType}:${item.mediaId}`)).slice(0, 12),
+          history
+            .filter((item) => !hidden.includes(`${item.mediaType}:${item.mediaId}`))
+            .slice(0, 12),
         );
       });
     refresh();
@@ -171,7 +194,10 @@ function ContinueWatching() {
 
   return (
     <section>
-      <CinemaSectionHeading title={t("Continue Watching")} action={<CinemaSeeAll to="/profile" />} />
+      <CinemaSectionHeading
+        title={t("Continue Watching")}
+        action={<CinemaSeeAll to="/profile" />}
+      />
       <div className="touch-rail no-scrollbar mt-4 flex gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
         {items.map((item) => (
           <ContinueCard
@@ -356,7 +382,12 @@ function Animations({ filters }: { filters: { allowMature: boolean; kidsOnly: bo
             onClick={() => triggerHaptic("light")}
             className="block aspect-[0.78] w-[22vw] min-w-[92px] max-w-[130px] shrink-0 overflow-hidden rounded-[20px] bg-white/[0.08] transition active:scale-95"
           >
-            <img src={title.poster ?? ""} alt="" loading="lazy" className="size-full object-cover" />
+            <img
+              src={title.poster ?? ""}
+              alt=""
+              loading="lazy"
+              className="size-full object-cover"
+            />
           </Link>
         ))}
       </div>
