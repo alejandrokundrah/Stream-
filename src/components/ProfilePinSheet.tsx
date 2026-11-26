@@ -4,6 +4,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { getAdultPinLockRemaining, setAdultPin, verifyAdultPin } from "../lib/library-supabase";
 import { getProfilePinLockRemaining, setProfilePin, verifyProfilePin } from "../lib/profile-pin";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
 
 type ProfilePinSheetProps = {
   /** `create` asks for a new PIN twice; `verify` checks the existing one. */
@@ -33,6 +34,7 @@ export function ProfilePinSheet({
   onSuccess,
 }: ProfilePinSheetProps) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const [pin, setPin] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -129,7 +131,9 @@ export function ProfilePinSheet({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
+      className={`fixed inset-0 z-[70] flex items-end justify-center p-4 backdrop-blur-sm sm:items-center ${
+        cinema ? "bg-black/75 backdrop-blur-md" : "bg-black/70"
+      }`}
       onClick={onClose}
     >
       <div
@@ -137,12 +141,19 @@ export function ProfilePinSheet({
         aria-modal="true"
         aria-labelledby="profile-pin-title"
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-sm rounded-3xl border border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl"
+        className={`w-full max-w-sm p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl ${
+          cinema
+            ? "force-dark rounded-[32px] bg-[#121212] p-6 text-white"
+            : "rounded-3xl border border-border bg-surface"
+        }`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="eyebrow">{target ? t("Profile PIN") : t("Parental controls")}</p>
-            <h2 id="profile-pin-title" className="mt-1 font-display text-xl font-extrabold">
+            <h2
+              id="profile-pin-title"
+              className={`mt-1 font-display font-extrabold ${cinema ? "text-[24px]" : "text-xl"}`}
+            >
               {heading}
             </h2>
           </div>
@@ -150,12 +161,20 @@ export function ProfilePinSheet({
             type="button"
             onClick={onClose}
             aria-label={t("Close")}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/70 transition active:scale-90"
+            className={`flex shrink-0 items-center justify-center rounded-full transition active:scale-90 ${
+              cinema
+                ? "size-11 bg-white/[0.12] text-white"
+                : "size-10 bg-foreground/[0.06] text-foreground/70"
+            }`}
           >
             <X className="size-4" />
           </button>
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{body}</p>
+        <p
+          className={`mt-2 leading-relaxed text-muted-foreground ${cinema ? "text-[14px]" : "text-xs"}`}
+        >
+          {body}
+        </p>
 
         <input
           ref={firstField}
@@ -170,7 +189,11 @@ export function ProfilePinSheet({
             if (event.key === "Enter" && mode === "verify") void submit();
           }}
           placeholder="••••"
-          className="mt-5 h-14 w-full rounded-2xl border border-border bg-foreground/[0.05] text-center text-2xl tracking-[0.5em] text-foreground outline-none focus:border-primary"
+          className={`mt-5 h-14 w-full text-center text-2xl tracking-[0.5em] text-foreground outline-none ${
+            cinema
+              ? "h-[58px] rounded-full border border-transparent bg-white/[0.09] focus:border-white/60"
+              : "rounded-2xl border border-border bg-foreground/[0.05] focus:border-primary"
+          }`}
         />
         {mode === "create" && (
           <input
@@ -185,7 +208,11 @@ export function ProfilePinSheet({
               if (event.key === "Enter") void submit();
             }}
             placeholder={t("Repeat PIN")}
-            className="mt-3 h-12 w-full rounded-2xl border border-border bg-foreground/[0.05] text-center text-sm tracking-[0.35em] text-foreground outline-none focus:border-primary"
+            className={`mt-3 w-full text-center text-sm tracking-[0.35em] text-foreground outline-none ${
+              cinema
+                ? "h-[54px] rounded-full border border-transparent bg-white/[0.09] focus:border-white/60"
+                : "h-12 rounded-2xl border border-border bg-foreground/[0.05] focus:border-primary"
+            }`}
           />
         )}
         {error && (
@@ -197,7 +224,11 @@ export function ProfilePinSheet({
           type="button"
           disabled={busy}
           onClick={() => void submit()}
-          className="mt-5 min-h-12 w-full rounded-full bg-primary text-sm font-bold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50"
+          className={`mt-5 w-full rounded-full font-bold transition active:scale-[0.98] disabled:opacity-50 ${
+            cinema
+              ? "min-h-[56px] bg-white text-[18px] text-black"
+              : "min-h-12 bg-primary text-sm text-primary-foreground"
+          }`}
         >
           {busy ? t("Checking…") : mode === "create" ? t("Save PIN") : t("Continue")}
         </button>
