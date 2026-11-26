@@ -23,7 +23,12 @@ import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings-su
 import { useTranslation } from "../lib/i18n";
 import { CinemaHome } from "../components/cinema/CinemaHome";
 import { useCinemaSkin } from "../lib/skin";
-import { fetchKidsNetwork, KIDS_NETWORK_RAILS, type KidsNetworkRail } from "../lib/kids-home";
+import {
+  ADULT_NETWORK_RAILS,
+  fetchKidsNetwork,
+  KIDS_NETWORK_RAILS,
+  type KidsNetworkRail,
+} from "../lib/kids-home";
 import { applyBrowseFilters } from "../lib/tmdb-browse";
 
 /** How long the router may wait for the first batch of titles before showing Home without them. */
@@ -546,16 +551,17 @@ function StreamApp() {
             <TopTen items={catalog} savedTitles={savedTitles} onToggleWatchlist={toggleWatchlist} />
           </div>
 
-          {/* Kids profiles: Disney, Nickelodeon, Cartoon Network and friends */}
-          {kidsOnly &&
-            KIDS_NETWORK_RAILS.map((rail) => (
-              <KidsNetworkTitleRail
-                key={rail.key}
-                rail={rail}
-                savedTitles={savedTitles}
-                onToggleWatchlist={toggleWatchlist}
-              />
-            ))}
+          {/* Kids: Disney, Nickelodeon, Cartoon Network…  Everyone else: Netflix, Prime, Hulu, Marvel… */}
+          {(kidsOnly ? KIDS_NETWORK_RAILS : ADULT_NETWORK_RAILS).map((rail) => (
+            <KidsNetworkTitleRail
+              key={rail.key}
+              rail={rail}
+              kidsOnly={kidsOnly}
+              canShow={canShow}
+              savedTitles={savedTitles}
+              onToggleWatchlist={toggleWatchlist}
+            />
+          ))}
 
           {/* Action Movies */}
           <div id="action-section">
@@ -1027,10 +1033,14 @@ function TopSearches({ items, onPlay }: { items: Title[]; onPlay: (title: Title)
 /* ── Kids: one rail per studio or channel ─────────────────────────────────── */
 function KidsNetworkTitleRail({
   rail,
+  kidsOnly,
+  canShow,
   savedTitles,
   onToggleWatchlist,
 }: {
   rail: KidsNetworkRail;
+  kidsOnly: boolean;
+  canShow: (title: Title) => boolean;
   savedTitles: Set<string>;
   onToggleWatchlist: (title: Title) => void;
 }) {
@@ -1040,8 +1050,7 @@ function KidsNetworkTitleRail({
     queryFn: () => fetchKidsNetwork(rail),
     staleTime: 1000 * 60 * 30,
   });
-  const items: Title[] = applyBrowseFilters(data, { allowMature: false, kidsOnly: true })
-    .slice(0, 14)
+  const items: Title[] = applyBrowseFilters(data, { allowMature: true, kidsOnly })
     .map((item) => ({
       id: item.id,
       name: item.name,
@@ -1053,12 +1062,14 @@ function KidsNetworkTitleRail({
       year: item.year,
       rating: item.rating ?? null,
       mediaType: item.type,
-    }));
+    }))
+    .filter(canShow)
+    .slice(0, 14);
   return (
     <TitleRail
       title={t(rail.label)}
       items={items}
-      seeMoreHref="/kids"
+      seeMoreHref={kidsOnly ? "/kids" : "/explore"}
       savedTitles={savedTitles}
       onToggleWatchlist={onToggleWatchlist}
     />

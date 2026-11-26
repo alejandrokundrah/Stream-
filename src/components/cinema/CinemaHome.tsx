@@ -78,7 +78,7 @@ export function CinemaHome() {
 
       <div className="space-y-9">
         {!isKids && <ContinueWatching />}
-        {isKids && <CinemaKidsRails filters={filters} />}
+        <CinemaKidsRails filters={filters} />
         <Upcoming filters={filters} />
         <Animations filters={filters} />
       </div>

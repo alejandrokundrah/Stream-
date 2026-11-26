@@ -2,9 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Play } from "lucide-react";
 import {
+  ADULT_NETWORK_RAILS,
   fetchKidsNetwork,
   fetchKidsTopSearches,
   fetchKidsTopTen,
+  fetchTrendingTopSearches,
+  fetchTrendingTopTen,
   KIDS_NETWORK_RAILS,
   type KidsNetworkRail,
 } from "../../lib/kids-home";
@@ -24,13 +27,17 @@ function open(title: BrowseTitle) {
   } as const;
 }
 
-/** Everything the Kids profile Home shows: Top 10, Top Searches, then one rail per studio/channel. */
+/**
+ * Shelves under the Cinema Home header: Top 10, Top Searches, then one rail per studio or service.
+ * Kids profiles get children's channels, everyone else gets the big streaming services.
+ */
 export function CinemaKidsRails({ filters }: { filters: Filters }) {
+  const kids = filters.kidsOnly;
   return (
     <>
       <TopTen filters={filters} />
       <TopSearches filters={filters} />
-      {KIDS_NETWORK_RAILS.map((rail) => (
+      {(kids ? KIDS_NETWORK_RAILS : ADULT_NETWORK_RAILS).map((rail) => (
         <NetworkRail key={rail.key} rail={rail} filters={filters} />
       ))}
     </>
@@ -41,8 +48,8 @@ export function CinemaKidsRails({ filters }: { filters: Filters }) {
 function TopTen({ filters }: { filters: Filters }) {
   const { t } = useTranslation();
   const { data = [] } = useQuery({
-    queryKey: ["kids-home", "top10", filters.allowMature],
-    queryFn: () => fetchKidsTopTen(filters),
+    queryKey: ["kids-home", "top10", filters.kidsOnly, filters.allowMature],
+    queryFn: () => (filters.kidsOnly ? fetchKidsTopTen(filters) : fetchTrendingTopTen(filters)),
     staleTime: STALE,
   });
   if (data.length === 0) return null;
@@ -87,8 +94,9 @@ function TopTen({ filters }: { filters: Filters }) {
 function TopSearches({ filters }: { filters: Filters }) {
   const { t } = useTranslation();
   const { data = [] } = useQuery({
-    queryKey: ["kids-home", "top-searches"],
-    queryFn: () => fetchKidsTopSearches(filters),
+    queryKey: ["kids-home", "top-searches", filters.kidsOnly, filters.allowMature],
+    queryFn: () =>
+      filters.kidsOnly ? fetchKidsTopSearches(filters) : fetchTrendingTopSearches(filters),
     staleTime: STALE,
   });
   const items = data.filter((title) => title.backdrop ?? title.poster).slice(0, 10);
@@ -144,7 +152,7 @@ function NetworkRail({ rail, filters }: { rail: KidsNetworkRail; filters: Filter
 
   return (
     <section aria-label={t(rail.label)}>
-      <CinemaSectionHeading title={t(rail.label)} action={<CinemaSeeAll to="/kids" />} />
+      <CinemaSectionHeading title={t(rail.label)} action={<CinemaSeeAll to={filters.kidsOnly ? "/kids" : "/explore"} />} />
       <div className="touch-rail no-scrollbar mt-4 flex gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
         {items.map((title) => (
           <Link

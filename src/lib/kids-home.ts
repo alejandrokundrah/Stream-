@@ -27,6 +27,17 @@ export const KIDS_NETWORK_RAILS: KidsNetworkRail[] = [
   { key: "disney-movies", label: "Disney Movies", media: "movie", filter: "2" },
 ];
 
+/** Streaming services and studios for adult profiles (TMDB network and company ids). */
+export const ADULT_NETWORK_RAILS: KidsNetworkRail[] = [
+  { key: "netflix", label: "Netflix", media: "tv", filter: "213" },
+  { key: "prime", label: "Amazon Prime", media: "tv", filter: "1024" },
+  { key: "disney-plus", label: "Disney+", media: "tv", filter: "2739" },
+  { key: "hbo-max", label: "HBO Max", media: "tv", filter: "49|3186" },
+  { key: "hulu", label: "Hulu", media: "tv", filter: "453" },
+  { key: "marvel", label: "Marvel Studios", media: "movie", filter: "420" },
+  { key: "blumhouse", label: "Blumhouse", media: "movie", filter: "3172" },
+];
+
 const KIDS_GENRES = "16|10751|10762";
 
 type Filters = { allowMature: boolean; kidsOnly: boolean };
@@ -61,6 +72,31 @@ export async function fetchKidsTopTen(filters: Filters): Promise<BrowseTitle[]> 
     if (b && merged.length < 10) merged.push(b);
   }
   return merged;
+}
+
+/** Adult Top 10: this week's most trending titles. */
+export async function fetchTrendingTopTen(filters: Filters): Promise<BrowseTitle[]> {
+  const data = await tmdbFetch<{ results: TmdbRow[] }>("trending/all/week");
+  const rows = data.results.filter(
+    (row) => row.poster_path && (row.media_type === "movie" || row.media_type === "tv"),
+  );
+  const titles = rows.flatMap((row) =>
+    titlesFromRows([row], row.media_type === "tv" ? "tv" : "movie"),
+  );
+  return applyBrowseFilters(titles, filters).slice(0, 10);
+}
+
+/** Adult Top Searches: the same trending list the Top Searches page uses. */
+export async function fetchTrendingTopSearches(filters: Filters): Promise<BrowseTitle[]> {
+  const data = await tmdbFetch<{ results: TmdbRow[] }>("trending/all/week");
+  const titles = data.results.flatMap((row) =>
+    row.media_type === "movie" || row.media_type === "tv"
+      ? titlesFromRows([row], row.media_type)
+      : [],
+  );
+  return applyBrowseFilters(titles, filters)
+    .filter((title) => title.backdrop ?? title.poster)
+    .slice(0, 20);
 }
 
 /** Kids Top Searches: same source as the Top Searches page for Kids profiles. */
