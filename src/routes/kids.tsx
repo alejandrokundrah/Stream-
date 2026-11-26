@@ -118,7 +118,7 @@ function KidsPage() {
   );
 
   return (
-    <PageShell title={t("Kids")}>
+    <PageShell title={t("Kids")} cinemaSettings>
       <SearchField
         value={query}
         onChange={setQuery}

@@ -158,16 +158,24 @@ export function ChipRow({
 const GRID =
   "grid grid-cols-3 gap-3 px-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 desk:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] desk:gap-5";
 
+const CINEMA_GRID = "grid grid-cols-2 gap-3.5 px-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
+
 export function PosterGrid({ children }: { children: ReactNode }) {
-  return <div className={`mt-5 ${GRID}`}>{children}</div>;
+  const cinema = useCinemaTheme();
+  return <div className={`${cinema ? "mt-6" : "mt-5"} ${cinema ? CINEMA_GRID : GRID}`}>{children}</div>;
 }
 
 export function GridSkeleton({ count = 12 }: { count?: number }) {
+  const cinema = useCinemaTheme();
   return (
-    <div className={`mt-5 ${GRID}`} aria-hidden="true">
+    <div className={`${cinema ? "mt-6" : "mt-5"} ${cinema ? CINEMA_GRID : GRID}`} aria-hidden="true">
       {Array.from({ length: count }).map((_, index) => (
         <div key={index} className="space-y-2">
-          <div className="aspect-[2/3] animate-pulse rounded-2xl bg-foreground/5 desk:aspect-[3/4] desk:rounded-[1.75rem]" />
+          <div
+            className={`animate-pulse bg-foreground/5 desk:aspect-[3/4] desk:rounded-[1.75rem] ${
+              cinema ? "aspect-[0.8] rounded-[26px]" : "aspect-[2/3] rounded-2xl"
+            }`}
+          />
           <div className="h-3 w-4/5 animate-pulse rounded bg-foreground/5" />
         </div>
       ))}
@@ -196,6 +204,7 @@ export function PosterTile({
   action?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaTheme();
   return (
     <div className="group relative min-w-0">
       <Link
@@ -204,7 +213,11 @@ export function PosterTile({
         onClick={() => triggerHaptic("light")}
         className="block text-left transition-transform active:scale-95"
       >
-        <div className="poster-card aspect-[2/3] bg-surface desk:aspect-[3/4] desk:rounded-[1.75rem]">
+        <div
+          className={`poster-card bg-surface desk:aspect-[3/4] desk:rounded-[1.75rem] ${
+            cinema ? "aspect-[0.8] rounded-[26px]!" : "aspect-[2/3]"
+          }`}
+        >
           {image ? (
             <img
               src={image}
@@ -234,13 +247,33 @@ export function PosterTile({
             </span>
           </div>
           {badge && (
-            <span className="absolute right-1.5 top-1.5 desk:right-3.5 desk:top-3.5 flex items-center gap-0.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+            <span
+              className={`absolute flex items-center rounded-full bg-black/60 font-bold text-white backdrop-blur-md desk:right-3.5 desk:top-3.5 ${
+                cinema
+                  ? "right-3 top-3 gap-1 px-3 py-1.5 text-[14px]"
+                  : "right-1.5 top-1.5 gap-0.5 px-2 py-0.5 text-[10px]"
+              }`}
+            >
               {badge}
             </span>
           )}
         </div>
-        <p className="mt-2 truncate text-sm font-bold desk:hidden">{name}</p>
-        {detail && <p className="truncate text-xs text-muted-foreground desk:hidden">{detail}</p>}
+        <p
+          className={`truncate desk:hidden ${
+            cinema ? "mt-3 text-[17px] font-semibold" : "mt-2 text-sm font-bold"
+          }`}
+        >
+          {name}
+        </p>
+        {detail && (
+          <p
+            className={`truncate desk:hidden ${
+              cinema ? "text-[15px] text-white/55" : "text-xs text-muted-foreground"
+            }`}
+          >
+            {detail}
+          </p>
+        )}
       </Link>
       {action}
     </div>
