@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Check, Film, Loader2, Pause, Plus, Send, Volume2, VolumeX } from "lucide-react";
+import { Check, Film, Loader2, Play, Plus, Send, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MobileHeader } from "../components/MobileHeader";
 import {
@@ -103,7 +103,7 @@ function ClipCard({
               cinema ? "bg-white text-black" : "bg-black/45 text-white"
             }`}
           >
-            <Pause className="size-9" fill="currentColor" />
+            <Play className="size-9 translate-x-0.5" fill="currentColor" />
           </span>
         </div>
       )}
