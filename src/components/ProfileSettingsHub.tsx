@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { getDisplayMode, setDisplayMode, type DisplayMode } from "../lib/display-mode";
-import { SKIN_OPTIONS, setSkin, useSkin } from "../lib/skin";
+import { SKIN_OPTIONS, setSkin, useCinemaSkin, useSkin } from "../lib/skin";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { supabase } from "../lib/supabase";
 import {
   ArrowLeft,
+  ChevronLeft,
   Bell,
   BookOpen,
   Check,
@@ -134,10 +135,11 @@ const sectionLabels: Record<Exclude<Section, "hub">, string> = {
 
 function Toast({ message, onClose }: { message: string; onClose: () => void }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-sm items-center gap-2 rounded-2xl border border-emerald-300/20 bg-surface px-4 py-3 text-xs font-semibold text-foreground shadow-2xl shadow-black/40"
+      className={`fixed inset-x-4 ${cinema ? "bottom-36" : "bottom-24"} z-50 mx-auto flex max-w-sm items-center gap-2 rounded-2xl border border-emerald-300/20 bg-surface px-4 py-3 text-xs font-semibold text-foreground shadow-2xl shadow-black/40`}
     >
       <Check className="size-4 text-emerald-400" />
       {t(message)}
@@ -169,17 +171,29 @@ function SettingsRow({
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="card-soft group flex min-h-16 w-full items-center gap-4 px-5 py-3 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60 desk:min-h-[4.5rem] desk:rounded-2xl desk:hover:bg-foreground/[0.07]"
+      className={`card-soft group flex ${cinema ? "min-h-[76px] gap-4 px-4" : "min-h-16 gap-4 px-5"} w-full items-center py-3 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60 desk:min-h-[4.5rem] desk:rounded-2xl desk:hover:bg-foreground/[0.07]`}
     >
-      <Icon
-        className={`size-6 shrink-0 ${danger ? "text-destructive" : "text-foreground"}`}
-        strokeWidth={1.7}
-      />
+      {cinema ? (
+        <span
+          className={`flex size-12 shrink-0 items-center justify-center rounded-full ${danger ? "bg-destructive/15" : "bg-white/[0.08]"}`}
+        >
+          <Icon
+            className={`size-6 ${danger ? "text-destructive" : "text-foreground"}`}
+            strokeWidth={1.8}
+          />
+        </span>
+      ) : (
+        <Icon
+          className={`size-6 shrink-0 ${danger ? "text-destructive" : "text-foreground"}`}
+          strokeWidth={1.7}
+        />
+      )}
       <span
         className={`min-w-0 flex-1 truncate text-[17px] font-medium ${danger ? "text-destructive" : "text-foreground"}`}
       >
@@ -538,6 +552,7 @@ function PinModal({
 
 export function ProfileSettingsHub() {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const profiles = useProfiles();
   const profile = profiles.activeProfile;
   const navigate = useNavigate();
@@ -761,46 +776,82 @@ export function ProfileSettingsHub() {
   const navRows = [...generalRows, ...appRows, ...preferenceRows].filter((row) => row.section);
 
   return (
-    <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
+    <div
+      className={`app-canvas min-h-screen text-foreground desk:pb-12 ${
+        cinema ? "cinema-settings pb-36" : "pb-28"
+      }`}
+    >
       <div className="hidden desk:block">
         <MobileHeader />
       </div>
 
       {/* Phone app bar: back, centred title */}
-      <header className="sticky top-0 z-20 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl desk:hidden">
-        <div className="grid h-16 grid-cols-[2.75rem_1fr_2.75rem] items-center px-4">
-          <button
-            type="button"
-            onClick={goBack}
-            aria-label={section === "hub" ? t("Go back") : t("Back to settings")}
-            className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
-          >
-            <ArrowLeft className="size-6" strokeWidth={1.8} />
-          </button>
-          <h1 className="text-center font-display text-lg font-semibold">{title}</h1>
-          <span aria-hidden="true" />
-        </div>
-      </header>
+      {cinema ? (
+        <header className="sticky top-0 z-20 bg-black/90 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl desk:hidden">
+          <div className="grid grid-cols-[3.5rem_1fr_3.5rem] items-center px-5 pb-4 pt-2">
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label={section === "hub" ? t("Go back") : t("Back to settings")}
+              className="flex size-[52px] items-center justify-center rounded-full bg-white/[0.09] transition active:scale-90"
+            >
+              <ChevronLeft className="size-7" strokeWidth={2.2} />
+            </button>
+            <h1 className="text-center text-[28px] font-bold tracking-tight">{title}</h1>
+            <span aria-hidden="true" />
+          </div>
+        </header>
+      ) : (
+        <header className="sticky top-0 z-20 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl desk:hidden">
+          <div className="grid h-16 grid-cols-[2.75rem_1fr_2.75rem] items-center px-4">
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label={section === "hub" ? t("Go back") : t("Back to settings")}
+              className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
+            >
+              <ArrowLeft className="size-6" strokeWidth={1.8} />
+            </button>
+            <h1 className="text-center font-display text-lg font-semibold">{title}</h1>
+            <span aria-hidden="true" />
+          </div>
+        </header>
+      )}
 
       <main className="mx-auto max-w-6xl px-5 py-5 desk:max-w-none desk:px-3 desk:py-6">
         <div className="grid gap-6 desk:grid-cols-[19rem_minmax(0,1fr)] desk:gap-8">
           <aside className="desk:sticky desk:top-24 desk:self-start">
-            <div
-              className={`card-soft items-center gap-4 p-4 desk:rounded-[1.75rem] desk:p-5 ${section === "hub" ? "flex" : "hidden desk:flex"}`}
-            >
-              <ProfileAvatar
-                profile={profile}
-                className="size-14 rounded-full text-xl desk:size-16"
-              />
-              <div className="min-w-0">
-                <p className="truncate font-display text-lg font-bold">
+            {cinema ? (
+              // Cinema: centred avatar with a soft blue glow, like the Profile screen.
+              <div className={`flex-col items-center py-2 ${section === "hub" ? "flex" : "hidden"}`}>
+                <div className="rounded-full p-1.5 shadow-[0_0_44px_rgba(56,140,255,0.4)] ring-1 ring-sky-300/40">
+                  <ProfileAvatar profile={profile} className="size-24 rounded-full text-3xl" />
+                </div>
+                <p className="mt-3 max-w-full truncate text-[28px] font-bold tracking-tight">
                   {settings?.display_name || profile.name}
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-[17px] font-medium text-white/50">
                   {profile.isKids ? t("Kids session") : t("Standard session")}
                 </p>
               </div>
-            </div>
+            ) : (
+              <div
+                className={`card-soft items-center gap-4 p-4 desk:rounded-[1.75rem] desk:p-5 ${section === "hub" ? "flex" : "hidden desk:flex"}`}
+              >
+                <ProfileAvatar
+                  profile={profile}
+                  className="size-14 rounded-full text-xl desk:size-16"
+                />
+                <div className="min-w-0">
+                  <p className="truncate font-display text-lg font-bold">
+                    {settings?.display_name || profile.name}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {profile.isKids ? t("Kids session") : t("Standard session")}
+                  </p>
+                </div>
+              </div>
+            )}
             <nav className="mt-4 hidden space-y-1 desk:block" aria-label={t("Settings sections")}>
               {navRows.map((row) => {
                 const Icon = row.icon;
@@ -897,6 +948,10 @@ function HubContent({
   onSignOut: () => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
+  const headingClass = cinema
+    ? "mb-3 px-1 text-[26px] font-semibold leading-tight tracking-tight text-white/60"
+    : "mb-3 font-display text-xl font-bold desk:text-2xl";
   const renderRows = (rows: SettingsRowData[]) =>
     rows.map((row) => (
       <SettingsRow
@@ -915,7 +970,7 @@ function HubContent({
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">{t("General")}</h2>
+        <h2 className={headingClass}>{t("General")}</h2>
         <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(
             isAuthenticated ? generalRows.filter((row) => row.href !== "/signin") : generalRows,
@@ -923,13 +978,13 @@ function HubContent({
         </div>
       </section>
       <section>
-        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">{t("App Settings")}</h2>
+        <h2 className={headingClass}>{t("App Settings")}</h2>
         <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(isKids ? appRows.filter((row) => row.href !== "/videos") : appRows)}
         </div>
       </section>
       <section>
-        <h2 className="mb-3 font-display text-xl font-bold desk:text-2xl">{t("Preferences")}</h2>
+        <h2 className={headingClass}>{t("Preferences")}</h2>
         <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(preferenceRows)}
           <SettingsRow label={t("Switch Profile")} icon={RefreshCw} onClick={onSwitchProfile} />

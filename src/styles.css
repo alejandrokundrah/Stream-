@@ -1021,3 +1021,22 @@ html[data-tv] {
     0 0 0 1px rgba(255, 255, 255, 0.08),
     0 8px 30px -12px color-mix(in srgb, var(--primary) 30%, transparent);
 }
+
+/* ── Cinema skin: Settings ────────────────────────────────────────────────────
+   The skin draws on black whatever the app theme is. Redefining the theme tokens on this one
+   wrapper makes every settings panel (toggles, selects, groups) inherit the black look. */
+.cinema-settings {
+  color-scheme: dark;
+  --background: #000;
+  --foreground: #fff;
+  --surface: #121212;
+  --muted: #1a1a1a;
+  --muted-foreground: rgba(255, 255, 255, 0.55);
+  --border: rgba(255, 255, 255, 0.08);
+  --shadow-card: none;
+  background: #000;
+  color: #fff;
+}
+.cinema-settings .card-soft {
+  border-radius: 1.75rem;
+}
