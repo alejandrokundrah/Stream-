@@ -50,7 +50,7 @@ function DeleteAccountPage() {
 
   if (session === undefined) {
     return (
-      <PageShell title={TITLE} width="max-w-xl">
+      <PageShell title={TITLE} width="max-w-xl" cinemaSettings>
         <div className="space-y-4 px-5 pt-4" aria-hidden="true">
           <div className="skeleton h-32 rounded-3xl" />
           <div className="skeleton h-14 rounded-2xl" />
@@ -62,7 +62,7 @@ function DeleteAccountPage() {
 
   if (!session?.user.email) {
     return (
-      <PageShell title={TITLE} width="max-w-xl">
+      <PageShell title={TITLE} width="max-w-xl" cinemaSettings>
         <div className="flex flex-col items-center px-5 pt-16 text-center">
           <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
             <LockKeyhole className="size-10" strokeWidth={1.5} />
@@ -112,7 +112,7 @@ function DeleteAccountScreen({ email }: { email: string }) {
   }
 
   return (
-    <PageShell title={TITLE} width="max-w-xl">
+    <PageShell title={TITLE} width="max-w-xl" cinemaSettings>
       <form onSubmit={submit} className="space-y-6 px-5 pt-4">
         <div className="card-soft flex items-center gap-4 rounded-3xl p-4">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">

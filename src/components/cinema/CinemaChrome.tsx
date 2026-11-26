@@ -139,6 +139,42 @@ export function CinemaBackButton() {
   );
 }
 
+/** Sticky phone app bar for inner screens: round back button and a large centred title. */
+export function CinemaAppBar({
+  title,
+  onBack,
+  backLabel,
+}: {
+  title: string;
+  /** Overrides "go back in history" (used when the screen has its own way back). */
+  onBack?: () => void;
+  backLabel?: string;
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  return (
+    <header className="sticky top-0 z-20 bg-black/90 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl desk:hidden">
+      <div className="grid grid-cols-[3.5rem_1fr_3.5rem] items-center px-5 pb-4 pt-2">
+        <button
+          type="button"
+          aria-label={backLabel ?? t("Go back")}
+          onClick={() => {
+            if (onBack) return onBack();
+            triggerHaptic("light");
+            if (window.history.length > 1) window.history.back();
+            else void navigate({ to: "/" });
+          }}
+          className="flex size-[52px] items-center justify-center rounded-full bg-white/[0.09] transition active:scale-90"
+        >
+          <ChevronLeft className="size-7" strokeWidth={2.2} />
+        </button>
+        <h1 className="truncate text-center text-[26px] font-bold tracking-tight">{title}</h1>
+        <span aria-hidden="true" />
+      </div>
+    </header>
+  );
+}
+
 /** Genre / category pill: white when chosen, soft grey otherwise. */
 export function CinemaChip({
   active,

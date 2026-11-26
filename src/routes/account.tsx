@@ -40,7 +40,7 @@ function AccountPage() {
 
   if (session === undefined) {
     return (
-      <PageShell title={t("Change Password")} width="max-w-xl">
+      <PageShell title={t("Change Password")} width="max-w-xl" cinemaSettings>
         <div className="space-y-4 px-5 pt-4" aria-hidden="true">
           <div className="skeleton h-14 rounded-2xl" />
           <div className="skeleton h-14 rounded-2xl" />
@@ -56,7 +56,7 @@ function AccountPage() {
 function SignedOut() {
   const { t } = useTranslation();
   return (
-    <PageShell title={t("Change Password")} width="max-w-xl">
+    <PageShell title={t("Change Password")} width="max-w-xl" cinemaSettings>
       <div className="flex flex-col items-center px-5 pt-16 text-center">
         <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
           <LockKeyhole className="size-10" strokeWidth={1.5} />
@@ -153,7 +153,7 @@ function ChangePasswordScreen({ email }: { email: string }) {
 
   if (done) {
     return (
-      <PageShell title={t("Change Password")} width="max-w-xl">
+      <PageShell title={t("Change Password")} width="max-w-xl" cinemaSettings>
         <div className="flex flex-col items-center px-5 pt-16 text-center">
           <div className="flex size-20 items-center justify-center rounded-full bg-emerald-400/10 text-emerald-400">
             <CircleCheck className="size-10" strokeWidth={1.6} />
@@ -178,7 +178,7 @@ function ChangePasswordScreen({ email }: { email: string }) {
   }
 
   return (
-    <PageShell title={t("Change Password")} width="max-w-xl">
+    <PageShell title={t("Change Password")} width="max-w-xl" cinemaSettings>
       <form onSubmit={submit} className="space-y-6 px-5 pt-4">
         <div className="card-soft flex items-center gap-4 rounded-3xl p-4">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">

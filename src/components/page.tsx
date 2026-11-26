@@ -5,28 +5,38 @@ import { triggerHaptic } from "../lib/haptics";
 import { MobileHeader } from "./MobileHeader";
 import { ScreenHeader } from "./ScreenHeader";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
+import { CinemaAppBar } from "./cinema/CinemaChrome";
 
 /** Shared frame for list screens: soft canvas, app bar on phones, main header on desktop. */
 export function PageShell({
   title,
   width = "max-w-7xl",
   hideDesktopTitle = false,
+  cinemaSettings = false,
   children,
 }: {
   title: string;
   width?: string;
+  /** Account and settings pages: use the black Cinema look when that skin is on (phones). */
+  cinemaSettings?: boolean;
   /** The page opens with its own desktop banner, so the plain title stays for screen readers only. */
   hideDesktopTitle?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const translatedTitle = t(title);
+  const cinema = useCinemaSkin() && cinemaSettings;
   return (
-    <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
+    <div
+      className={`app-canvas min-h-screen text-foreground desk:pb-12 ${
+        cinema ? "cinema-settings pb-36" : "pb-28"
+      }`}
+    >
       <div className="hidden desk:block">
         <MobileHeader />
       </div>
-      <ScreenHeader title={translatedTitle} />
+      {cinema ? <CinemaAppBar title={translatedTitle} /> : <ScreenHeader title={translatedTitle} />}
       <main className={`mx-auto ${width} desk:max-w-none desk:px-3`}>
         <h1
           className={

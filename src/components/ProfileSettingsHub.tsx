@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { getDisplayMode, setDisplayMode, type DisplayMode } from "../lib/display-mode";
 import { SKIN_OPTIONS, setSkin, useCinemaSkin, useSkin } from "../lib/skin";
+import { CinemaAppBar } from "./cinema/CinemaChrome";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { supabase } from "../lib/supabase";
 import {
   ArrowLeft,
-  ChevronLeft,
   Bell,
   BookOpen,
   Check,
@@ -219,27 +219,49 @@ function Toggle({
   description?: string;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className={`flex w-full items-center text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        cinema ? "min-h-[72px] gap-4 px-5 py-3.5" : "min-h-14 gap-3 px-4 py-3"
+      }`}
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-foreground">{t(label)}</span>
+        <span
+          className={`block font-semibold text-foreground ${cinema ? "text-[17px]" : "text-sm"}`}
+        >
+          {t(label)}
+        </span>
         {description && (
-          <span className="mt-0.5 block text-[11px] text-muted-foreground">{t(description)}</span>
+          <span
+            className={`mt-0.5 block text-muted-foreground ${cinema ? "text-[13px]" : "text-[11px]"}`}
+          >
+            {t(description)}
+          </span>
         )}
       </span>
-      <span
-        className={`relative h-6 w-11 shrink-0 rounded-full p-1 transition ${checked ? "bg-primary" : "bg-foreground/15"}`}
-      >
+      {cinema ? (
+        // Cinema switch: white track with a black knob when on, soft grey when off.
         <span
-          className={`block size-4 rounded-full bg-white shadow transition ${checked ? "translate-x-5" : "translate-x-0"}`}
-        />
-      </span>
+          className={`relative h-8 w-[54px] shrink-0 rounded-full p-1 transition ${checked ? "bg-white" : "bg-white/20"}`}
+        >
+          <span
+            className={`block size-6 rounded-full shadow transition ${checked ? "translate-x-[22px] bg-black" : "translate-x-0 bg-white"}`}
+          />
+        </span>
+      ) : (
+        <span
+          className={`relative h-6 w-11 shrink-0 rounded-full p-1 transition ${checked ? "bg-primary" : "bg-foreground/15"}`}
+        >
+          <span
+            className={`block size-4 rounded-full bg-white shadow transition ${checked ? "translate-x-5" : "translate-x-0"}`}
+          />
+        </span>
+      )}
     </button>
   );
 }
@@ -254,6 +276,7 @@ function Choice<T extends string | number>({
   onChange: (value: T) => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {options.map((option) => (
@@ -261,7 +284,11 @@ function Choice<T extends string | number>({
           key={String(option.value)}
           type="button"
           onClick={() => onChange(option.value)}
-          className={`min-h-11 rounded-xl border px-3 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${value === option.value ? "border-primary bg-primary/15 text-foreground" : "border-foreground/10 bg-foreground/[0.03] text-muted-foreground hover:text-foreground"}`}
+          className={`transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            cinema
+              ? `min-h-12 rounded-full px-4 text-[15px] font-semibold active:scale-95 ${value === option.value ? "bg-white text-black" : "bg-white/[0.09] text-white/75"}`
+              : `min-h-11 rounded-xl border px-3 text-xs font-bold ${value === option.value ? "border-primary bg-primary/15 text-foreground" : "border-foreground/10 bg-foreground/[0.03] text-muted-foreground hover:text-foreground"}`
+          }`}
         >
           {t(option.label)}
         </button>
@@ -280,11 +307,14 @@ function Panel({
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   return (
     <section className="animate-in fade-in slide-in-from-right-2 duration-200">
       {/* The app bar (phones) or the page title and side menu (desktop) carry the title and the way back. */}
-      <div className="mb-5">
-        <p className="text-sm text-muted-foreground">{t(description)}</p>
+      <div className={cinema ? "mb-6 px-1" : "mb-5"}>
+        <p className={`text-muted-foreground ${cinema ? "text-[17px] leading-snug" : "text-sm"}`}>
+          {t(description)}
+        </p>
       </div>
       {children}
     </section>
@@ -307,7 +337,7 @@ function SkinField() {
         onChange={(value) => setSkin(value === "cinema" ? "cinema" : "classic")}
       />
       <p className="px-4 pb-3 text-xs text-muted-foreground">
-        {t("Cinema is a dark, poster-first design for Home, Collection and Profile on phones.")}
+        {t("Cinema is a dark, poster-first design for the main screens and Settings on phones.")}
       </p>
     </>
   );
@@ -336,6 +366,22 @@ function DisplayModeField() {
 
 function Group({ title, children }: { title?: string; children: React.ReactNode }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
+  if (cinema) {
+    // Cinema: the heading sits above a dark rounded card; rows are split by hairlines.
+    return (
+      <section className="mb-8">
+        {title && (
+          <h3 className="mb-3 px-1 text-[22px] font-semibold leading-tight tracking-tight text-white/60">
+            {t(title)}
+          </h3>
+        )}
+        <div className="divide-y divide-white/[0.07] overflow-hidden rounded-[28px] bg-[#121212]">
+          {children}
+        </div>
+      </section>
+    );
+  }
   return (
     <div className="card-soft mb-5 overflow-hidden rounded-3xl">
       {title && (
@@ -360,13 +406,28 @@ function SelectField({
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   return (
-    <label className="flex min-h-14 items-center gap-3 border-b border-foreground/[0.06] px-4 py-3 last:border-0">
-      <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">{t(label)}</span>
+    <label
+      className={`flex items-center ${
+        cinema
+          ? "min-h-[72px] gap-4 px-5 py-3.5"
+          : "min-h-14 gap-3 border-b border-foreground/[0.06] px-4 py-3 last:border-0"
+      }`}
+    >
+      <span
+        className={`min-w-0 flex-1 font-semibold text-foreground ${cinema ? "text-[17px]" : "text-sm"}`}
+      >
+        {t(label)}
+      </span>
       <select
         value={String(value)}
         onChange={(event) => onChange(event.target.value)}
-        className="max-w-[48%] rounded-lg border border-white/10 bg-black/20 px-2 py-2 text-right text-xs font-semibold text-white outline-none focus:border-primary"
+        className={
+          cinema
+            ? "max-w-[52%] rounded-full bg-white/[0.09] px-4 py-2.5 text-right text-[15px] font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            : "max-w-[48%] rounded-lg border border-white/10 bg-black/20 px-2 py-2 text-right text-xs font-semibold text-white outline-none focus:border-primary"
+        }
       >
         {options.map((option) => (
           <option key={String(option.value)} value={String(option.value)}>
@@ -522,7 +583,7 @@ function PinModal({
                 setStep("set");
                 setError("");
               }}
-              className="min-h-12 w-full rounded-xl bg-primary text-sm font-bold text-white"
+              className="min-h-12 w-full rounded-xl bg-primary text-sm font-bold text-primary-foreground"
             >
               {t("Change PIN")}
             </button>
@@ -540,7 +601,7 @@ function PinModal({
             type="button"
             disabled={busy}
             onClick={() => void submit()}
-            className="mt-5 min-h-12 w-full rounded-xl bg-primary text-sm font-bold text-white disabled:opacity-50"
+            className="mt-5 min-h-12 w-full rounded-xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-50"
           >
             {busy ? t("Please wait…") : step === "set" ? t("Save PIN") : t("Verify PIN")}
           </button>
@@ -787,20 +848,11 @@ export function ProfileSettingsHub() {
 
       {/* Phone app bar: back, centred title */}
       {cinema ? (
-        <header className="sticky top-0 z-20 bg-black/90 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl desk:hidden">
-          <div className="grid grid-cols-[3.5rem_1fr_3.5rem] items-center px-5 pb-4 pt-2">
-            <button
-              type="button"
-              onClick={goBack}
-              aria-label={section === "hub" ? t("Go back") : t("Back to settings")}
-              className="flex size-[52px] items-center justify-center rounded-full bg-white/[0.09] transition active:scale-90"
-            >
-              <ChevronLeft className="size-7" strokeWidth={2.2} />
-            </button>
-            <h1 className="text-center text-[28px] font-bold tracking-tight">{title}</h1>
-            <span aria-hidden="true" />
-          </div>
-        </header>
+        <CinemaAppBar
+          title={title}
+          onBack={goBack}
+          backLabel={section === "hub" ? t("Go back") : t("Back to settings")}
+        />
       ) : (
         <header className="sticky top-0 z-20 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl desk:hidden">
           <div className="grid h-16 grid-cols-[2.75rem_1fr_2.75rem] items-center px-4">
@@ -1358,7 +1410,7 @@ function ProfilePanel({
             maxLength={24}
             placeholder={t("Your name")}
             aria-label={t("Display name")}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+            className="h-11 min-w-0 flex-1 rounded-[var(--field-radius,0.75rem)] border border-border bg-background px-4 text-sm outline-none focus:border-primary"
           />
           <button
             type="submit"

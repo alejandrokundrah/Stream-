@@ -1034,6 +1034,10 @@ html[data-tv] {
   --muted-foreground: rgba(255, 255, 255, 0.55);
   --border: rgba(255, 255, 255, 0.08);
   --shadow-card: none;
+  /* The Cinema accent is white: primary buttons become white pills, tinted icons turn white. */
+  --primary: #fff;
+  --primary-foreground: #000;
+  --field-radius: 9999px;
   background: #000;
   color: #fff;
 }

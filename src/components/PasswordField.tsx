@@ -22,7 +22,7 @@ export function PasswordField({
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-foreground">{label}</span>
       <span
-        className={`flex h-14 items-center gap-3 rounded-2xl border bg-surface px-4 transition focus-within:border-primary ${
+        className={`flex h-14 items-center gap-3 rounded-[var(--field-radius,1rem)] border bg-surface px-4 transition focus-within:border-primary ${
           invalid ? "border-destructive" : "border-foreground/15"
         }`}
       >
