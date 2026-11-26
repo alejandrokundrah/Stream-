@@ -17,6 +17,7 @@ import { useProfileSettings } from "../../lib/settings-supabase";
 import { useAllowMature } from "../../lib/mature";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
+import { CinemaKidsRails } from "./CinemaKidsRails";
 import { CinemaBell, CinemaScreen, CinemaSectionHeading, CinemaSeeAll } from "./CinemaChrome";
 
 const STALE = 1000 * 60 * 30;
@@ -77,6 +78,7 @@ export function CinemaHome() {
 
       <div className="space-y-9">
         {!isKids && <ContinueWatching />}
+        {isKids && <CinemaKidsRails filters={filters} />}
         <Upcoming filters={filters} />
         <Animations filters={filters} />
       </div>

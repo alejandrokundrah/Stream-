@@ -23,6 +23,8 @@ import { isTitleAllowedForProfile, useProfileSettings } from "../lib/settings-su
 import { useTranslation } from "../lib/i18n";
 import { CinemaHome } from "../components/cinema/CinemaHome";
 import { useCinemaSkin } from "../lib/skin";
+import { fetchKidsNetwork, KIDS_NETWORK_RAILS, type KidsNetworkRail } from "../lib/kids-home";
+import { applyBrowseFilters } from "../lib/tmdb-browse";
 
 /** How long the router may wait for the first batch of titles before showing Home without them. */
 const HOME_LOADER_TIMEOUT_MS = 3500;
@@ -544,6 +546,17 @@ function StreamApp() {
             <TopTen items={catalog} savedTitles={savedTitles} onToggleWatchlist={toggleWatchlist} />
           </div>
 
+          {/* Kids profiles: Disney, Nickelodeon, Cartoon Network and friends */}
+          {kidsOnly &&
+            KIDS_NETWORK_RAILS.map((rail) => (
+              <KidsNetworkTitleRail
+                key={rail.key}
+                rail={rail}
+                savedTitles={savedTitles}
+                onToggleWatchlist={toggleWatchlist}
+              />
+            ))}
+
           {/* Action Movies */}
           <div id="action-section">
             <TitleRail
@@ -1008,6 +1021,47 @@ function TopSearches({ items, onPlay }: { items: Title[]; onPlay: (title: Title)
         ))}
       </ul>
     </section>
+  );
+}
+
+/* ── Kids: one rail per studio or channel ─────────────────────────────────── */
+function KidsNetworkTitleRail({
+  rail,
+  savedTitles,
+  onToggleWatchlist,
+}: {
+  rail: KidsNetworkRail;
+  savedTitles: Set<string>;
+  onToggleWatchlist: (title: Title) => void;
+}) {
+  const { t } = useTranslation();
+  const { data = [] } = useQuery({
+    queryKey: ["kids-home", "network", rail.key],
+    queryFn: () => fetchKidsNetwork(rail),
+    staleTime: 1000 * 60 * 30,
+  });
+  const items: Title[] = applyBrowseFilters(data, { allowMature: false, kidsOnly: true })
+    .slice(0, 14)
+    .map((item) => ({
+      id: item.id,
+      name: item.name,
+      image: item.poster ?? "",
+      backdrop: item.backdrop,
+      type: item.type,
+      detail: "",
+      genres: item.genres,
+      year: item.year,
+      rating: item.rating ?? null,
+      mediaType: item.type,
+    }));
+  return (
+    <TitleRail
+      title={t(rail.label)}
+      items={items}
+      seeMoreHref="/kids"
+      savedTitles={savedTitles}
+      onToggleWatchlist={onToggleWatchlist}
+    />
   );
 }
 

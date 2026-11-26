@@ -105,7 +105,7 @@ export function CinemaSectionHeading({ title, action }: { title: string; action?
 }
 
 /** "See All >" link that sits at the right of a section heading. */
-export function CinemaSeeAll({ to }: { to: "/profile" | "/explore" | "/movies" | "/series" }) {
+export function CinemaSeeAll({ to }: { to: "/profile" | "/explore" | "/movies" | "/series" | "/kids" | "/top-searches" }) {
   const { t } = useTranslation();
   return (
     <Link
