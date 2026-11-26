@@ -8,6 +8,8 @@ import { SectionBar } from "../components/browse";
 import { ChipRow, PageShell } from "../components/page";
 import { LiveScoresSection } from "../components/LiveScoresSection";
 import { DesktopSportsHero } from "../components/desktop/DesktopSportsHero";
+import { CinemaSports } from "../components/cinema/CinemaSports";
+import { useCinemaSkin } from "../lib/skin";
 import { SportsPlayerModal, type SportsStream } from "../components/SportsPlayerModal";
 import { useProfiles } from "../lib/profiles-supabase";
 import { useTranslation } from "../lib/i18n";
@@ -458,6 +460,7 @@ function SportsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { activeProfile } = useProfiles();
+  const cinema = useCinemaSkin();
   useEffect(() => {
     if (activeProfile?.isKids) void navigate({ to: "/" });
   }, [activeProfile?.isKids, navigate]);
@@ -508,6 +511,94 @@ function SportsPage() {
   const activeLabel =
     SPORT_FILTERS.find((filter) => filter.value === activeSport)?.label ?? "Live now";
   const note = "card-soft mx-5 p-4 text-sm text-muted-foreground";
+
+  // The player and its "finding streams" / "no stream" screens are the same for both skins.
+  const overlays = (
+    <>
+      {selectedMatch && streams.length > 0 && (
+        <SportsPlayerModal
+          title={selectedMatch.title}
+          streams={streams}
+          close={() => setSelectedMatch(null)}
+        />
+      )}
+      {selectedMatch && streamsLoading && (
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/90 text-sm text-white">
+          {t("Finding live streams…")}
+        </div>
+      )}
+      {selectedMatch && !streamsLoading && streams.length === 0 && (
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/90 p-5 text-center text-sm text-white">
+          <div
+            className={`max-w-sm p-6 ${
+              cinema
+                ? "rounded-[32px] bg-[#121212]"
+                : "rounded-3xl border border-white/10 bg-surface"
+            }`}
+          >
+            <h2 className="font-display text-lg font-bold">{t("No playable stream found")}</h2>
+            <p className="mt-2 text-xs text-white/60">
+              {t("This event is listed, but the provider has not published a working stream yet.")}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedMatch(null)}
+              className={`mt-5 rounded-full px-5 py-2.5 text-xs font-bold ${
+                cinema ? "bg-white text-black" : "bg-primary text-white"
+              }`}
+            >
+              {t("Close")}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  if (cinema) {
+    return (
+      <>
+        <CinemaSports
+          filters={SPORT_FILTERS}
+          activeSport={activeSport}
+          onSport={setActiveSport}
+          matches={matches.map((match) => {
+            const wait = minutesUntilStart(match, now);
+            return {
+              id: match.id,
+              category: match.category,
+              popular: match.popular,
+              title: match.title,
+              home: match.teams?.home
+                ? { name: match.teams.home.name, badge: streamedImage(match.teams.home.badge) }
+                : undefined,
+              away: match.teams?.away
+                ? { name: match.teams.away.name, badge: streamedImage(match.teams.away.badge) }
+                : undefined,
+              startsIn: wait > 0 ? t("Starts in {time}", { time: formatWait(wait) }) : null,
+              when: match.date
+                ? new Date(match.date).toLocaleString()
+                : match.sources.length === 1
+                  ? t("{count} stream source", { count: match.sources.length })
+                  : t("{count} stream sources", { count: match.sources.length }),
+            };
+          })}
+          loading={loading && matches.length === 0}
+          failed={failed}
+          empty={!loading && !failed && matches.length === 0}
+          onSelectMatch={(id) => {
+            const match = matches.find((item) => item.id === id);
+            if (!match) return;
+            triggerHaptic("medium");
+            setSelectedMatch(match);
+          }}
+          broadcasters={liveCoverage}
+          hubs={officialHubs}
+        />
+        {overlays}
+      </>
+    );
+  }
 
   return (
     <>
@@ -636,35 +727,7 @@ function SportsPage() {
         </section>
       </PageShell>
 
-      {selectedMatch && streams.length > 0 && (
-        <SportsPlayerModal
-          title={selectedMatch.title}
-          streams={streams}
-          close={() => setSelectedMatch(null)}
-        />
-      )}
-      {selectedMatch && streamsLoading && (
-        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/90 text-sm text-white">
-          {t("Finding live streams…")}
-        </div>
-      )}
-      {selectedMatch && !streamsLoading && streams.length === 0 && (
-        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/90 p-5 text-center text-sm text-white">
-          <div className="max-w-sm rounded-3xl border border-white/10 bg-surface p-6">
-            <h2 className="font-display text-lg font-bold">{t("No playable stream found")}</h2>
-            <p className="mt-2 text-xs text-white/60">
-              {t("This event is listed, but the provider has not published a working stream yet.")}
-            </p>
-            <button
-              type="button"
-              onClick={() => setSelectedMatch(null)}
-              className="mt-5 rounded-full bg-primary px-5 py-2.5 text-xs font-bold text-white"
-            >
-              {t("Close")}
-            </button>
-          </div>
-        </div>
-      )}
+      {overlays}
     </>
   );
 }

@@ -1,56 +1,7 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Capacitor } from "@capacitor/core";
 import { SectionBar } from "./browse";
-import type { LiveScoreMatch } from "../lib/livescores";
+import { statusLabel, useLiveScores } from "../lib/livescores-feed";
 
 import { useTranslation } from "../lib/i18n";
-/** The last non-empty list, so a blank or failed refresh never wipes the scores people are watching. */
-let lastGood: { at: number; matches: LiveScoreMatch[] } | null = null;
-const KEEP_MS = 5 * 60_000;
-
-function scoresUrl(): string | null {
-  if (!Capacitor.isNativePlatform()) return "/api/livescores";
-  // The Android app has no server routes of its own: it reads them from the deployed site.
-  const origin = import.meta.env["VITE_MUSIC_API_ORIGIN"] as string | undefined;
-  return origin ? `${origin.replace(/\/$/, "")}/api/livescores` : null;
-}
-
-async function fetchLiveScores(): Promise<LiveScoreMatch[]> {
-  const url = scoresUrl();
-  if (!url) throw new Error("unavailable");
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("unavailable");
-  const body = (await response.json()) as { matches?: LiveScoreMatch[] };
-  const matches = body.matches ?? [];
-  if (matches.length > 0) {
-    lastGood = { at: Date.now(), matches };
-    return matches;
-  }
-  // Empty right after a good list is almost always a feed hiccup. Keep what was showing.
-  if (lastGood && Date.now() - lastGood.at < KEEP_MS) return lastGood.matches;
-  return matches;
-}
-
-function kickoff(iso: string): string {
-  // Sportmonks sends "YYYY-MM-DD HH:mm:ss" in UTC.
-  const date = new Date(`${iso.replace(" ", "T")}Z`);
-  if (Number.isNaN(date.getTime())) return "";
-  const time = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  if (date.toDateString() === new Date().toDateString()) return time;
-  return `${date.toLocaleDateString([], { weekday: "short" })} ${time}`;
-}
-
-function statusLabel(match: LiveScoreMatch): string {
-  if (match.live) {
-    if (match.status === "HT") return "HT";
-    return match.minute !== null ? `${match.minute}'` : match.status;
-  }
-  if (match.status === "NS") return kickoff(match.startingAt);
-  return match.status === "FT" || match.status === "AET" || match.status === "FT_PEN"
-    ? "FT"
-    : match.statusName;
-}
-
 function TeamRow({
   name,
   logo,
@@ -84,31 +35,8 @@ function TeamRow({
 /** Football scores for the matches on now, about to start, or just finished. */
 export function LiveScoresSection() {
   const { t } = useTranslation();
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["football-livescores"],
-    queryFn: fetchLiveScores,
-    refetchInterval: 45_000,
-    staleTime: 30_000,
-    // A failed refresh keeps the scores already on screen; it only retries quietly.
-    retry: 3,
-    retryDelay: (attempt) => Math.min(2_000 * 2 ** attempt, 15_000),
-    placeholderData: keepPreviousData,
-    refetchOnWindowFocus: false,
-  });
-  // Only a page that has never had scores shows the "unavailable" note.
-  const showError = Boolean(error) && !data;
-
+  const { isLoading, showError, leagues, liveCount } = useLiveScores();
   const note = "card-soft mx-5 p-4 text-sm text-muted-foreground";
-  const leagues = new Map<
-    number,
-    { name: string; logo: string | null; matches: LiveScoreMatch[] }
-  >();
-  for (const match of data ?? []) {
-    const group = leagues.get(match.league.id) ?? { ...match.league, matches: [] };
-    group.matches.push(match);
-    leagues.set(match.league.id, group);
-  }
-  const liveCount = (data ?? []).filter((match) => match.live).length;
 
   return (
     <section className="mt-6 desk:mt-10" aria-label={t("Football live scores")}>
@@ -119,11 +47,11 @@ export function LiveScoresSection() {
       {showError && !isLoading && (
         <p className={note}>{t("Live scores are unavailable. Please try again shortly.")}</p>
       )}
-      {!isLoading && !showError && leagues.size === 0 && (
+      {!isLoading && !showError && leagues.length === 0 && (
         <p className={note}>{t("No football matches are on right now.")}</p>
       )}
       <div className="space-y-4 px-5 desk:space-y-7">
-        {[...leagues.values()].map((league) => (
+        {leagues.map((league) => (
           <div key={league.name}>
             <div className="mb-2 flex items-center gap-2 desk:mb-3 desk:gap-3">
               {league.logo && (
