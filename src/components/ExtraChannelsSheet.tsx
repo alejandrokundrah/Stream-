@@ -21,6 +21,8 @@ import {
   removeFromLiveFavorites,
 } from "../lib/library-supabase";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
+import { CinemaChip } from "./cinema/CinemaChrome";
 import { EmbeddedPlayerFrame } from "./EmbeddedPlayerFrame";
 
 const PAGE = 120;
@@ -52,6 +54,7 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
   const [favorites, setFavorites] = useState<Set<number>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
   const isNative = Capacitor.isNativePlatform();
+  const cinema = useCinemaSkin();
 
   const refreshFavorites = useCallback(async () => {
     try {
@@ -141,8 +144,12 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
     }
   };
 
-  const round =
-    "flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground transition active:scale-90 disabled:opacity-30";
+  const round = cinema
+    ? "flex size-10 shrink-0 items-center justify-center rounded-full bg-white/[0.09] text-white transition active:scale-90 disabled:opacity-30"
+    : "flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground transition active:scale-90 disabled:opacity-30";
+  const heartOn = cinema ? "fill-[#e5192d] text-[#e5192d]" : "fill-primary text-primary";
+  const heartOff = cinema ? "text-white/60" : "text-foreground/60";
+  const toast = cinema ? "bg-white text-black" : "bg-foreground text-background";
 
   if (playing) {
     const url = daddyStreamUrl(playing.id);
@@ -153,7 +160,11 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
         aria-modal="true"
         aria-label={playing.name}
       >
-        <header className="flex shrink-0 items-center gap-2 border-b border-foreground/10 bg-background px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))]">
+        <header
+          className={`flex shrink-0 items-center gap-2 border-b px-3.5 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] ${
+            cinema ? "border-white/10 bg-black" : "border-foreground/10 bg-background"
+          }`}
+        >
           <button
             type="button"
             onClick={() => setPlaying(null)}
@@ -192,9 +203,7 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
               favorites.has(playing.id) ? t("Remove from favorites") : t("Add to favorites")
             }
           >
-            <Heart
-              className={`size-4 ${favorites.has(playing.id) ? "fill-primary text-primary" : ""}`}
-            />
+            <Heart className={`size-4 ${favorites.has(playing.id) ? heartOn : ""}`} />
           </button>
           <button
             type="button"
@@ -208,7 +217,7 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
         {notice && (
           <p
             role="status"
-            className="pointer-events-none absolute inset-x-0 bottom-6 z-10 mx-auto w-fit rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-lg"
+            className={`pointer-events-none absolute inset-x-0 bottom-6 z-10 mx-auto w-fit rounded-full px-4 py-2 text-sm font-semibold shadow-lg ${toast}`}
           >
             {notice}
           </p>
@@ -252,34 +261,71 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex flex-col bg-background text-foreground"
+      className={`fixed inset-0 z-[70] flex flex-col ${
+        cinema ? "bg-black text-white" : "bg-background text-foreground"
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={t("More live channels")}
     >
-      <header className="flex shrink-0 items-center gap-3 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))] desk:px-10 desk:pt-8">
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display text-xl font-extrabold desk:text-3xl">
-            {t("More Live Channels")}
-          </h2>
-          <p className="text-xs text-muted-foreground desk:text-sm">
-            {t("{count} channels", { count: channels.length })}
-          </p>
-        </div>
-        <button type="button" onClick={close} className={round} aria-label={t("Close")}>
-          <X className="size-5" />
-        </button>
-      </header>
+      {cinema ? (
+        <header className="shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <div className="grid grid-cols-[3.5rem_1fr_3.5rem] items-center px-5 pb-4 pt-2">
+            <button
+              type="button"
+              onClick={close}
+              aria-label={t("Close")}
+              className="flex size-[52px] items-center justify-center rounded-full bg-white/[0.09] transition active:scale-90"
+            >
+              <ChevronLeft className="size-7" strokeWidth={2.2} />
+            </button>
+            <div className="min-w-0 text-center">
+              <h2 className="truncate text-[28px] font-bold leading-tight tracking-tight">
+                {t("More Live Channels")}
+              </h2>
+              <p className="text-[13px] text-white/50">
+                {t("{count} channels", { count: channels.length })}
+              </p>
+            </div>
+            <span aria-hidden="true" />
+          </div>
+        </header>
+      ) : (
+        <header className="flex shrink-0 items-center gap-3 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))] desk:px-10 desk:pt-8">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-xl font-extrabold desk:text-3xl">
+              {t("More Live Channels")}
+            </h2>
+            <p className="text-xs text-muted-foreground desk:text-sm">
+              {t("{count} channels", { count: channels.length })}
+            </p>
+          </div>
+          <button type="button" onClick={close} className={round} aria-label={t("Close")}>
+            <X className="size-5" />
+          </button>
+        </header>
+      )}
 
       <div className="shrink-0 px-5 pb-3 desk:px-10">
-        <label className="flex h-12 items-center gap-3 rounded-full border border-foreground/15 bg-surface px-5 focus-within:border-primary desk:h-14">
-          <Search className="size-5 shrink-0 text-foreground/70" strokeWidth={1.7} />
+        <label
+          className={`flex items-center gap-3 rounded-full px-5 ${
+            cinema
+              ? "h-[52px] bg-white/[0.09] transition focus-within:bg-white/[0.14]"
+              : "h-12 border border-foreground/15 bg-surface focus-within:border-primary desk:h-14"
+          }`}
+        >
+          <Search
+            className={`size-5 shrink-0 ${cinema ? "text-white/80" : "text-foreground/70"}`}
+            strokeWidth={1.7}
+          />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("Search channels…")}
             aria-label={t("Search channels…")}
-            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+            className={`min-w-0 flex-1 bg-transparent text-base outline-none ${
+              cinema ? "placeholder:text-white/55" : "placeholder:text-muted-foreground"
+            }`}
           />
         </label>
       </div>
@@ -290,29 +336,39 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
             ["all", t("All Channels")],
             ["favorites", `${t("My Favorites")} (${favoriteCount})`],
           ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={tab === value}
-            onClick={() => {
-              triggerHaptic("selection");
-              setTab(value);
-            }}
-            className={`h-11 rounded-full px-5 text-sm font-semibold transition active:scale-95 ${
-              tab === value
-                ? "bg-foreground/[0.12] shadow-[inset_0_0_0_1px_var(--border)]"
-                : "text-foreground/70"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+        ).map(([value, label]) =>
+          cinema ? (
+            <CinemaChip key={value} active={tab === value} onClick={() => setTab(value)}>
+              {label}
+            </CinemaChip>
+          ) : (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={tab === value}
+              onClick={() => {
+                triggerHaptic("selection");
+                setTab(value);
+              }}
+              className={`h-11 rounded-full px-5 text-sm font-semibold transition active:scale-95 ${
+                tab === value
+                  ? "bg-foreground/[0.12] shadow-[inset_0_0_0_1px_var(--border)]"
+                  : "text-foreground/70"
+              }`}
+            >
+              {label}
+            </button>
+          ),
+        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] desk:px-10">
         {filtered.length === 0 ? (
-          <p className="mx-auto max-w-sm py-16 text-center text-sm text-muted-foreground">
+          <p
+            className={`mx-auto max-w-sm py-16 text-center text-sm ${
+              cinema ? "text-white/55" : "text-muted-foreground"
+            }`}
+          >
             {tab === "favorites" && !query
               ? t("No favorite channels yet. Tap the heart on a channel to save it here.")
               : t("No channels found")}
@@ -328,9 +384,17 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
                       triggerHaptic("medium");
                       setPlaying(channel);
                     }}
-                    className="tv-lift card-soft flex min-h-14 w-full items-center gap-3 rounded-2xl py-3 pl-4 pr-14 text-left transition active:scale-[0.99] desk:min-h-16"
+                    className={`flex w-full items-center gap-3 py-3 pl-4 pr-14 text-left transition ${
+                      cinema
+                        ? "min-h-16 rounded-[24px] bg-[#121212] active:scale-[0.98]"
+                        : "tv-lift card-soft min-h-14 rounded-2xl active:scale-[0.99] desk:min-h-16"
+                    }`}
                   >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                    <span
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-full ${
+                        cinema ? "bg-white/10 text-white" : "bg-primary/15 text-primary"
+                      }`}
+                    >
                       <Tv className="size-4" />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold desk:text-base">
@@ -348,9 +412,7 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
                     }
                     className="absolute right-2 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full transition active:scale-90 hover:bg-foreground/10"
                   >
-                    <Heart
-                      className={`size-5 ${favorites.has(channel.id) ? "fill-primary text-primary" : "text-foreground/60"}`}
-                    />
+                    <Heart className={`size-5 ${favorites.has(channel.id) ? heartOn : heartOff}`} />
                   </button>
                 </li>
               ))}
@@ -359,7 +421,9 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
               <button
                 type="button"
                 onClick={() => setVisible((count) => count + PAGE)}
-                className="mx-auto mt-5 flex h-12 items-center rounded-full border border-foreground/15 px-6 text-sm font-semibold active:scale-95"
+                className={`mx-auto mt-5 flex h-12 items-center rounded-full px-6 text-sm font-semibold active:scale-95 ${
+                  cinema ? "bg-white/[0.09]" : "border border-foreground/15"
+                }`}
               >
                 {t("Show more")} ({filtered.length - visible})
               </button>
@@ -370,7 +434,7 @@ function ExtraChannelsSheetInner({ allowAdult, close }: Props) {
       {notice && (
         <p
           role="status"
-          className="pointer-events-none absolute inset-x-0 bottom-6 mx-auto w-fit rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-lg"
+          className={`pointer-events-none absolute inset-x-0 bottom-6 mx-auto w-fit rounded-full px-4 py-2 text-sm font-semibold shadow-lg ${toast}`}
         >
           {notice}
         </p>
