@@ -156,6 +156,7 @@ function NowPlayingSheet() {
   const time = useTrackTime(playing);
   const [tab, setTab] = useState<"queue" | "lyrics">("queue");
   const [scrub, setScrub] = useState<number | null>(null);
+  const cinema = useCinemaSkin();
 
   useEffect(() => {
     const collapse = () => setExpanded(false);
@@ -193,10 +194,14 @@ function NowPlayingSheet() {
   const upNext = queue.slice(index + 1);
 
   const tabClass = (value: typeof tab) =>
-    `tv-lift rounded-full px-4 py-2 text-sm font-semibold transition desk:px-6 desk:py-2.5 desk:text-base ${
+    `tv-lift rounded-full font-semibold transition desk:px-6 desk:py-2.5 desk:text-base ${
+      cinema ? "px-6 py-2.5 text-[17px]" : "px-4 py-2 text-sm"
+    } ${
       tab === value
         ? "bg-primary text-primary-foreground"
-        : "text-foreground/70 desk:bg-foreground/[0.08] desk:hover:bg-foreground/[0.14]"
+        : cinema
+          ? "bg-white/[0.09] text-white/75"
+          : "text-foreground/70 desk:bg-foreground/[0.08] desk:hover:bg-foreground/[0.14]"
     }`;
 
   const tabs = (className: string) => (
@@ -224,7 +229,9 @@ function NowPlayingSheet() {
 
   return (
     <div
-      className="force-dark fixed inset-0 z-[70] flex flex-col bg-background text-foreground"
+      className={`force-dark fixed inset-0 z-[70] flex flex-col bg-background text-foreground ${
+        cinema ? "cinema-settings" : ""
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={t("Now playing")}
@@ -234,11 +241,17 @@ function NowPlayingSheet() {
           type="button"
           onClick={() => setExpanded(false)}
           aria-label={t("Close now playing")}
-          className="tv-lift flex size-10 items-center justify-center rounded-full bg-foreground/10 active:scale-90 desk:size-12"
+          className={`tv-lift flex items-center justify-center rounded-full active:scale-90 desk:size-12 ${
+            cinema ? "size-11 bg-white/[0.09]" : "size-10 bg-foreground/10"
+          }`}
         >
           <ChevronDown className="size-5" />
         </button>
-        <p className="text-xs font-semibold uppercase tracking-wider text-foreground/60">
+        <p
+          className={`font-semibold text-foreground/60 ${
+            cinema ? "text-[17px]" : "text-xs uppercase tracking-wider"
+          }`}
+        >
           {t("Now playing")}
         </p>
         <button
@@ -248,7 +261,9 @@ function NowPlayingSheet() {
             player.close();
           }}
           aria-label={t("Stop and close player")}
-          className="tv-lift flex size-10 items-center justify-center rounded-full bg-foreground/10 active:scale-90 desk:size-12"
+          className={`tv-lift flex items-center justify-center rounded-full active:scale-90 desk:size-12 ${
+            cinema ? "size-11 bg-white/[0.09]" : "size-10 bg-foreground/10"
+          }`}
         >
           <X className="size-4" />
         </button>
@@ -264,10 +279,18 @@ function NowPlayingSheet() {
           />
 
           <div className="mx-auto w-full max-w-2xl shrink-0 px-5 pt-4 desk:mx-0 desk:max-w-none desk:px-0 desk:pt-6">
-            <h2 className="truncate font-display text-xl font-bold desk:text-4xl">
+            <h2
+              className={`truncate font-display font-bold desk:text-4xl ${
+                cinema ? "text-[28px] font-extrabold tracking-tight" : "text-xl"
+              }`}
+            >
               {current.title}
             </h2>
-            <p className="truncate text-sm text-foreground/70 desk:mt-1 desk:text-lg">
+            <p
+              className={`truncate text-foreground/70 desk:mt-1 desk:text-lg ${
+                cinema ? "text-[17px] text-white/55" : "text-sm"
+              }`}
+            >
               {[current.artists, current.album].filter(Boolean).join(" · ")}
             </p>
             {error && <p className="mt-1 text-xs font-medium text-primary">{error}</p>}
@@ -310,7 +333,9 @@ function NowPlayingSheet() {
                   player.toggle();
                 }}
                 aria-label={playing ? "Pause" : "Play"}
-                className="tv-lift flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-95 desk:size-20"
+                className={`tv-lift flex items-center justify-center rounded-full bg-primary text-primary-foreground active:scale-95 desk:size-20 ${
+                  cinema ? "size-[72px]" : "size-16 shadow-lg shadow-primary/30"
+                }`}
               >
                 {playing ? (
                   <Pause className="size-8 fill-current desk:size-10" />
@@ -337,7 +362,9 @@ function NowPlayingSheet() {
 
         <div className="contents desk:flex desk:min-w-0 desk:flex-1 desk:flex-col desk:rounded-[2rem] desk:border desk:border-border desk:bg-surface desk:p-5">
           {tabs("hidden desk:flex desk:gap-2 desk:pb-3")}
-          <div className="no-scrollbar mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 desk:mx-0 desk:max-w-none desk:px-0 desk:pb-0 desk:pt-1">
+          <div className={`no-scrollbar mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 desk:mx-0 ${
+            cinema ? "mt-4 rounded-t-[32px] bg-[#121212] px-4 pt-4" : "px-3"
+          } desk:mx-0 desk:max-w-none desk:px-0 desk:pb-0 desk:pt-1`}>
             {tab === "queue" ? (
               upNext.length > 0 ? (
                 <ul className="space-y-0.5">
