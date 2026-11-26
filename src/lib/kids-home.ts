@@ -59,6 +59,32 @@ export async function fetchKidsNetwork(rail: KidsNetworkRail): Promise<BrowseTit
   return titlesFromRows(data.results, rail.media);
 }
 
+export const ALL_NETWORK_RAILS: KidsNetworkRail[] = [...KIDS_NETWORK_RAILS, ...ADULT_NETWORK_RAILS];
+
+export function findNetworkRail(key: string | undefined): KidsNetworkRail | undefined {
+  return ALL_NETWORK_RAILS.find((rail) => rail.key === key);
+}
+
+/** One page of a rail's full list, for its See All screen. */
+export async function fetchNetworkPage(
+  rail: KidsNetworkRail,
+  page: number,
+): Promise<{ titles: BrowseTitle[]; page: number; totalPages: number }> {
+  const data = await tmdbFetch<{ results: TmdbRow[]; page: number; total_pages: number }>(
+    `discover/${rail.media}`,
+    {
+      sort_by: "popularity.desc",
+      [rail.media === "tv" ? "with_networks" : "with_companies"]: rail.filter,
+      page,
+    },
+  );
+  return {
+    titles: titlesFromRows(data.results, rail.media),
+    page: data.page,
+    totalPages: Math.min(data.total_pages, 500),
+  };
+}
+
 async function fetchKidsPopular(media: "tv" | "movie"): Promise<BrowseTitle[]> {
   const data = await tmdbFetch<{ results: TmdbRow[] }>(`discover/${media}`, {
     sort_by: "popularity.desc",

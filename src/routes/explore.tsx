@@ -11,6 +11,8 @@ import { useProfiles } from "../lib/profiles-supabase";
 import { EXPLORE_RAILS, EXPLORE_STALE } from "../lib/explore-rails";
 import { CinemaExplore } from "../components/cinema/CinemaExplore";
 import { useCinemaSkin } from "../lib/skin";
+import { NetworkRailPage } from "../components/NetworkRailPage";
+import { findNetworkRail } from "../lib/kids-home";
 import {
   applyBrowseFilters,
   CATEGORIES,
@@ -20,6 +22,9 @@ import {
 } from "../lib/tmdb-browse";
 
 export const Route = createFileRoute("/explore")({
+  validateSearch: (search: Record<string, unknown>): { rail?: string | undefined } => ({
+    rail: typeof search["rail"] === "string" ? search["rail"].slice(0, 40) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Explore STREAM+" },
@@ -33,7 +38,12 @@ export const Route = createFileRoute("/explore")({
 });
 
 function ExploreRoute() {
-  return useCinemaSkin() ? <CinemaExplore /> : <ExplorePage />;
+  const { rail: railKey } = Route.useSearch();
+  const cinema = useCinemaSkin();
+  const rail = findNetworkRail(railKey);
+  // "See All" on a Home rail (Netflix, Disney…) opens that rail's own list instead of Discover.
+  if (rail) return <NetworkRailPage key={rail.key} rail={rail} />;
+  return cinema ? <CinemaExplore /> : <ExplorePage />;
 }
 
 const RAILS = EXPLORE_RAILS;

@@ -152,7 +152,7 @@ function NetworkRail({ rail, filters }: { rail: KidsNetworkRail; filters: Filter
 
   return (
     <section aria-label={t(rail.label)}>
-      <CinemaSectionHeading title={t(rail.label)} action={<CinemaSeeAll to={filters.kidsOnly ? "/kids" : "/explore"} />} />
+      <CinemaSectionHeading title={t(rail.label)} action={<CinemaSeeAll to="/explore" rail={rail.key} />} />
       <div className="touch-rail no-scrollbar mt-4 flex gap-3 overflow-x-auto px-5 [scrollbar-width:none]">
         {items.map((title) => (
           <Link

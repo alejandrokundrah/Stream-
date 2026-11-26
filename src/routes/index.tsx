@@ -783,10 +783,13 @@ function HeroBanner({
 function SectionHeading({
   title,
   seeMoreHref,
+  seeMoreRail,
   children,
 }: {
   title: string;
   seeMoreHref?: string | undefined;
+  /** Opens that Home rail's own list on the Explore route. */
+  seeMoreRail?: string | undefined;
   children?: React.ReactNode | undefined;
 }) {
   const { t } = useTranslation();
@@ -797,9 +800,9 @@ function SectionHeading({
       </h2>
       <div className="flex shrink-0 items-center gap-3">
         {children}
-        {seeMoreHref && (
+        {(seeMoreHref || seeMoreRail) && (
           <Link
-            to={seeMoreHref}
+            {...(seeMoreRail ? { to: "/explore", search: { rail: seeMoreRail } } : { to: seeMoreHref ?? "/" })}
             className="text-sm font-medium text-primary transition hover:opacity-80 desk:rounded-full desk:bg-foreground/[0.08] desk:px-5 desk:py-2.5 desk:text-foreground desk:hover:bg-foreground/[0.14] desk:hover:opacity-100"
           >
             {t("See All")}
@@ -815,12 +818,14 @@ function TitleRail({
   title,
   items,
   seeMoreHref,
+  seeMoreRail,
   savedTitles,
   onToggleWatchlist,
 }: {
   title: string;
   items: Title[];
   seeMoreHref?: string;
+  seeMoreRail?: string;
   savedTitles?: Set<string>;
   onToggleWatchlist?: (title: Title) => void;
 }) {
@@ -837,7 +842,7 @@ function TitleRail({
 
   return (
     <section>
-      <SectionHeading title={title} seeMoreHref={seeMoreHref}>
+      <SectionHeading title={title} seeMoreHref={seeMoreHref} seeMoreRail={seeMoreRail}>
         <div className="hidden gap-1 sm:flex">
           <Button
             variant="ghost"
@@ -1069,7 +1074,7 @@ function KidsNetworkTitleRail({
     <TitleRail
       title={t(rail.label)}
       items={items}
-      seeMoreHref={kidsOnly ? "/kids" : "/explore"}
+      seeMoreRail={rail.key}
       savedTitles={savedTitles}
       onToggleWatchlist={onToggleWatchlist}
     />

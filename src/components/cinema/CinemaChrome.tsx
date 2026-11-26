@@ -105,11 +105,19 @@ export function CinemaSectionHeading({ title, action }: { title: string; action?
 }
 
 /** "See All >" link that sits at the right of a section heading. */
-export function CinemaSeeAll({ to }: { to: "/profile" | "/explore" | "/movies" | "/series" | "/kids" | "/top-searches" }) {
+export function CinemaSeeAll({
+  to,
+  rail,
+}: {
+  to: "/profile" | "/explore" | "/movies" | "/series" | "/kids" | "/top-searches";
+  /** Opens that Home rail's own list (Netflix, Disney…) on the Explore route. */
+  rail?: string;
+}) {
   const { t } = useTranslation();
   return (
     <Link
-      to={to}
+      to={rail ? "/explore" : to}
+      {...(rail ? { search: { rail } } : {})}
       onClick={() => triggerHaptic("light")}
       className="flex items-center gap-1 text-[17px] font-semibold text-white transition active:opacity-60"
     >
