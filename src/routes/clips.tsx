@@ -14,6 +14,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { matchesDeskLayout, shareClip, useClipPlayer } from "../lib/clip-player";
 import { DesktopClipsView } from "../components/desktop/DesktopClipsView";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from "../lib/library-supabase";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
@@ -37,9 +38,11 @@ function ClipCard({
   active,
   muted,
   saved,
+  cinema,
   onToggleMute,
   onToggleSaved,
 }: {
+  cinema: boolean;
   clip: Clip;
   active: boolean;
   muted: boolean;
@@ -95,7 +98,11 @@ function ClipCard({
 
       {active && ready && !playing && !failed && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <span className="grid size-20 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm">
+          <span
+            className={`grid size-20 place-items-center rounded-full backdrop-blur-sm ${
+              cinema ? "bg-white text-black" : "bg-black/45 text-white"
+            }`}
+          >
             <Pause className="size-9" fill="currentColor" />
           </span>
         </div>
@@ -119,6 +126,7 @@ function ClipCard({
       {/* Side actions */}
       <div className="absolute bottom-32 right-4 z-10 flex flex-col gap-4">
         <RoundButton
+          cinema={cinema}
           label={muted ? "Turn sound on" : "Turn sound off"}
           onClick={() => {
             triggerHaptic("selection");
@@ -128,6 +136,7 @@ function ClipCard({
           {muted ? <VolumeX className="size-7" /> : <Volume2 className="size-7" />}
         </RoundButton>
         <RoundButton
+          cinema={cinema}
           label={saved ? "Remove from My List" : "Add to My List"}
           pressed={saved}
           onClick={() => {
@@ -137,7 +146,7 @@ function ClipCard({
         >
           {saved ? <Check className="size-7" strokeWidth={2.4} /> : <Plus className="size-7" />}
         </RoundButton>
-        <RoundButton label={t("Share")} onClick={() => void share()}>
+        <RoundButton cinema={cinema} label={t("Share")} onClick={() => void share()}>
           <Send className="size-6" />
         </RoundButton>
       </div>
@@ -148,16 +157,34 @@ function ClipCard({
           <Link
             to="/title/$id/$type"
             params={{ id: String(clip.id), type: clip.type }}
-            className="block font-display text-2xl font-bold leading-tight tracking-tight"
+            className={`block font-display font-bold leading-tight tracking-tight ${
+              cinema ? "text-[30px]" : "text-2xl"
+            }`}
           >
             {clip.name}
           </Link>
-          <p className="mt-3 text-[15px] font-semibold">
-            {(clip.genres.length > 0
-              ? clip.genres
-              : [clip.year, clip.type === "tv" ? "Series" : "Movie"].filter(Boolean)
-            ).join(" • ")}
-          </p>
+          {cinema ? (
+            <p className="mt-3 flex flex-wrap gap-2">
+              {(clip.genres.length > 0
+                ? clip.genres
+                : [clip.year, clip.type === "tv" ? "Series" : "Movie"].filter(Boolean)
+              ).map((label) => (
+                <span
+                  key={label}
+                  className="rounded-full bg-white/[0.14] px-3.5 py-1 text-[14px] font-semibold backdrop-blur-md"
+                >
+                  {label}
+                </span>
+              ))}
+            </p>
+          ) : (
+            <p className="mt-3 text-[15px] font-semibold">
+              {(clip.genres.length > 0
+                ? clip.genres
+                : [clip.year, clip.type === "tv" ? "Series" : "Movie"].filter(Boolean)
+              ).join(" • ")}
+            </p>
+          )}
           {clip.overview && (
             <p className={`mt-2 text-base leading-snug ${expanded ? "" : "line-clamp-1"}`}>
               {clip.overview}
@@ -188,7 +215,11 @@ function ClipCard({
           to="/title/$id/$type"
           params={{ id: String(clip.id), type: clip.type }}
           aria-label={`Open ${clip.name}`}
-          className="absolute bottom-3 right-3 size-[84px] overflow-hidden rounded-full border-2 border-white/80 bg-neutral-800 shadow-lg transition active:scale-95"
+          className={`absolute bottom-3 right-3 overflow-hidden bg-neutral-800 shadow-lg transition active:scale-95 ${
+            cinema
+              ? "h-[112px] w-[78px] rounded-[22px] border border-white/20"
+              : "size-[84px] rounded-full border-2 border-white/80"
+          }`}
         >
           {clip.poster ? (
             <img src={clip.poster} alt="" className="size-full object-cover object-top" />
@@ -229,8 +260,10 @@ function RoundButton({
   label,
   onClick,
   pressed,
+  cinema,
   children,
 }: {
+  cinema?: boolean;
   label: string;
   onClick: () => void;
   pressed?: boolean | undefined;
@@ -242,7 +275,13 @@ function RoundButton({
       aria-label={label}
       aria-pressed={pressed}
       onClick={onClick}
-      className="grid size-[62px] place-items-center rounded-full bg-neutral-800/80 text-white backdrop-blur-md transition active:scale-90"
+      className={`grid size-[62px] place-items-center rounded-full backdrop-blur-md transition active:scale-90 ${
+        cinema
+          ? pressed
+            ? "bg-white text-black"
+            : "bg-white/[0.14] text-white"
+          : "bg-neutral-800/80 text-white"
+      }`}
     >
       {children}
     </button>
@@ -253,6 +292,7 @@ function RoundButton({
 
 function ClipsPage() {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const [category, setCategory] = useState<ClipCategory>("trending");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [muted, setMuted] = useState(true);
@@ -411,7 +451,13 @@ function ClipsPage() {
       )}
 
       {!desk && (
-        <div className="fixed inset-x-0 top-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] bg-black">
+        <div
+          className={`fixed inset-x-0 top-0 bg-black ${
+            cinema
+              ? "bottom-[calc(6.5rem+env(safe-area-inset-bottom))] overflow-hidden rounded-b-[34px]"
+              : "bottom-[calc(4.25rem+env(safe-area-inset-bottom))]"
+          }`}
+        >
           {/* Category tabs float over the video */}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-20 pt-[max(0.75rem,env(safe-area-inset-top))] desk:pt-3">
             <div className="no-scrollbar pointer-events-auto flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
@@ -421,8 +467,14 @@ function ClipsPage() {
                   type="button"
                   aria-pressed={category === option.id}
                   onClick={() => changeCategory(option.id)}
-                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold backdrop-blur-md transition active:scale-95 ${
-                    category === option.id ? "bg-white text-black" : "bg-black/40 text-white"
+                  className={`shrink-0 rounded-full font-semibold backdrop-blur-md transition active:scale-95 ${
+                    cinema ? "px-5 py-2.5 text-[17px]" : "px-4 py-2 text-sm"
+                  } ${
+                    category === option.id
+                      ? "bg-white text-black"
+                      : cinema
+                        ? "bg-white/[0.14] text-white"
+                        : "bg-black/40 text-white"
                   }`}
                 >
                   {t(option.label)}
@@ -443,6 +495,7 @@ function ClipsPage() {
               >
                 <ClipCard
                   clip={clip}
+                  cinema={cinema}
                   active={clipKey(clip) === currentKey}
                   muted={muted}
                   saved={savedItems.some(
@@ -480,7 +533,9 @@ function ClipsPage() {
                 <button
                   type="button"
                   onClick={() => void refetch()}
-                  className="mt-5 h-11 rounded-full bg-white px-6 text-sm font-semibold text-black active:scale-95"
+                  className={`mt-5 rounded-full bg-white font-semibold text-black active:scale-95 ${
+                    cinema ? "h-[52px] px-8 text-[17px]" : "h-11 px-6 text-sm"
+                  }`}
                 >
                   {t("Try again")}
                 </button>

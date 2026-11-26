@@ -14,6 +14,8 @@ import {
   SearchField,
   StateMessage,
 } from "../components/page";
+import { CinemaCatalog } from "../components/cinema/CinemaCatalog";
+import { useCinemaSkin } from "../lib/skin";
 
 export const Route = createFileRoute("/kids")({ component: KidsPage });
 
@@ -72,6 +74,7 @@ async function fetchKids(
 
 function KidsPage() {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const [selectedGenre, setSelectedGenre] = useState("All");
   const [query, setQuery] = useState("");
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -116,6 +119,35 @@ function KidsPage() {
       }),
     [titles, query, selectedGenre],
   );
+
+  if (cinema) {
+    return (
+      <CinemaCatalog
+        title={t("Kids")}
+        type="tv"
+        searchPlaceholder={t("Search kids animation and series…")}
+        genres={genreOptions}
+        genre={selectedGenre}
+        onGenre={setSelectedGenre}
+        query={query}
+        onQuery={setQuery}
+        items={filtered.map((item) => ({
+          id: item.id,
+          title: item.name,
+          poster: item.poster,
+          year: item.year,
+          ...(item.genres[0] ? { genre: item.genres[0] } : {}),
+        }))}
+        loading={isLoading}
+        error={isError}
+        errorTitle={t("Kids catalog is temporarily unavailable.")}
+        emptyTitle={t("No kids series match that search.")}
+        loadMoreRef={loadMoreRef}
+        loadingMore={isFetchingNextPage}
+        loadMoreLabel="Loading more kids content…"
+      />
+    );
+  }
 
   return (
     <PageShell title={t("Kids")} cinemaSettings>
