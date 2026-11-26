@@ -6,7 +6,7 @@ import { useProfileSettings } from "../../lib/settings-supabase";
 import { useProfiles } from "../../lib/profiles-supabase";
 import { useNotifications } from "../../lib/use-notifications";
 import { useTranslation } from "../../lib/i18n";
-import { NotificationsSheet } from "../NotificationsSheet";
+import { CinemaNotificationsSheet } from "./CinemaNotificationsSheet";
 
 /**
  * Pieces shared by the Cinema skin screens. The skin always draws on black, whatever the app theme
@@ -72,7 +72,7 @@ export function CinemaBell() {
       </button>
 
       {open && (
-        <NotificationsSheet
+        <CinemaNotificationsSheet
           items={items}
           readIds={readIds}
           loading={isLoading}
