@@ -36,6 +36,11 @@ export const ADULT_NETWORK_RAILS: KidsNetworkRail[] = [
   { key: "hulu", label: "Hulu", media: "tv", filter: "453" },
   { key: "marvel", label: "Marvel Studios", media: "movie", filter: "420" },
   { key: "blumhouse", label: "Blumhouse", media: "movie", filter: "3172" },
+  { key: "warner-bros", label: "Warner Bros.", media: "movie", filter: "174|17" },
+  { key: "paramount", label: "Paramount", media: "movie", filter: "4" },
+  { key: "lionsgate", label: "Lionsgate", media: "movie", filter: "1632" },
+  { key: "legendary", label: "Legendary", media: "movie", filter: "923" },
+  { key: "sony-pictures", label: "Sony Pictures", media: "movie", filter: "34|5" },
 ];
 
 const KIDS_GENRES = "16|10751|10762";
