@@ -5,6 +5,8 @@ import { MobileHeader } from "../components/MobileHeader";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { SearchPillLink } from "../components/SearchPill";
 import { TitleRow } from "../components/browse";
+import { CinemaTopSearches } from "../components/cinema/CinemaTopSearches";
+import { useCinemaSkin } from "../lib/skin";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
 import { useTranslation } from "../lib/i18n";
@@ -25,6 +27,7 @@ function TopSearchesPage() {
   const allowMature = useAllowMature();
   const { activeProfile } = useProfiles();
   const kidsOnly = activeProfile?.isKids === true;
+  const cinema = useCinemaSkin();
   const filters = useMemo(() => ({ allowMature, kidsOnly }), [allowMature, kidsOnly]);
 
   const { data, isLoading, isError } = useQuery({
@@ -39,6 +42,8 @@ function TopSearchesPage() {
         .slice(0, 20),
     [data, filters],
   );
+
+  if (cinema) return <CinemaTopSearches titles={titles} loading={isLoading} error={isError} />;
 
   return (
     <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">
