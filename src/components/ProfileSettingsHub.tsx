@@ -145,15 +145,27 @@ function Toast({ message, onClose }: { message: string; onClose: () => void }) {
   return (
     <div
       role="status"
-      className={`fixed inset-x-4 ${cinema ? "bottom-36" : "bottom-24"} z-50 mx-auto flex max-w-sm items-center gap-2 rounded-2xl border border-emerald-300/20 bg-surface px-4 py-3 text-xs font-semibold text-foreground shadow-2xl shadow-black/40`}
+      className={`fixed inset-x-4 z-50 mx-auto flex max-w-sm items-center shadow-2xl shadow-black/40 ${
+        cinema
+          ? "bottom-36 gap-3 rounded-full bg-[#1c1c1c] py-2.5 pl-3 pr-2.5 text-[15px] font-semibold text-white"
+          : "bottom-24 gap-2 rounded-2xl border border-emerald-300/20 bg-surface px-4 py-3 text-xs font-semibold text-foreground"
+      }`}
     >
-      <Check className="size-4 text-emerald-400" />
+      {cinema ? (
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-black">
+          <Check className="size-4" strokeWidth={3} />
+        </span>
+      ) : (
+        <Check className="size-4 text-emerald-400" />
+      )}
       {t(message)}
       <button
         type="button"
         onClick={onClose}
         aria-label={t("Dismiss notification")}
-        className="ml-auto text-foreground/50"
+        className={`ml-auto flex items-center justify-center ${
+          cinema ? "size-8 rounded-full bg-white/[0.12] text-white" : "text-foreground/50"
+        }`}
       >
         <X className="size-4" />
       </button>
