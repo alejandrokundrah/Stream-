@@ -771,6 +771,8 @@ function TitleDetailsPage() {
     return (
       <main className="min-h-screen bg-black text-white">
         <CinemaTitle
+          mediaId={id}
+          posterPath={data.poster_path}
           name={name}
           mediaType={mediaType}
           imageBase={IMAGE_BASE}

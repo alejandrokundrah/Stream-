@@ -17,6 +17,7 @@ import { posterUrl } from "../../lib/tmdb-browse";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import { CinemaBell, CinemaScreen } from "./CinemaChrome";
+import { CollectionDetail, CollectionsSection } from "./CinemaCollections";
 
 type FeaturedDetails = {
   backdrop_path?: string | null;
@@ -42,6 +43,7 @@ export function CinemaCollection() {
   const navigate = useNavigate();
   const { items, status, refresh } = useWatchlist();
   const [expanded, setExpanded] = useState(false);
+  const [openCollection, setOpenCollection] = useState<string | null>(null);
   const featured = items[0];
 
   const handleRemove = async (item: LibraryEntry) => {
@@ -54,6 +56,14 @@ export function CinemaCollection() {
       await refresh();
     }
   };
+
+  if (openCollection) {
+    return (
+      <CinemaScreen>
+        <CollectionDetail id={openCollection} onBack={() => setOpenCollection(null)} />
+      </CinemaScreen>
+    );
+  }
 
   return (
     <CinemaScreen>
@@ -75,6 +85,8 @@ export function CinemaCollection() {
           <CinemaBell />
         </div>
       </header>
+
+      <CollectionsSection onOpen={setOpenCollection} />
 
       {status === "loading" && (
         <div className="space-y-5 px-5">

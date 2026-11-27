@@ -1,6 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CalendarDays, Check, Play, Plus, Share2, Star, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Check,
+  FolderPlus,
+  Play,
+  Plus,
+  Share2,
+  Star,
+  Users,
+} from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import type { BrowseTitle } from "../../lib/tmdb-browse";
@@ -10,10 +20,15 @@ import type {
   DesktopTitleTab,
 } from "../desktop/DesktopTitleView";
 import { CinemaChip, CinemaSectionHeading } from "./CinemaChrome";
+import { CinemaAddToCollection } from "./CinemaAddToCollection";
 
 const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
 
 type CinemaTitleProps = {
+  /** TMDB id, for "Add to collection". */
+  mediaId: string;
+  /** TMDB poster path or image URL, for "Add to collection". */
+  posterPath?: string | null | undefined;
   name: string;
   mediaType: "movie" | "tv";
   imageBase: string;
@@ -58,6 +73,8 @@ type CinemaTitleProps = {
  * the logic (watchlist, resume, PIN gate, player) and hands the result to this view.
  */
 export function CinemaTitle({
+  mediaId,
+  posterPath,
   name,
   mediaType,
   imageBase,
@@ -93,6 +110,7 @@ export function CinemaTitle({
 }: CinemaTitleProps) {
   const { t } = useTranslation();
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const [collecting, setCollecting] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const noteTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(noteTimer.current), []);
@@ -203,49 +221,62 @@ export function CinemaTitle({
 
         <div className="space-y-6 px-5 pt-6">
           {/* Actions */}
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("medium");
-                onPlay();
-              }}
-              className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-white px-6 text-[18px] font-bold text-black transition active:scale-[0.98]"
-            >
-              <Play className="size-5 fill-current" />
-              {playLabel}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("light");
-                onToggleSaved();
-              }}
-              aria-pressed={saved}
-              aria-label={saved ? t("Remove from my list") : t("Add to my list")}
-              className={`flex size-14 shrink-0 items-center justify-center rounded-full transition active:scale-90 ${
-                saved ? "bg-white text-black" : "bg-white/[0.09] text-white"
-              }`}
-            >
-              {saved ? (
-                <Check className="size-6" strokeWidth={2.4} />
-              ) : (
-                <Plus className="size-6" strokeWidth={2.2} />
-              )}
-            </button>
-            {mediaType === "tv" && onPlan && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("medium");
+                  onPlay();
+                }}
+                className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-white px-6 text-[18px] font-bold text-black transition active:scale-[0.98]"
+              >
+                <Play className="size-5 fill-current" />
+                {playLabel}
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   triggerHaptic("light");
-                  onPlan();
+                  onToggleSaved();
                 }}
-                aria-label={t("Plan when to watch this series")}
-                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-white/[0.09] transition active:scale-90"
+                aria-pressed={saved}
+                aria-label={saved ? t("Remove from my list") : t("Add to my list")}
+                className={`flex size-14 shrink-0 items-center justify-center rounded-full transition active:scale-90 ${
+                  saved ? "bg-white text-black" : "bg-white/[0.09] text-white"
+                }`}
               >
-                <CalendarDays className="size-6" strokeWidth={1.9} />
+                {saved ? (
+                  <Check className="size-6" strokeWidth={2.4} />
+                ) : (
+                  <Plus className="size-6" strokeWidth={2.2} />
+                )}
               </button>
-            )}
+              {mediaType === "tv" && onPlan && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    onPlan();
+                  }}
+                  aria-label={t("Plan when to watch this series")}
+                  className="flex size-14 shrink-0 items-center justify-center rounded-full bg-white/[0.09] transition active:scale-90"
+                >
+                  <CalendarDays className="size-6" strokeWidth={1.9} />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                setCollecting(true);
+              }}
+              className="flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-white/[0.09] text-[16px] font-semibold transition active:scale-[0.98]"
+            >
+              <FolderPlus className="size-5" strokeWidth={1.9} />
+              {t("Add to collection")}
+            </button>
           </div>
 
           {/* Overview */}
@@ -460,6 +491,13 @@ export function CinemaTitle({
           </section>
         )}
       </div>
+
+      {collecting && (
+        <CinemaAddToCollection
+          item={{ mediaId, mediaType, title: name, posterPath: posterPath ?? null }}
+          onClose={() => setCollecting(false)}
+        />
+      )}
     </div>
   );
 }
