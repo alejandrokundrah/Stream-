@@ -58,9 +58,16 @@ function Thumbnail({
   className?: string;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   return (
     <div
-      className={`relative aspect-video overflow-hidden bg-foreground/10 ${rounded} ${className}`}
+      className={`relative aspect-video overflow-hidden bg-foreground/10 ${
+        cinema
+          ? rounded
+              .replace("rounded-[1.75rem]", "rounded-[28px]")
+              .replace("rounded-2xl", "rounded-[22px]")
+          : rounded
+      } ${className}`}
     >
       {video.thumbnail && (
         <img
@@ -72,7 +79,11 @@ function Thumbnail({
         />
       )}
       {video.live ? (
-        <span className="absolute left-3 top-3 rounded-full bg-primary px-3.5 py-1 text-sm font-semibold text-primary-foreground shadow">
+        <span
+          className={`absolute left-3 top-3 rounded-full px-3.5 py-1 text-sm font-semibold shadow ${
+            cinema ? "bg-white text-black" : "bg-primary text-primary-foreground"
+          }`}
+        >
           {t("Live")}
         </span>
       ) : (
@@ -88,6 +99,16 @@ function Thumbnail({
 
 /** The red play tab that sits in the thumbnail's bottom-right corner. */
 function PlayNotch({ size = "size-9" }: { size?: string }) {
+  const cinema = useCinemaSkin();
+  if (cinema)
+    return (
+      <span
+        aria-hidden="true"
+        className={`absolute bottom-2.5 right-2.5 flex ${size} items-center justify-center rounded-full bg-white text-black shadow-lg shadow-black/50`}
+      >
+        <Play className="size-3.5 fill-current" />
+      </span>
+    );
   return (
     <span
       aria-hidden="true"

@@ -65,6 +65,8 @@ import {
 import { useChannels, useVideoLibrary } from "../lib/youtube-library";
 import { shareVideo } from "../lib/youtube-share";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
+import { CinemaBell, CinemaChip, CinemaMessage } from "../components/cinema/CinemaChrome";
 
 export const Route = createFileRoute("/videos")({
   ssr: false,
@@ -140,6 +142,7 @@ function useLoadMore(hasNext: boolean, fetching: boolean, fetchNext: () => void)
 
 function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const code = error instanceof YoutubeError ? error.code : "failed";
   const text =
     code === "quota"
@@ -147,6 +150,21 @@ function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void })
       : code === "not_configured"
         ? t("Videos aren’t set up yet.")
         : t("Videos couldn’t be loaded. Check your connection and try again.");
+  if (cinema)
+    return (
+      <div className="pt-6">
+        <CinemaMessage title={t("Videos")} text={text} icon={Video} />
+        {code !== "not_configured" && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mx-auto mt-5 flex h-[52px] items-center rounded-full bg-white px-9 text-[17px] font-bold text-black active:scale-95"
+          >
+            {t("Try again")}
+          </button>
+        )}
+      </div>
+    );
   return (
     <div className="flex flex-col items-center px-6 pt-16 text-center">
       <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -176,6 +194,13 @@ function EmptyState({
   text?: string;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
+  if (cinema)
+    return (
+      <div className="pt-6">
+        <CinemaMessage title={t(title)} text={text ? t(text) : undefined} icon={Icon} />
+      </div>
+    );
   return (
     <div className="flex flex-col items-center px-6 pt-20 text-center">
       <div className="flex size-20 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/60">
@@ -197,6 +222,7 @@ function RoundIconButton({
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   return (
     <button
       type="button"
@@ -205,7 +231,9 @@ function RoundIconButton({
         triggerHaptic("light");
         onClick();
       }}
-      className="flex size-11 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] active:scale-90"
+      className={`flex items-center justify-center rounded-full transition active:scale-90 ${
+        cinema ? "size-[52px] bg-white/[0.09]" : "size-11 hover:bg-foreground/[0.06]"
+      }`}
     >
       {children}
     </button>
@@ -217,6 +245,7 @@ function RoundIconButton({
 function VideosPage() {
   const { t } = useTranslation();
   const { isKids, activeProfile } = useProfiles();
+  const cinema = useCinemaSkin();
   const library = useVideoLibrary(activeProfile?.id);
   const region = useMemo(() => viewerRegion(), []);
 
@@ -247,7 +276,11 @@ function VideosPage() {
 
   if (isKids) {
     return (
-      <div className="app-canvas grid min-h-screen place-items-center px-6 text-center text-foreground">
+      <div
+        className={`grid min-h-screen place-items-center px-6 text-center ${
+          cinema ? "force-dark bg-black text-white" : "app-canvas text-foreground"
+        }`}
+      >
         <div>
           <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Video className="size-10" strokeWidth={1.5} />
@@ -260,7 +293,11 @@ function VideosPage() {
           </p>
           <Link
             to="/kids"
-            className="mt-6 inline-flex h-12 items-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground active:scale-95"
+            className={`mt-6 inline-flex items-center rounded-full font-semibold active:scale-95 ${
+              cinema
+                ? "h-[52px] bg-white px-9 text-[17px] font-bold text-black"
+                : "h-12 bg-primary px-6 text-sm text-primary-foreground"
+            }`}
           >
             {t("Back to Kids")}
           </Link>
@@ -270,7 +307,13 @@ function VideosPage() {
   }
 
   return (
-    <div className="app-canvas min-h-screen pb-32 text-foreground desk:pb-12">
+    <div
+      className={`min-h-screen pb-32 desk:pb-12 ${
+        cinema
+          ? "cinema-settings force-dark bg-black text-white fade-up"
+          : "app-canvas text-foreground"
+      }`}
+    >
       <div className="hidden desk:block">
         <MobileHeader />
       </div>
@@ -355,6 +398,7 @@ function DeskTabs({
   onSearch: () => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   return (
     <nav
       aria-label={t("Videos sections")}
@@ -374,7 +418,9 @@ function DeskTabs({
             }}
             className={`inline-flex min-h-11 items-center gap-2.5 rounded-full px-5 text-[0.9375rem] font-semibold transition-colors ${
               active
-                ? "bg-foreground text-background"
+                ? cinema
+                  ? "bg-white text-black"
+                  : "bg-foreground text-background"
                 : "bg-foreground/[0.08] text-foreground/75 hover:bg-foreground/[0.14] hover:text-foreground"
             }`}
           >
@@ -386,7 +432,9 @@ function DeskTabs({
       <button
         type="button"
         onClick={onSearch}
-        className="ml-auto inline-flex min-h-11 items-center gap-2.5 rounded-full bg-primary px-5 text-[0.9375rem] font-semibold text-primary-foreground transition hover:opacity-90"
+        className={`ml-auto inline-flex min-h-11 items-center gap-2.5 rounded-full px-5 text-[0.9375rem] font-semibold transition hover:opacity-90 ${
+          cinema ? "bg-white text-black" : "bg-primary text-primary-foreground"
+        }`}
       >
         <Search className="size-5" strokeWidth={2} />
         {t("Search videos")}
@@ -405,6 +453,7 @@ function BottomBar({
   onPlus: () => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const item = (entry: (typeof TABS)[number]) => {
     const active = tab === entry.id;
     const Icon = entry.icon;
@@ -419,15 +468,21 @@ function BottomBar({
           }}
           aria-label={t(entry.label)}
           className={`group relative mx-auto flex h-12 w-16 items-center justify-center rounded-2xl transition-colors active:scale-90 ${
-            active ? "text-primary" : "text-foreground/45 hover:text-foreground/70"
+            active
+              ? cinema
+                ? "text-white"
+                : "text-primary"
+              : cinema
+                ? "text-white/40 hover:text-white/70"
+                : "text-foreground/45 hover:text-foreground/70"
           }`}
         >
           <Icon className="size-[26px]" strokeWidth={active ? 2.1 : 1.7} />
           <span
             aria-hidden="true"
-            className={`absolute bottom-0 h-[3px] w-7 rounded-full bg-primary transition-all duration-200 ${
-              active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
-            }`}
+            className={`absolute bottom-0 h-[3px] w-7 rounded-full transition-all duration-200 ${
+              cinema ? "bg-white" : "bg-primary"
+            } ${active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"}`}
           />
         </button>
       </li>
@@ -437,7 +492,11 @@ function BottomBar({
   return (
     <nav
       aria-label={t("Videos navigation")}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:hidden"
+      className={`fixed inset-x-0 bottom-0 z-40 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl desk:hidden ${
+        cinema
+          ? "rounded-t-[34px] border-t border-white/10 bg-[#101010]/95 shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.9)]"
+          : "border-t border-border bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)]"
+      }`}
     >
       <div className="relative mx-auto max-w-md px-4 pt-2">
         <ul className="grid grid-cols-5 items-center">
@@ -451,7 +510,11 @@ function BottomBar({
           type="button"
           aria-label={t("Start a search")}
           onClick={onPlus}
-          className="absolute left-1/2 top-0 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/40 ring-4 ring-surface transition active:scale-90"
+          className={`absolute left-1/2 top-0 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full transition active:scale-90 ${
+            cinema
+              ? "bg-white text-black shadow-lg shadow-black/60 ring-4 ring-[#101010]"
+              : "bg-primary text-primary-foreground shadow-lg shadow-primary/40 ring-4 ring-surface"
+          }`}
         >
           <PlusNavIcon className="size-8" />
         </button>
@@ -466,6 +529,7 @@ function BottomBar({
 function VideosHomeButton() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const cinema = useCinemaSkin();
   const [glowing, setGlowing] = useState(false);
 
   return (
@@ -477,9 +541,9 @@ function VideosHomeButton() {
         setGlowing(true);
         window.setTimeout(() => void navigate({ to: "/" }), 280);
       }}
-      className={`rounded-lg px-1 font-display text-2xl font-extrabold tracking-tight transition active:scale-95 desk:text-4xl ${
-        glowing ? "title-glow" : ""
-      }`}
+      className={`rounded-lg px-1 font-display font-extrabold tracking-tight transition active:scale-95 desk:text-4xl ${
+        cinema ? "text-[30px]" : "text-2xl"
+      } ${glowing ? "title-glow" : ""}`}
     >
       {t("Videos")}
     </button>
@@ -504,6 +568,7 @@ function HomeTab({
   onFollowing: () => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const [category, setCategory] = useState<YtCategory>("trending");
 
   const query = useInfiniteQuery({
@@ -540,6 +605,11 @@ function HomeTab({
             <Search className="size-6" strokeWidth={1.8} />
           </RoundIconButton>
         </span>
+        {cinema && (
+          <span className="desk:hidden">
+            <CinemaBell />
+          </span>
+        )}
         <Link
           to="/profile"
           aria-label={t("Profile")}
@@ -560,7 +630,11 @@ function HomeTab({
         >
           <span className="relative flex size-[72px] items-center justify-center rounded-full bg-foreground/[0.07] text-foreground/60">
             <FollowingIcon className="size-8" strokeWidth={2} />
-            <span className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <span
+              className={`absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full ${
+                cinema ? "bg-white text-black" : "bg-primary text-primary-foreground"
+              }`}
+            >
               <Plus className="size-4" strokeWidth={2.6} />
             </span>
           </span>
@@ -587,26 +661,40 @@ function HomeTab({
         ))}
       </div>
 
-      <div className="no-scrollbar mt-5 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none]">
-        {YT_CATEGORIES.map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            aria-pressed={category === entry.id}
-            onClick={() => {
-              triggerHaptic("selection");
-              setCategory(entry.id);
-            }}
-            className={`shrink-0 rounded-xl px-4 py-2.5 text-[15px] font-semibold transition active:scale-95 desk:rounded-full desk:px-6 desk:text-base ${
-              category === entry.id
-                ? "bg-foreground/10 text-foreground desk:bg-primary desk:text-primary-foreground"
-                : "text-foreground/55 hover:text-foreground desk:bg-foreground/[0.08] desk:text-foreground/80 desk:hover:bg-foreground/[0.14]"
-            }`}
-          >
-            {entry.id === "trending" ? t("All") : t(entry.label)}
-          </button>
-        ))}
-      </div>
+      {cinema ? (
+        <div className="no-scrollbar mt-5 flex gap-2.5 overflow-x-auto px-5 [scrollbar-width:none]">
+          {YT_CATEGORIES.map((entry) => (
+            <CinemaChip
+              key={entry.id}
+              active={category === entry.id}
+              onClick={() => setCategory(entry.id)}
+            >
+              {entry.id === "trending" ? t("All") : t(entry.label)}
+            </CinemaChip>
+          ))}
+        </div>
+      ) : (
+        <div className="no-scrollbar mt-5 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none]">
+          {YT_CATEGORIES.map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              aria-pressed={category === entry.id}
+              onClick={() => {
+                triggerHaptic("selection");
+                setCategory(entry.id);
+              }}
+              className={`shrink-0 rounded-xl px-4 py-2.5 text-[15px] font-semibold transition active:scale-95 desk:rounded-full desk:px-6 desk:text-base ${
+                category === entry.id
+                  ? "bg-foreground/10 text-foreground desk:bg-primary desk:text-primary-foreground"
+                  : "text-foreground/55 hover:text-foreground desk:bg-foreground/[0.08] desk:text-foreground/80 desk:hover:bg-foreground/[0.14]"
+              }`}
+            >
+              {entry.id === "trending" ? t("All") : t(entry.label)}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="mt-5 px-4">
         {query.isLoading && <VideoSkeleton count={3} />}
@@ -654,6 +742,7 @@ function ExploreTab({
   onMenu: (video: YtVideo) => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const [draft, setDraft] = useState(state.query);
   const [filtersOpen, setFiltersOpen] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -753,7 +842,11 @@ function ExploreTab({
         <form
           onSubmit={submit}
           role="search"
-          className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full border border-foreground/15 bg-surface px-5 focus-within:border-primary"
+          className={`flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full px-5 ${
+            cinema
+              ? "bg-white/[0.09] focus-within:ring-2 focus-within:ring-white/60"
+              : "border border-foreground/15 bg-surface focus-within:border-primary"
+          }`}
         >
           <Search className="size-6 shrink-0 text-foreground/70" strokeWidth={1.7} />
           <input
@@ -789,46 +882,68 @@ function ExploreTab({
             triggerHaptic("selection");
             setFiltersOpen((open) => !open);
           }}
-          className={`flex size-14 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${
-            filtersOpen ? "border-primary text-primary" : "border-foreground/15"
+          className={`flex size-14 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
+            cinema
+              ? filtersOpen
+                ? "bg-white text-black"
+                : "bg-white/[0.09] text-white"
+              : `border ${filtersOpen ? "border-primary text-primary" : "border-foreground/15"}`
           }`}
         >
           <SlidersHorizontal className="size-6" strokeWidth={1.7} />
         </button>
       </div>
 
-      <div className="no-scrollbar mt-5 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none]">
-        {YT_CATEGORIES.map((entry) => {
-          const Icon = CATEGORY_ICONS[entry.id];
-          const active = state.category === entry.id;
-          return (
-            <button
+      {cinema ? (
+        <div className="no-scrollbar mt-5 flex gap-2.5 overflow-x-auto px-5 [scrollbar-width:none]">
+          {YT_CATEGORIES.map((entry) => (
+            <CinemaChip
               key={entry.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                triggerHaptic("selection");
-                setState({ ...state, category: entry.id });
-              }}
-              className={`relative flex shrink-0 items-center gap-2 px-3 py-2.5 text-[15px] font-semibold transition active:scale-95 ${
-                active ? "text-foreground" : "text-foreground/50"
-              }`}
+              active={state.category === entry.id}
+              onClick={() => setState({ ...state, category: entry.id })}
             >
-              <Icon className={`size-5 ${active ? "text-primary" : ""}`} strokeWidth={1.8} />
               {t(entry.label)}
-              {active && (
-                <span className="absolute inset-x-3 -bottom-0.5 h-[3px] rounded-full bg-primary" />
-              )}
-            </button>
-          );
-        })}
-      </div>
+            </CinemaChip>
+          ))}
+        </div>
+      ) : (
+        <div className="no-scrollbar mt-5 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none]">
+          {YT_CATEGORIES.map((entry) => {
+            const Icon = CATEGORY_ICONS[entry.id];
+            const active = state.category === entry.id;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  triggerHaptic("selection");
+                  setState({ ...state, category: entry.id });
+                }}
+                className={`relative flex shrink-0 items-center gap-2 px-3 py-2.5 text-[15px] font-semibold transition active:scale-95 ${
+                  active ? "text-foreground" : "text-foreground/50"
+                }`}
+              >
+                <Icon className={`size-5 ${active ? "text-primary" : ""}`} strokeWidth={1.8} />
+                {t(entry.label)}
+                {active && (
+                  <span className="absolute inset-x-3 -bottom-0.5 h-[3px] rounded-full bg-primary" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {filtersOpen && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 text-sm text-muted-foreground">
           <label className="relative flex items-center gap-2">
             {t("Date:")}
-            <span className="flex items-center gap-1 font-medium text-foreground">
+            <span
+              className={`flex items-center gap-1 font-medium text-foreground ${
+                cinema ? "rounded-full bg-white/[0.09] px-4 py-2 text-white" : ""
+              }`}
+            >
               {t(YT_DATES.find((entry) => entry.id === state.date)?.label ?? "")}
               <ChevronDown className="size-4" />
             </span>
@@ -847,7 +962,11 @@ function ExploreTab({
           </label>
           <label className="relative flex items-center gap-2">
             {t("Sort by:")}
-            <span className="flex items-center gap-1 font-medium text-foreground">
+            <span
+              className={`flex items-center gap-1 font-medium text-foreground ${
+                cinema ? "rounded-full bg-white/[0.09] px-4 py-2 text-white" : ""
+              }`}
+            >
               {t(YT_SORTS.find((entry) => entry.id === state.sort)?.label ?? "")}
               <ChevronDown className="size-4" />
             </span>
@@ -917,10 +1036,13 @@ function ChannelsTab({
   onOpenChannel: (channel: ChannelFilter) => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   return (
     <>
       <header className="px-5 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h1 className="font-display text-2xl font-extrabold tracking-tight desk:text-4xl">
+        <h1
+          className={`font-display font-extrabold tracking-tight desk:text-4xl ${cinema ? "text-[30px]" : "text-2xl"}`}
+        >
           {t("Channels")}
         </h1>
       </header>
@@ -934,7 +1056,12 @@ function ChannelsTab({
         ) : (
           <ul className="space-y-2 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] desk:gap-4 desk:space-y-0">
             {library.channels.map((channel) => (
-              <li key={channel.id} className="card-soft flex items-center gap-3 rounded-2xl p-3">
+              <li
+                key={channel.id}
+                className={`flex items-center gap-3 p-3 ${
+                  cinema ? "rounded-[28px] bg-[#121212]" : "card-soft rounded-2xl"
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => onOpenChannel({ id: channel.id, title: channel.title })}
@@ -958,7 +1085,9 @@ function ChannelsTab({
                     triggerHaptic("light");
                     library.toggleFollow(channel);
                   }}
-                  className="h-9 shrink-0 rounded-full border border-foreground/20 px-4 text-sm font-semibold active:scale-95"
+                  className={`shrink-0 rounded-full px-4 text-sm font-semibold active:scale-95 ${
+                    cinema ? "h-10 bg-white/[0.12] text-white" : "h-9 border border-foreground/20"
+                  }`}
                 >
                   {t("Following")}
                 </button>
@@ -985,6 +1114,7 @@ function LibraryTab({
   onMenu: (video: YtVideo) => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const [section, setSection] = useState<LibrarySection>("saved");
   const items = library[section];
   const sections: { id: LibrarySection; label: string }[] = [
@@ -996,7 +1126,11 @@ function LibraryTab({
   return (
     <>
       <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h1 className="font-display text-2xl font-extrabold tracking-tight desk:text-4xl">
+        <h1
+          className={`font-display font-extrabold tracking-tight desk:text-4xl ${
+            cinema ? "text-[30px]" : "text-2xl"
+          }`}
+        >
           {t("Library")}
         </h1>
         {section === "history" && items.length > 0 && (
@@ -1006,33 +1140,47 @@ function LibraryTab({
               triggerHaptic("medium");
               library.clearHistory();
             }}
-            className="text-sm font-semibold text-primary active:scale-95"
+            className={`text-sm font-semibold active:scale-95 ${cinema ? "text-white/70" : "text-primary"}`}
           >
             {t("Clear history")}
           </button>
         )}
       </header>
 
-      <div className="mt-4 flex gap-2 px-4">
-        {sections.map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            aria-pressed={section === entry.id}
-            onClick={() => {
-              triggerHaptic("selection");
-              setSection(entry.id);
-            }}
-            className={`rounded-full px-5 py-2 text-sm font-semibold transition active:scale-95 ${
-              section === entry.id
-                ? "bg-foreground text-background"
-                : "bg-foreground/[0.07] text-foreground/70"
-            }`}
-          >
-            {t(entry.label)}
-          </button>
-        ))}
-      </div>
+      {cinema ? (
+        <div className="mt-4 flex gap-2.5 px-5">
+          {sections.map((entry) => (
+            <CinemaChip
+              key={entry.id}
+              active={section === entry.id}
+              onClick={() => setSection(entry.id)}
+            >
+              {t(entry.label)}
+            </CinemaChip>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-4 flex gap-2 px-4">
+          {sections.map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              aria-pressed={section === entry.id}
+              onClick={() => {
+                triggerHaptic("selection");
+                setSection(entry.id);
+              }}
+              className={`rounded-full px-5 py-2 text-sm font-semibold transition active:scale-95 ${
+                section === entry.id
+                  ? "bg-foreground text-background"
+                  : "bg-foreground/[0.07] text-foreground/70"
+              }`}
+            >
+              {t(entry.label)}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="mt-5 px-4">
         {items.length === 0 ? (
