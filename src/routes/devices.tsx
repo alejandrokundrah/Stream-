@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { PageShell } from "../components/page";
+import { confirmAction } from "../lib/confirm";
 import { triggerHaptic } from "../lib/haptics";
 import {
   ACTIVE_WINDOW_MS,
@@ -91,7 +92,15 @@ function DevicesPage() {
 
   const remove = async (device: DeviceRow) => {
     if (busyId) return;
-    if (!window.confirm(`Sign out ${device.name}? It will be removed from your account.`)) return;
+    if (
+      !(await confirmAction({
+        title: `Sign out ${device.name}?`,
+        detail: "It will be removed from your account.",
+        confirmLabel: "Sign out",
+        destructive: true,
+      }))
+    )
+      return;
     triggerHaptic("medium");
     setBusyId(device.id);
     try {
@@ -108,9 +117,11 @@ function DevicesPage() {
   const removeOthers = async () => {
     if (busyId) return;
     if (
-      !window.confirm(
-        t("Sign out every other device? They will need the password to sign in again."),
-      )
+      !(await confirmAction({
+        title: t("Sign out every other device? They will need the password to sign in again."),
+        confirmLabel: t("Sign out"),
+        destructive: true,
+      }))
     )
       return;
     triggerHaptic("medium");

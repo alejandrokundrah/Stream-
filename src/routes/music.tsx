@@ -23,6 +23,7 @@ import { ChipRow, PageShell, SearchField, StateMessage } from "../components/pag
 import { formatDuration, MusicUnavailableError, musicApi } from "../lib/music-client";
 import { prepareMusicPlayer, useMusicPlayer } from "../lib/music-player";
 import type { MusicCard, MusicSection, MusicTrack } from "../lib/music-types";
+import { confirmAction } from "../lib/confirm";
 import { triggerHaptic } from "../lib/haptics";
 import { useProfiles } from "../lib/profiles-supabase";
 import { useTranslation } from "../lib/i18n";
@@ -275,7 +276,9 @@ function TrackList({ tracks, limit }: { tracks: MusicTrack[]; limit?: number }) 
   const shown = limit ? tracks.slice(0, limit) : tracks;
   const cinema = useCinemaTheme();
   return (
-    <ul className={`${cinema ? "space-y-2.5 px-5" : "space-y-0.5 px-3"} desk:grid desk:grid-cols-2 desk:gap-x-6 desk:space-y-0 desk:px-5 2xl:desk:grid-cols-3`}>
+    <ul
+      className={`${cinema ? "space-y-2.5 px-5" : "space-y-0.5 px-3"} desk:grid desk:grid-cols-2 desk:gap-x-6 desk:space-y-0 desk:px-5 2xl:desk:grid-cols-3`}
+    >
       {shown.map((track, index) => (
         <li key={`${track.id}-${index}`}>
           <TrackRow
@@ -587,9 +590,7 @@ function DetailView({ detail, q }: { detail: Detail; q: string | undefined }) {
           <h2 className="mt-1 line-clamp-2 text-[30px] font-extrabold leading-tight tracking-tight">
             {title}
           </h2>
-          {subtitle && (
-            <p className="mt-1 line-clamp-2 text-[16px] text-white/55">{subtitle}</p>
-          )}
+          {subtitle && <p className="mt-1 line-clamp-2 text-[16px] text-white/55">{subtitle}</p>}
         </section>
       ) : (
         <section className="mt-6 flex items-end gap-4 px-5" aria-label={title}>
@@ -1095,7 +1096,13 @@ function MyPlaylistDetailView({ playlist }: { playlist: MusicPlaylist }) {
               type="button"
               onClick={async () => {
                 triggerHaptic("medium");
-                if (window.confirm(t('Delete "{name}"?', { name: currentPlaylist.name }))) {
+                if (
+                  await confirmAction({
+                    title: t('Delete "{name}"?', { name: currentPlaylist.name }),
+                    confirmLabel: t("Delete"),
+                    destructive: true,
+                  })
+                ) {
                   await remove(currentPlaylist.id);
                   void navigate({ search: {} });
                 }
@@ -1519,11 +1526,7 @@ function MusicPage() {
   };
 
   return (
-    <PageShell
-      title={t("Music")}
-      hideDesktopTitle={!detail && !q && !myPlaylist}
-      cinemaSettings
-    >
+    <PageShell title={t("Music")} hideDesktopTitle={!detail && !q && !myPlaylist} cinemaSettings>
       {!detail && !q && !myPlaylist && (
         <>
           <div className="hidden desk:block">

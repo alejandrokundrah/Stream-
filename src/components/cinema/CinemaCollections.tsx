@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { confirmAction } from "../../lib/confirm";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import {
@@ -314,19 +315,17 @@ export function CollectionDetail({ id, onBack }: { id: string; onBack: () => voi
                     role="menuitem"
                     onClick={() => {
                       setMenu(false);
-                      if (
-                        window.confirm(
-                          t(
-                            "Delete the collection {name}? The titles themselves are not deleted.",
-                            {
-                              name: collection.name,
-                            },
-                          ),
-                        )
-                      ) {
-                        triggerHaptic("medium");
-                        remove(collection.id);
-                      }
+                      void confirmAction({
+                        title: t("Delete the collection {name}?", { name: collection.name }),
+                        detail: t("The titles themselves are not deleted."),
+                        confirmLabel: t("Delete"),
+                        destructive: true,
+                      }).then((confirmed) => {
+                        if (confirmed) {
+                          triggerHaptic("medium");
+                          remove(collection.id);
+                        }
+                      });
                     }}
                     className="flex w-full items-center gap-3 px-5 py-3 text-[17px] font-semibold text-[#ff6b78] active:bg-white/10"
                   >

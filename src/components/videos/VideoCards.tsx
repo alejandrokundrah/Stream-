@@ -19,6 +19,7 @@ import {
 import { openOnYoutube } from "../../lib/youtube-share";
 
 import { useTranslation } from "../../lib/i18n";
+import { useCinemaSkin } from "../../lib/skin";
 export function ChannelAvatar({
   channel,
   name,
@@ -248,9 +249,13 @@ export function VideoActionSheet({
   onOpenChannel: (video: YtVideo) => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   if (!video) return null;
-  const rowClass =
-    "flex h-14 w-full items-center gap-4 rounded-2xl px-4 text-left text-[16px] font-medium transition hover:bg-foreground/[0.06] active:scale-[0.99]";
+  const rowClass = `flex h-14 w-full items-center gap-4 px-4 text-left text-[16px] font-medium transition active:scale-[0.99] ${
+    cinema
+      ? "rounded-full bg-white/[0.07] text-white active:bg-white/[0.12]"
+      : "rounded-2xl hover:bg-foreground/[0.06]"
+  }`;
   return (
     <div
       className="fixed inset-0 z-[80] flex items-end bg-black/60 animate-in fade-in duration-150"
@@ -261,10 +266,18 @@ export function VideoActionSheet({
         aria-modal="true"
         aria-label={t("Video options")}
         onClick={(event) => event.stopPropagation()}
-        className="app-canvas mx-auto w-full max-w-xl rounded-t-[2rem] border-t border-border px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 animate-in slide-in-from-bottom duration-200"
+        className={`mx-auto w-full max-w-xl px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 animate-in slide-in-from-bottom duration-200 ${
+          cinema
+            ? "force-dark space-y-2 rounded-t-[34px] bg-[#121212] text-white"
+            : "app-canvas rounded-t-[2rem] border-t border-border"
+        }`}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-foreground/20" />
-        <p className="line-clamp-2 px-4 pb-2 text-sm text-muted-foreground">{video.title}</p>
+        <p
+          className={`line-clamp-2 px-4 pb-2 text-muted-foreground ${cinema ? "text-[15px] font-semibold text-white/60" : "text-sm"}`}
+        >
+          {video.title}
+        </p>
         <button
           type="button"
           className={rowClass}
@@ -274,7 +287,7 @@ export function VideoActionSheet({
           }}
         >
           {saved ? (
-            <BookmarkCheck className="size-6 text-primary" />
+            <BookmarkCheck className={`size-6 ${cinema ? "text-white" : "text-primary"}`} />
           ) : (
             <Bookmark className="size-6" />
           )}

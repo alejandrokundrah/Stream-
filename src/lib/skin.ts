@@ -61,7 +61,8 @@ export function useSkin(): Skin {
 }
 
 /** Same test as the `desk:` variant in styles.css: laptops, big screens and TVs. */
-const DESKTOP_QUERY = "(min-width: 1600px), ((min-width: 768px) and (hover: hover) and (pointer: fine))";
+const DESKTOP_QUERY =
+  "(min-width: 1600px), ((min-width: 768px) and (hover: hover) and (pointer: fine))";
 
 function subscribeDesktop(callback: () => void) {
   const media = window.matchMedia(DESKTOP_QUERY);
@@ -83,6 +84,12 @@ export function useCinemaSkin(): boolean {
   const skin = useSkin();
   const desktop = useSyncExternalStore(subscribeDesktop, readDesktop, () => false);
   return skin === "cinema" && !desktop;
+}
+
+/** Same answer as useCinemaSkin(), for code that runs outside a component (e.g. a confirm box). */
+export function isCinemaSkinNow(): boolean {
+  if (typeof window === "undefined") return false;
+  return readSkin() === "cinema" && !readDesktop();
 }
 
 /**

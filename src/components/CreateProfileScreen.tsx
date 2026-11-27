@@ -4,6 +4,7 @@ import { ArrowLeft, Camera, Check, Pencil, UserRound, X } from "lucide-react";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { ProfilePinSheet } from "./ProfilePinSheet";
 import { fileToAvatarDataUrl, isGifFile, uploadGifAvatar } from "../lib/avatar-image";
+import { confirmAction } from "../lib/confirm";
 import { triggerHaptic } from "../lib/haptics";
 import { hasProfilePin, removeProfilePin, setProfilePin } from "../lib/profile-pin";
 import {
@@ -348,12 +349,14 @@ export function CreateProfileScreen({ editId }: { editId?: string | undefined })
   const remove = async () => {
     if (!editing || busy) return;
     if (
-      !window.confirm(
-        t(
+      !(await confirmAction({
+        title: t(
           "Delete {name}? This removes only this profile and its watch history and My List. Other profiles are unaffected.",
           { name: editing.name },
         ),
-      )
+        confirmLabel: t("Delete profile"),
+        destructive: true,
+      }))
     )
       return;
     setBusy(true);

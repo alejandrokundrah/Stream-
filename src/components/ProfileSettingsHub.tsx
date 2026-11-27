@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { getDisplayMode, setDisplayMode, type DisplayMode } from "../lib/display-mode";
-import { SKIN_OPTIONS, setSkin, useCinemaSkinAnywhere as useCinemaSkin, useSkin } from "../lib/skin";
+import {
+  SKIN_OPTIONS,
+  setSkin,
+  useCinemaSkinAnywhere as useCinemaSkin,
+  useSkin,
+} from "../lib/skin";
 import { CinemaAppBar } from "./cinema/CinemaChrome";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { supabase } from "../lib/supabase";
@@ -45,6 +50,7 @@ import { WatchlistIcon } from "./WatchlistIcon";
 import { BlockedTitlesPicker } from "./BlockedTitlesPicker";
 import { MobileHeader } from "./MobileHeader";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { confirmAction } from "../lib/confirm";
 import { triggerHaptic } from "../lib/haptics";
 import { sendSecurityAlert } from "../lib/security-alerts";
 import { useProfiles, type StreamProfile } from "../lib/profiles-supabase";
@@ -449,6 +455,7 @@ function PinModal({
   onSuccess: () => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const [step, setStep] = useState<"verify" | "actions" | "set">(mode === "set" ? "set" : "verify");
   const [pin, setPin] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -525,11 +532,19 @@ function PinModal({
     }
   };
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center">
+    <div
+      className={`fixed inset-0 z-[60] flex items-end justify-center p-4 backdrop-blur-sm sm:items-center ${
+        cinema ? "bg-black/75 backdrop-blur-md" : "bg-black/70"
+      }`}
+    >
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm rounded-3xl border border-foreground/10 bg-surface p-5 shadow-2xl"
+        className={`w-full max-w-sm shadow-2xl ${
+          cinema
+            ? "force-dark rounded-[32px] bg-[#121212] p-6 text-white"
+            : "rounded-3xl border border-foreground/10 bg-surface p-5"
+        }`}
       >
         <div className="flex items-start justify-between">
           <div>
@@ -546,7 +561,11 @@ function PinModal({
             type="button"
             onClick={onClose}
             aria-label={t("Close")}
-            className="flex size-10 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/70"
+            className={`flex items-center justify-center rounded-full ${
+              cinema
+                ? "size-11 bg-white/[0.12] text-white"
+                : "size-10 bg-foreground/[0.06] text-foreground/70"
+            }`}
           >
             <X className="size-4" />
           </button>
@@ -560,7 +579,11 @@ function PinModal({
             value={pin}
             onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
             placeholder="••••"
-            className="mt-6 h-14 w-full rounded-2xl border border-white/10 bg-black/20 text-center text-2xl tracking-[0.5em] text-white outline-none focus:border-primary"
+            className={`mt-6 h-14 w-full text-center text-2xl tracking-[0.5em] text-white outline-none ${
+              cinema
+                ? "h-[58px] rounded-full border border-transparent bg-white/[0.09] focus:border-white/60"
+                : "rounded-2xl border border-white/10 bg-black/20 focus:border-primary"
+            }`}
           />
         )}
         {step === "set" && (
@@ -571,7 +594,11 @@ function PinModal({
             value={confirm}
             onChange={(event) => setConfirm(event.target.value.replace(/\D/g, ""))}
             placeholder={t("Repeat PIN")}
-            className="mt-3 h-12 w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-center text-sm tracking-[0.35em] text-white outline-none focus:border-primary"
+            className={`mt-3 h-12 w-full px-4 text-center text-sm tracking-[0.35em] text-white outline-none ${
+              cinema
+                ? "h-[54px] rounded-full border border-transparent bg-white/[0.09] focus:border-white/60"
+                : "rounded-2xl border border-white/10 bg-black/20 focus:border-primary"
+            }`}
           />
         )}
         {error && <p className="mt-3 text-xs text-red-300">{error}</p>}
@@ -583,7 +610,11 @@ function PinModal({
                 setStep("set");
                 setError("");
               }}
-              className="min-h-12 w-full rounded-xl bg-primary text-sm font-bold text-primary-foreground"
+              className={`w-full font-bold ${
+                cinema
+                  ? "min-h-[56px] rounded-full bg-white text-[17px] text-black"
+                  : "min-h-12 rounded-xl bg-primary text-sm text-primary-foreground"
+              }`}
             >
               {t("Change PIN")}
             </button>
@@ -591,7 +622,11 @@ function PinModal({
               type="button"
               disabled={busy}
               onClick={() => void removePin()}
-              className="min-h-12 w-full rounded-xl border border-destructive/40 text-sm font-bold text-destructive disabled:opacity-50"
+              className={`w-full font-bold text-destructive disabled:opacity-50 ${
+                cinema
+                  ? "min-h-[56px] rounded-full bg-white/[0.09] text-[17px] text-[#ff6b78]"
+                  : "min-h-12 rounded-xl border border-destructive/40 text-sm"
+              }`}
             >
               {busy ? t("Removing…") : t("Remove PIN")}
             </button>
@@ -601,7 +636,11 @@ function PinModal({
             type="button"
             disabled={busy}
             onClick={() => void submit()}
-            className="mt-5 min-h-12 w-full rounded-xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-50"
+            className={`mt-5 w-full font-bold disabled:opacity-50 ${
+              cinema
+                ? "min-h-[56px] rounded-full bg-white text-[17px] text-black"
+                : "min-h-12 rounded-xl bg-primary text-sm text-primary-foreground"
+            }`}
           >
             {busy ? t("Please wait…") : step === "set" ? t("Save PIN") : t("Verify PIN")}
           </button>
@@ -875,7 +914,9 @@ export function ProfileSettingsHub() {
           <aside className="desk:sticky desk:top-24 desk:self-start">
             {cinema ? (
               // Cinema: centred avatar with a soft blue glow, like the Profile screen.
-              <div className={`flex-col items-center py-2 ${section === "hub" ? "flex" : "hidden"}`}>
+              <div
+                className={`flex-col items-center py-2 ${section === "hub" ? "flex" : "hidden"}`}
+              >
                 <div className="rounded-full p-1.5 shadow-[0_0_44px_rgba(56,140,255,0.4)] ring-1 ring-sky-300/40">
                   <ProfileAvatar profile={profile} className="size-24 rounded-full text-3xl" />
                 </div>
@@ -1693,8 +1734,13 @@ function ActivityPanel({
     void loadHistory().then(setItems);
   }, []);
   const clear = () => {
-    if (window.confirm(t("Clear all viewing activity for this profile?")))
-      void clearHistory().then(() => setItems([]));
+    void confirmAction({
+      title: t("Clear all viewing activity for this profile?"),
+      confirmLabel: t("Clear"),
+      destructive: true,
+    }).then((confirmed) => {
+      if (confirmed) void clearHistory().then(() => setItems([]));
+    });
   };
   return (
     <Panel
