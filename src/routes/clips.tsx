@@ -14,7 +14,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { matchesDeskLayout, shareClip, useClipPlayer } from "../lib/clip-player";
 import { DesktopClipsView } from "../components/desktop/DesktopClipsView";
 import { useTranslation } from "../lib/i18n";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkin, useCinemaSkinAnywhere } from "../lib/skin";
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from "../lib/library-supabase";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
@@ -293,6 +293,7 @@ function RoundButton({
 function ClipsPage() {
   const { t } = useTranslation();
   const cinema = useCinemaSkin();
+  const cinemaAnywhere = useCinemaSkinAnywhere();
   const [category, setCategory] = useState<ClipCategory>("trending");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [muted, setMuted] = useState(true);
@@ -420,7 +421,11 @@ function ClipsPage() {
   const empty = !isLoading && !isError && clips.length === 0 && !hasNextPage;
 
   return (
-    <div className="app-canvas min-h-screen text-foreground">
+    <div
+      className={`min-h-screen ${
+        cinemaAnywhere && desk ? "cinema-settings bg-black text-white" : "app-canvas text-foreground"
+      }`}
+    >
       <div className="hidden desk:block">
         <MobileHeader />
       </div>
@@ -447,6 +452,7 @@ function ClipsPage() {
           error={isError}
           empty={empty}
           onRetry={() => void refetch()}
+          cinema={cinemaAnywhere}
         />
       )}
 

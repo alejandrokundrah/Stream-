@@ -23,6 +23,8 @@ type DesktopClipsViewProps = {
   error: boolean;
   empty: boolean;
   onRetry: () => void;
+  /** Cinema skin: rounder cards and soft translucent buttons instead of outlined ones. */
+  cinema?: boolean;
 };
 
 const genreLine = (clip: Clip, t: (text: string) => string) =>
@@ -53,8 +55,12 @@ export function DesktopClipsView({
   error,
   empty,
   onRetry,
+  cinema = false,
 }: DesktopClipsViewProps) {
   const { t } = useTranslation();
+  const ghost = cinema
+    ? "bg-white/[0.14] backdrop-blur-md hover:bg-white/25"
+    : "border-2 border-white/80 hover:bg-white/15";
   const clip = clips.find((entry) => clipKey(entry) === currentKey) ?? null;
   const { mountRef, ready, playing, failed, progress, togglePlayback, seek } = useClipPlayer({
     videoKey: clip?.videoKey,
@@ -100,7 +106,9 @@ export function DesktopClipsView({
         {/* Now playing */}
         <section
           aria-label={clip ? t("Now playing: {name}", { name: clip.name }) : t("Now playing")}
-          className="force-dark relative isolate overflow-hidden rounded-[2rem] bg-black text-foreground shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]"
+          className={`force-dark relative isolate overflow-hidden bg-black text-foreground shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)] ${
+            cinema ? "rounded-[32px]" : "rounded-[2rem]"
+          }`}
         >
           {artwork && (
             <img
@@ -208,7 +216,7 @@ export function DesktopClipsView({
                       triggerHaptic("light");
                       onToggleSaved(clip);
                     }}
-                    className="tv-lift flex min-h-14 items-center gap-2.5 whitespace-nowrap rounded-full border-2 border-white/80 px-7 text-base font-bold text-white transition hover:bg-white/15 active:scale-95"
+                    className={`tv-lift flex min-h-14 items-center gap-2.5 whitespace-nowrap rounded-full ${ghost} px-7 text-base font-bold text-white transition  active:scale-95`}
                   >
                     {saved ? <Check className="size-5" /> : <Plus className="size-5" />}
                     {saved ? t("In My List") : t("My List")}
@@ -220,7 +228,7 @@ export function DesktopClipsView({
                       triggerHaptic("selection");
                       onToggleMute();
                     }}
-                    className="tv-lift flex size-14 items-center justify-center rounded-full border-2 border-white/80 text-white transition hover:bg-white/15 active:scale-95"
+                    className={`tv-lift flex size-14 items-center justify-center rounded-full ${ghost} text-white transition  active:scale-95`}
                   >
                     {muted ? <VolumeX className="size-6" /> : <Volume2 className="size-6" />}
                   </button>
@@ -228,7 +236,7 @@ export function DesktopClipsView({
                     type="button"
                     aria-label={t("Share")}
                     onClick={() => void shareClip(clip)}
-                    className="tv-lift flex size-14 items-center justify-center rounded-full border-2 border-white/80 text-white transition hover:bg-white/15 active:scale-95"
+                    className={`tv-lift flex size-14 items-center justify-center rounded-full ${ghost} text-white transition  active:scale-95`}
                   >
                     <Send className="size-5" />
                   </button>
@@ -302,7 +310,9 @@ export function DesktopClipsView({
         {/* Up next */}
         <aside
           aria-label={t("Up next")}
-          className="flex min-h-0 flex-col rounded-[2rem] border border-border bg-surface p-4"
+          className={`flex min-h-0 flex-col bg-surface p-4 ${
+            cinema ? "rounded-[32px]" : "rounded-[2rem] border border-border"
+          }`}
         >
           <h3 className="px-2 pb-3 pt-1 font-display text-xl font-bold">{t("Up next")}</h3>
           <ul ref={listRef} className="no-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto">
@@ -319,7 +329,7 @@ export function DesktopClipsView({
                       triggerHaptic("selection");
                       onSelect(key);
                     }}
-                    className={`tv-lift flex w-full items-center gap-3 rounded-2xl p-2 text-left transition active:scale-[0.99] ${
+                    className={`tv-lift flex w-full items-center gap-3 p-2 text-left ${cinema ? "rounded-[22px]" : "rounded-2xl"} transition active:scale-[0.99] ${
                       active ? "bg-primary/10 ring-2 ring-primary" : "hover:bg-foreground/[0.06]"
                     }`}
                   >

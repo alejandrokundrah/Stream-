@@ -261,7 +261,7 @@ function Catalog(props: CinemaMatureProps & { t: (key: string) => string }) {
 
       <div className="mt-4">
         {props.loading ? (
-          <div className="grid grid-cols-2 gap-3 px-5" aria-hidden="true">
+          <div className="grid grid-cols-2 gap-3 px-5 desk:grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] desk:gap-5" aria-hidden="true">
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
@@ -283,7 +283,7 @@ function Catalog(props: CinemaMatureProps & { t: (key: string) => string }) {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-5">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-5 desk:grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] desk:gap-5 desk:gap-y-8">
             {props.videos.map((video) => (
               <Card
                 key={video.id}
@@ -317,7 +317,7 @@ function ChipGroup({
     <div
       role="group"
       aria-label={label}
-      className={`no-scrollbar flex gap-2.5 overflow-x-auto px-5 [scrollbar-width:none] ${className}`}
+      className={`no-scrollbar flex gap-2.5 overflow-x-auto px-5 [scrollbar-width:none] desk:flex-wrap desk:overflow-visible ${className}`}
     >
       {children}
     </div>
