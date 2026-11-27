@@ -1,4 +1,11 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
+import {
+  SOUND_PACKS,
+  playUiSound,
+  setFeedbackPrefs,
+  useFeedbackPrefs,
+  type SoundPack,
+} from "../lib/ui-feedback";
 import { getDisplayMode, setDisplayMode, type DisplayMode } from "../lib/display-mode";
 import {
   SKIN_OPTIONS,
@@ -357,6 +364,41 @@ function SkinField() {
       <p className="px-4 pb-3 text-xs text-muted-foreground">
         {t("Cinema is a dark, poster-first design for the main screens and Settings on phones.")}
       </p>
+    </>
+  );
+}
+
+function SoundFields() {
+  const { t } = useTranslation();
+  const prefs = useFeedbackPrefs();
+  return (
+    <>
+      <Toggle
+        label={t("Button sounds")}
+        description={t("A short sound when you tap buttons")}
+        checked={prefs.sound}
+        onChange={(value) => {
+          setFeedbackPrefs({ sound: value });
+          if (value) playUiSound(prefs.pack);
+        }}
+      />
+      {prefs.sound && (
+        <SelectField
+          label={t("Sound")}
+          value={prefs.pack}
+          options={SOUND_PACKS}
+          onChange={(value) => {
+            setFeedbackPrefs({ pack: value as SoundPack });
+            playUiSound(value as SoundPack);
+          }}
+        />
+      )}
+      <Toggle
+        label={t("Vibration")}
+        description={t("A light buzz when you tap buttons (Android app)")}
+        checked={prefs.vibrate}
+        onChange={(value) => setFeedbackPrefs({ vibrate: value })}
+      />
     </>
   );
 }
@@ -1268,6 +1310,9 @@ function SectionContent({
           </Group>
           <Group title={t("Skin")}>
             <SkinField />
+          </Group>
+          <Group title={t("Sounds")}>
+            <SoundFields />
           </Group>
           <Group title={t("Screen")}>
             <DisplayModeField />

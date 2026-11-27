@@ -6,6 +6,14 @@ export const lastHapticAt = () => lastAt;
 
 export async function triggerHaptic(type: "light" | "medium" | "heavy" | "selection" = "light") {
   lastAt = Date.now();
+  try {
+    const raw = JSON.parse(localStorage.getItem("streamplus:ui-feedback") ?? "{}") as {
+      vibrate?: boolean;
+    };
+    if (raw.vibrate === false) return;
+  } catch {
+    // Unreadable preference: keep vibration on.
+  }
   if (!Capacitor.isNativePlatform()) return;
   try {
     const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
