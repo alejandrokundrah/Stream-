@@ -1,6 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CalendarDays, Check, Play, Plus, Share2, Star } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Check,
+  FolderPlus,
+  Play,
+  Plus,
+  Share2,
+  Star,
+} from "lucide-react";
 import { MobileHeader } from "../MobileHeader";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
@@ -10,9 +19,11 @@ import type {
   DesktopTitleEpisode,
   DesktopTitleTab,
 } from "../desktop/DesktopTitleView";
+import { CinemaAddToCollection } from "./CinemaAddToCollection";
 import { CinemaRail, CinemaSectionHeading } from "./CinemaChrome";
 
 type Props = {
+  mediaId: string;
   name: string;
   mediaType: "movie" | "tv";
   imageBase: string;
@@ -56,6 +67,7 @@ const glass =
  * The route keeps all the logic and hands the result to this view.
  */
 export function CinemaDesktopTitle({
+  mediaId,
   name,
   mediaType,
   imageBase,
@@ -91,6 +103,7 @@ export function CinemaDesktopTitle({
 }: Props) {
   const { t } = useTranslation();
   const [shareNote, setShareNote] = useState("");
+  const [collecting, setCollecting] = useState(false);
   const noteTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(noteTimer.current), []);
 
@@ -183,6 +196,17 @@ export function CinemaDesktopTitle({
               >
                 {saved ? <Check className="size-6" /> : <Plus className="size-6" />}
                 {saved ? t("In My List") : t("My List")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("light");
+                  setCollecting(true);
+                }}
+                className="tv-lift flex h-16 items-center gap-3 whitespace-nowrap rounded-full bg-white/[0.14] px-8 text-xl font-semibold backdrop-blur-md transition hover:bg-white/25 active:scale-95"
+              >
+                <FolderPlus className="size-6" />
+                {t("Add to collection")}
               </button>
               {onPlan && (
                 <button
@@ -425,6 +449,13 @@ export function CinemaDesktopTitle({
           </section>
         )}
       </div>
+
+      {collecting && (
+        <CinemaAddToCollection
+          item={{ mediaId, mediaType, title: name, posterPath: posterPath ?? null }}
+          onClose={() => setCollecting(false)}
+        />
+      )}
     </div>
   );
 }
