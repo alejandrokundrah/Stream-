@@ -38,6 +38,7 @@ import { useChannels, type useVideoLibrary } from "../../lib/youtube-library";
 import { openOnYoutube, shareVideo } from "../../lib/youtube-share";
 import { ChannelAvatar, VideoRow } from "./VideoCards";
 import { useTranslation } from "../../lib/i18n";
+import { useCinemaSkin } from "../../lib/skin";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -77,6 +78,7 @@ export function WatchScreen({
   onOpenChannel: (channel: { id: string; title: string }) => void;
 }) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const [video, setVideo] = useState(initial);
   const [trail, setTrail] = useState<YtVideo[]>([]);
   const [ready, setReady] = useState(false);
@@ -368,7 +370,11 @@ export function WatchScreen({
     "flex items-center justify-center rounded-full text-white transition active:scale-90";
 
   return (
-    <div className="app-canvas fixed inset-0 z-[60] flex flex-col text-foreground animate-in fade-in duration-150">
+    <div
+      className={`fixed inset-0 z-[60] flex flex-col animate-in fade-in duration-150 ${
+        cinema ? "force-dark bg-black text-white" : "app-canvas text-foreground"
+      }`}
+    >
       {/* Player */}
       <div className="shrink-0 pt-[env(safe-area-inset-top)] bg-black">
         <div
@@ -603,7 +609,10 @@ export function WatchScreen({
               className="absolute inset-x-0 bottom-0 z-10 flex h-4 cursor-pointer items-end"
             >
               <div className="h-[3px] w-full bg-white/25">
-                <div className="h-full bg-primary" style={{ width: `${ratio * 100}%` }} />
+                <div
+                  className={`h-full ${cinema ? "bg-white" : "bg-primary"}`}
+                  style={{ width: `${ratio * 100}%` }}
+                />
               </div>
             </div>
           )}
@@ -641,7 +650,11 @@ export function WatchScreen({
             </div>
 
             {descOpen && (
-              <div className="mt-3 rounded-2xl bg-foreground/[0.05] p-4 text-sm">
+              <div
+                className={`mt-3 p-4 text-sm ${
+                  cinema ? "rounded-[24px] bg-[#121212]" : "rounded-2xl bg-foreground/[0.05]"
+                }`}
+              >
                 <p className="font-semibold">
                   {[formatViews(video.views), timeAgo(video.publishedAt)]
                     .filter(Boolean)
@@ -665,7 +678,11 @@ export function WatchScreen({
                 }}
                 aria-pressed={liked}
               >
-                <ThumbsUp className={`size-6 ${liked ? "fill-primary text-primary" : ""}`} />
+                <ThumbsUp
+                  className={`size-6 ${
+                    liked ? (cinema ? "fill-white text-white" : "fill-primary text-primary") : ""
+                  }`}
+                />
               </ActionButton>
               <ActionButton label={t("Share")} onClick={() => void shareVideo(video)}>
                 <Share2 className="size-6" />
@@ -683,7 +700,7 @@ export function WatchScreen({
                 aria-pressed={saved}
               >
                 {saved ? (
-                  <BookmarkCheck className="size-6 text-primary" />
+                  <BookmarkCheck className={`size-6 ${cinema ? "text-white" : "text-primary"}`} />
                 ) : (
                   <Bookmark className="size-6" />
                 )}
@@ -701,8 +718,12 @@ export function WatchScreen({
               }}
               className={`mt-5 flex h-14 w-full items-center justify-center rounded-full text-base font-semibold transition active:scale-[0.98] ${
                 following
-                  ? "border border-foreground/20 text-foreground"
-                  : "bg-primary text-primary-foreground"
+                  ? cinema
+                    ? "bg-white/[0.12] text-white"
+                    : "border border-foreground/20 text-foreground"
+                  : cinema
+                    ? "bg-white text-black"
+                    : "bg-primary text-primary-foreground"
               }`}
             >
               {following ? t("Following") : t("Follow channel")}
@@ -768,15 +789,22 @@ function ActionButton({
   children: React.ReactNode;
   "aria-pressed"?: boolean;
 }) {
+  const cinema = useCinemaSkin();
   return (
     <button
       type="button"
       onClick={onClick}
       {...rest}
-      className="flex flex-col items-center gap-1.5 rounded-2xl py-2 transition hover:bg-foreground/[0.05] active:scale-95"
+      className={`flex flex-col items-center gap-1.5 py-2 transition active:scale-95 ${
+        cinema
+          ? "mx-0.5 rounded-[22px] bg-white/[0.07] active:bg-white/[0.12]"
+          : "rounded-2xl hover:bg-foreground/[0.05]"
+      }`}
     >
       {children}
-      <span className={active ? "font-semibold text-primary" : ""}>{label}</span>
+      <span className={active ? `font-semibold ${cinema ? "text-white" : "text-primary"}` : ""}>
+        {label}
+      </span>
     </button>
   );
 }
