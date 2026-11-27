@@ -16,7 +16,7 @@ import {
 import { WatchlistIcon } from "./WatchlistIcon";
 import { useTranslation, type InterfaceLanguage } from "../lib/i18n";
 import { triggerHaptic } from "../lib/haptics";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import { openExternal } from "../lib/external-link";
 import { setImmersiveMode } from "../lib/immersive";
 import { registerOverlayClose } from "../lib/overlay";

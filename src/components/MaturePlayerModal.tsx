@@ -4,7 +4,7 @@ import { AlertCircle, ChevronDown, ExternalLink, RotateCcw, X } from "lucide-rea
 import type { MatureVideo } from "../lib/eporner";
 import { triggerHaptic } from "../lib/haptics";
 import { useTranslation } from "../lib/i18n";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import { openExternal } from "../lib/external-link";
 import { setImmersiveMode } from "../lib/immersive";
 import { registerOverlayClose } from "../lib/overlay";

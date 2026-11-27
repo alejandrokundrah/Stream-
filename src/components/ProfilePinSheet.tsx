@@ -4,7 +4,7 @@ import { triggerHaptic } from "../lib/haptics";
 import { getAdultPinLockRemaining, setAdultPin, verifyAdultPin } from "../lib/library-supabase";
 import { getProfilePinLockRemaining, setProfilePin, verifyProfilePin } from "../lib/profile-pin";
 import { useTranslation } from "../lib/i18n";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 
 type ProfilePinSheetProps = {
   /** `create` asks for a new PIN twice; `verify` checks the existing one. */

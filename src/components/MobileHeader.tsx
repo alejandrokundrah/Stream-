@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import {
   Search,
   Bell,
@@ -17,6 +17,8 @@ import { useProfileSettings } from "../lib/settings-supabase";
 import { useProfiles } from "../lib/profiles-supabase";
 import { DesktopTopBar } from "./desktop/DesktopTopBar";
 import { NotificationsSheet } from "./NotificationsSheet";
+import { CinemaNotificationsSheet } from "./cinema/CinemaNotificationsSheet";
+import { useCinemaSkinAnywhere } from "../lib/skin";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { useNotifications } from "../lib/use-notifications";
 import { Avatar, AvatarFallback } from "./ui/avatar";
@@ -223,7 +225,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
       </header>
 
       {notifOpen && (
-        <NotificationsSheet
+        <NotificationsSheetView
           items={notifications}
           readIds={readIds}
           loading={notificationsLoading}
@@ -238,4 +240,10 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
       )}
     </>
   );
+}
+
+/** Classic or Cinema notifications panel, depending on the selected skin. */
+function NotificationsSheetView(props: ComponentProps<typeof NotificationsSheet>) {
+  const cinema = useCinemaSkinAnywhere();
+  return cinema ? <CinemaNotificationsSheet {...props} /> : <NotificationsSheet {...props} />;
 }

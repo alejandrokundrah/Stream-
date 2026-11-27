@@ -12,7 +12,7 @@ import { useProfiles, type StreamProfile } from "../lib/profiles-supabase";
 import { tmdbFetch } from "../lib/tmdb-client";
 
 import { useTranslation } from "../lib/i18n";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import { CinemaChooseProfile } from "./cinema/CinemaChooseProfile";
 type HeroRow = { poster_path?: string | null; adult?: boolean };
 

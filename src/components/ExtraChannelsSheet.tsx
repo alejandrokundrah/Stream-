@@ -21,7 +21,7 @@ import {
   removeFromLiveFavorites,
 } from "../lib/library-supabase";
 import { useTranslation } from "../lib/i18n";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import { CinemaChip } from "./cinema/CinemaChrome";
 import { EmbeddedPlayerFrame } from "./EmbeddedPlayerFrame";
 

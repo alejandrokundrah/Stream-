@@ -15,7 +15,7 @@ import {
 } from "../lib/profiles-supabase";
 import { updateProfileSettings, useProfileSettings } from "../lib/settings-supabase";
 import { useTranslation } from "../lib/i18n";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 
 function Toggle({
   checked,

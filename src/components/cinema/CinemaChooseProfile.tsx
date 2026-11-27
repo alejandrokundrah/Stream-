@@ -50,7 +50,7 @@ export function CinemaChooseProfile({
         exiting ? "pointer-events-none scale-[0.99]" : "scale-100"
       }`}
     >
-      <div className="mx-auto max-w-xl">
+      <div className="mx-auto max-w-xl desk:max-w-5xl">
         <header className="grid grid-cols-[3.5rem_1fr_3.5rem] items-center px-5 pb-6 pt-2">
           {canGoBack ? (
             <button
@@ -81,7 +81,7 @@ export function CinemaChooseProfile({
           </h1>
         </div>
 
-        <div role="group" aria-label={t("Profiles")} className="grid grid-cols-2 gap-3 px-5">
+        <div role="group" aria-label={t("Profiles")} className="grid grid-cols-2 gap-3 px-5 desk:grid-cols-4 desk:gap-5">
           {loading
             ? Array.from({ length: 4 }).map((_, index) => (
                 <div
@@ -99,13 +99,13 @@ export function CinemaChooseProfile({
                     aria-pressed={managing ? undefined : selected}
                     aria-label={managing ? `Edit ${profile.name}` : profile.name}
                     onClick={() => onPress(profile)}
-                    className={`relative flex min-w-0 flex-col items-center gap-3 rounded-[32px] bg-[#121212] px-3 pb-5 pt-6 outline-none transition active:scale-[0.97] ${
+                    className={`tv-lift relative flex min-w-0 flex-col items-center gap-3 rounded-[32px] bg-[#121212] px-3 pb-5 pt-6 outline-none transition active:scale-[0.97] ${
                       selected ? "ring-2 ring-white" : "ring-1 ring-white/[0.06]"
                     }`}
                   >
                     <ProfileAvatar
                       profile={profile}
-                      className="size-24 rounded-full min-[400px]:size-28"
+                      className="size-24 rounded-full min-[400px]:size-28 desk:size-32"
                     />
                     <span className="w-full truncate text-center text-[18px] font-semibold">
                       {profile.name}
@@ -128,7 +128,7 @@ export function CinemaChooseProfile({
             <button
               type="button"
               onClick={onAdd}
-              className="flex aspect-[0.9] min-w-0 flex-col items-center justify-center gap-3 rounded-[32px] border-2 border-dashed border-white/25 text-white/80 transition active:scale-[0.97]"
+              className="tv-lift flex aspect-[0.9] min-w-0 flex-col items-center justify-center gap-3 rounded-[32px] border-2 border-dashed border-white/25 text-white/80 transition active:scale-[0.97]"
             >
               <span className="flex size-16 items-center justify-center rounded-full bg-white/10">
                 <Plus className="size-8" strokeWidth={1.8} />
@@ -160,7 +160,7 @@ export function CinemaChooseProfile({
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-10 rounded-t-[34px] border-t border-white/10 bg-[#101010]/95 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 backdrop-blur-xl">
-        <div className="mx-auto max-w-xl">
+        <div className="mx-auto max-w-xl desk:max-w-md">
           <button
             type="button"
             disabled={entering || exiting || loading || managing}

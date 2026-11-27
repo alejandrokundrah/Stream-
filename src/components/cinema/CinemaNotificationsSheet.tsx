@@ -32,7 +32,7 @@ export function CinemaNotificationsSheet({
       onClick={onClose}
     >
       <div
-        className="flex h-full w-full flex-col bg-black text-white animate-in slide-in-from-right duration-200"
+        className="flex h-full w-full flex-col bg-black text-white animate-in slide-in-from-right duration-200 desk:max-w-lg desk:rounded-l-[32px] desk:border-l desk:border-white/10"
         role="dialog"
         aria-modal="true"
         aria-label={t("Notifications")}

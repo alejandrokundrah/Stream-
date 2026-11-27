@@ -21,7 +21,7 @@ import {
 import { triggerHaptic } from "../lib/haptics";
 import { useAdultPinGate } from "../lib/library-supabase";
 import { useTranslation } from "../lib/i18n";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 
 export type PinGateMode = "create" | "verify" | "change" | "remove";
 
