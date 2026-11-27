@@ -1,6 +1,11 @@
 import { Capacitor } from "@capacitor/core";
 
+let lastAt = 0;
+/** When a haptic was last requested (ms since epoch). */
+export const lastHapticAt = () => lastAt;
+
 export async function triggerHaptic(type: "light" | "medium" | "heavy" | "selection" = "light") {
+  lastAt = Date.now();
   if (!Capacitor.isNativePlatform()) return;
   try {
     const { Haptics, ImpactStyle } = await import("@capacitor/haptics");

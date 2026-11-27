@@ -165,6 +165,7 @@ import { SignInRequiredHost } from "../lib/auth-gate";
 import { MusicPlayerBar } from "../components/MusicPlayerBar";
 import { PwaStatus } from "../components/PwaStatus";
 import { LaunchProfileGate } from "../components/LaunchProfileGate";
+import { installUiFeedback } from "../lib/ui-feedback";
 import { CinemaConfirmHost } from "../components/cinema/CinemaConfirmHost";
 import { InspectGuard } from "../components/InspectGuard";
 import { AppIntro } from "../components/AppIntro";
@@ -176,6 +177,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const { activeProfile } = useProfiles();
   const profileSettings = useProfileSettings(activeProfile.id);
+
+  useEffect(() => installUiFeedback(), []);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
