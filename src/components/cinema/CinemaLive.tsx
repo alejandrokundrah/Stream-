@@ -227,7 +227,9 @@ export function CinemaLive({
       {importMessage && <p className="px-6 pt-3 text-[14px] text-white/55">{importMessage}</p>}
 
       {/* Favorites and More Live Channels */}
-      <div className={`grid gap-3 px-5 pt-5 ${showExtra ? "grid-cols-2" : "grid-cols-1"}`}>
+      <div
+        className={`grid gap-3 px-5 pt-5 desk:max-w-3xl ${showExtra ? "grid-cols-2" : "grid-cols-1"}`}
+      >
         <button
           type="button"
           aria-pressed={favoritesActive}
@@ -278,7 +280,7 @@ export function CinemaLive({
       <div
         role="group"
         aria-label={t("Categories")}
-        className="no-scrollbar flex gap-2.5 overflow-x-auto px-5 pb-4 pt-5 [scrollbar-width:none]"
+        className="no-scrollbar flex gap-2.5 overflow-x-auto px-5 pb-4 pt-5 [scrollbar-width:none] desk:flex-wrap desk:overflow-visible"
       >
         {categories.map((option) => (
           <CinemaChip
@@ -347,7 +349,7 @@ export function CinemaLive({
 
         <div className="mt-4">
           {loading && (
-            <div className="grid grid-cols-2 gap-3 px-5" aria-hidden="true">
+            <div className="grid grid-cols-2 gap-3 px-5 desk:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] desk:gap-5" aria-hidden="true">
               {Array.from({ length: 8 }).map((_, index) => (
                 <div key={index}>
                   <div className="aspect-video animate-pulse rounded-[24px] bg-white/[0.07]" />
@@ -382,7 +384,7 @@ export function CinemaLive({
           )}
 
           {channels.length > 0 && (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-5">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-5 desk:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] desk:gap-5 desk:gap-y-8">
               {channels.map((channel) => (
                 <ChannelCard
                   key={channel.id}

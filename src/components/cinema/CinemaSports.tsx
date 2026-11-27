@@ -79,7 +79,7 @@ export function CinemaSports({
       <div
         role="group"
         aria-label={t("Sports")}
-        className="no-scrollbar flex gap-2.5 overflow-x-auto px-5 pb-7 [scrollbar-width:none]"
+        className="no-scrollbar flex gap-2.5 overflow-x-auto px-5 pb-7 [scrollbar-width:none] desk:flex-wrap desk:overflow-visible"
       >
         {filters.map((filter) => (
           <CinemaChip
@@ -97,7 +97,7 @@ export function CinemaSports({
 
         <section id="live-matches" aria-label={t("Live matches")}>
           <CinemaSectionHeading title={t("Live Matches")} />
-          <div className="mt-4 space-y-3 px-5">
+          <div className="mt-4 space-y-3 px-5 desk:grid desk:grid-cols-2 desk:gap-4 desk:space-y-0 xl:desk:grid-cols-3">
             {loading && (
               <>
                 <Note>{t("Loading live matches…")}</Note>
@@ -137,7 +137,7 @@ export function CinemaSports({
 
         <section aria-label={t("Official league hubs")}>
           <CinemaSectionHeading title={t("Official League Hubs")} />
-          <div className="mt-4 grid grid-cols-2 gap-3 px-5">
+          <div className="mt-4 grid grid-cols-2 gap-3 px-5 desk:grid-cols-4 desk:gap-4">
             {hubs.map((resource) => (
               <HubCard key={resource.name} resource={resource} />
             ))}

@@ -22,7 +22,7 @@ import { ChipRow, LoadMore, PageShell, SearchField, StateMessage } from "../comp
 import { LivePlayerModal } from "../components/LivePlayerModal";
 import { DesktopLiveHero } from "../components/desktop/DesktopLiveHero";
 import { CinemaLive } from "../components/cinema/CinemaLive";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import { DADDY_CHANNELS } from "../lib/daddy-channels";
 import { ExtraChannelsSheet } from "../components/ExtraChannelsSheet";
 import { useAllowMature } from "../lib/mature";

@@ -9,7 +9,7 @@ import { ChipRow, PageShell } from "../components/page";
 import { LiveScoresSection } from "../components/LiveScoresSection";
 import { DesktopSportsHero } from "../components/desktop/DesktopSportsHero";
 import { CinemaSports } from "../components/cinema/CinemaSports";
-import { useCinemaSkin } from "../lib/skin";
+import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 import { SportsPlayerModal, type SportsStream } from "../components/SportsPlayerModal";
 import { useProfiles } from "../lib/profiles-supabase";
 import { useTranslation } from "../lib/i18n";
