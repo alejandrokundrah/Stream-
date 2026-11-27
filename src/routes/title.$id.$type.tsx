@@ -42,7 +42,8 @@ import { PinGateSheet } from "../components/PinGateSheet";
 import { PosterRail, SectionBar } from "../components/browse";
 import { DesktopTitleView } from "../components/desktop/DesktopTitleView";
 import { CinemaTitle } from "../components/cinema/CinemaTitle";
-import { useCinemaSkin } from "../lib/skin";
+import { CinemaDesktopTitle } from "../components/cinema/CinemaDesktopTitle";
+import { useCinemaDesktop, useCinemaSkin } from "../lib/skin";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
 import { useTranslation } from "../lib/i18n";
@@ -208,6 +209,7 @@ function TitleDetailsPage() {
   const kidsOnly = activeProfile?.isKids === true;
   const { settings: activeProfileSettings } = useProfileSettings(activeProfile?.id);
   const cinema = useCinemaSkin();
+  const cinemaDesktop = useCinemaDesktop();
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["title-details", id, mediaType],
@@ -766,6 +768,56 @@ function TitleDetailsPage() {
       />
     </>
   );
+
+  if (cinemaDesktop) {
+    return (
+      <main className="min-h-screen bg-black text-white">
+        <CinemaDesktopTitle
+          name={name}
+          mediaType={mediaType}
+          imageBase={IMAGE_BASE}
+          heroPath={heroPath}
+          posterPath={data.poster_path}
+          overview={overview}
+          genres={(data.genres ?? []).map((genre) => genre.name)}
+          year={year}
+          rating={rating}
+          maturityRating={data.maturity_rating}
+          lengthLabel={lengthLabel}
+          saved={saved}
+          playLabel={tvPlayLabel}
+          onPlay={() => play(type === "tv" ? selectedEpisode : undefined)}
+          onToggleSaved={() => void toggleSaved()}
+          {...(mediaType === "tv"
+            ? { onPlan: () => void navigate({ to: "/calendar/plan/$id", params: { id } }) }
+            : {})}
+          onBack={goBack}
+          onShare={handleShare}
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          seasons={seasons.map((season) => season.season_number)}
+          selectedSeason={selectedSeason}
+          onSelectSeason={(season) => {
+            setSelectedSeason(season);
+            setSelectedEpisode(1);
+          }}
+          episodes={episodes}
+          episodesLoading={episodesLoading}
+          selectedEpisode={selectedEpisode}
+          lastWatchedEpisode={lastEpisodeInSeason}
+          onPlayEpisode={(episode) => {
+            setSelectedEpisode(episode);
+            play(episode);
+          }}
+          cast={cast}
+          details={detailRows}
+          moreLikeThis={moreLikeThis}
+        />
+        {overlays}
+      </main>
+    );
+  }
 
   if (cinema) {
     return (
