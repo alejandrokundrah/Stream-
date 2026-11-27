@@ -30,6 +30,7 @@ import { registerOverlayClose } from "../lib/overlay";
 import { enterLandscapeTheatre, exitLandscapeTheatre } from "../lib/screen-orientation";
 import { triggerHaptic } from "../lib/haptics";
 import { useTranslation } from "../lib/i18n";
+import { useCinemaSkin } from "../lib/skin";
 import {
   addToLiveFavorites,
   loadLiveFavorites,
@@ -91,6 +92,7 @@ const glass =
 
 function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayerModalProps) {
   const { t } = useTranslation();
+  const cinema = useCinemaSkin();
   const videoRef = useRef<HTMLVideoElement>(null);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatus] = useState<Status>("loading");
@@ -471,14 +473,18 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
             iconClassName="size-8"
           />
           <div className="flex items-center gap-2 text-sm font-medium text-white/80">
-            <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <div
+              className={`size-4 animate-spin rounded-full border-2 ${cinema ? "border-white" : "border-primary"} border-t-transparent`}
+            />
             {t("Tuning in…")}
           </div>
         </div>
       )}
       {!isExternal && status === "ready" && buffering && !paused && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-          <div className="size-12 animate-spin rounded-full border-[3px] border-white/30 border-t-primary" />
+          <div
+            className={`size-12 animate-spin rounded-full border-[3px] border-white/30 ${cinema ? "border-t-white" : "border-t-primary"}`}
+          />
         </div>
       )}
 
@@ -607,7 +613,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
             type="button"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={togglePlayback}
-            className={`${chromeInteractive} flex size-[72px] items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_12px_32px_-8px_var(--primary)] transition active:scale-90`}
+            className={`${chromeInteractive} flex size-[72px] items-center justify-center rounded-full ${cinema ? "bg-white text-black shadow-[0_12px_32px_-8px_rgba(255,255,255,0.35)]" : "bg-primary text-primary-foreground shadow-[0_12px_32px_-8px_var(--primary)]"} transition active:scale-90`}
             aria-label={paused ? t("Play") : t("Pause")}
           >
             {paused ? (
@@ -666,20 +672,28 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
       {/* Open-in-browser channels (YouTube, Twitch…) */}
       {isExternal && (
         <div className="absolute inset-0 z-10 flex items-center justify-center p-5">
-          <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-surface p-6 text-center shadow-2xl">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+          <div
+            className={`w-full max-w-sm ${cinema ? "rounded-[32px] bg-[#121212] p-7" : "rounded-3xl border border-white/10 bg-surface p-6"} text-center shadow-2xl`}
+          >
+            <div
+              className={`mx-auto flex ${cinema ? "size-16 items-center justify-center rounded-full bg-white/10 text-white" : "size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary"}`}
+            >
               <ExternalLink className="size-7" />
             </div>
-            <h3 className="mt-4 font-display text-lg font-bold text-foreground">
+            <h3
+              className={`mt-4 font-display ${cinema ? "text-[24px] tracking-tight" : "text-lg"} font-bold text-foreground`}
+            >
               {t("Continue in browser")}
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            <p
+              className={`mt-2 ${cinema ? "text-[15px]" : "text-xs"} leading-relaxed text-muted-foreground`}
+            >
               {t("This channel streams from another site and can’t play inside STREAM+.")}
             </p>
             <button
               type="button"
               onClick={() => void openExternal(channel.url)}
-              className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 active:scale-[0.98]"
+              className={`mt-5 inline-flex ${cinema ? "min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-white px-4 text-[17px] font-bold text-black shadow-none" : "min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20"} active:scale-[0.98]`}
             >
               <ExternalLink className="size-4" />
               {t("Open live channel")}
@@ -691,14 +705,22 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
       {/* Channel isn't responding */}
       {!isExternal && status === "error" && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/85 p-5">
-          <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-surface p-6 text-center shadow-2xl">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+          <div
+            className={`w-full max-w-sm ${cinema ? "rounded-[32px] bg-[#121212] p-7" : "rounded-3xl border border-white/10 bg-surface p-6"} text-center shadow-2xl`}
+          >
+            <div
+              className={`mx-auto flex ${cinema ? "size-16 items-center justify-center rounded-full bg-white/10 text-white" : "size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary"}`}
+            >
               <TriangleAlert className="size-7" />
             </div>
-            <h3 className="mt-4 font-display text-lg font-bold text-foreground">
+            <h3
+              className={`mt-4 font-display ${cinema ? "text-[24px] tracking-tight" : "text-lg"} font-bold text-foreground`}
+            >
               {t("This channel isn’t responding")}
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            <p
+              className={`mt-2 ${cinema ? "text-[15px]" : "text-xs"} leading-relaxed text-muted-foreground`}
+            >
               {t(
                 "Free live channels go offline or block in-app playback from time to time. Try again, or switch to another channel.",
               )}
@@ -710,7 +732,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
                   triggerHaptic("light");
                   setAttempt((value) => value + 1);
                 }}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground active:scale-[0.98]"
+                className={`inline-flex ${cinema ? "min-h-[56px] flex-1 items-center justify-center gap-2 rounded-full bg-white px-4 text-[17px] font-bold text-black" : "min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"} active:scale-[0.98]`}
               >
                 <RotateCw className="size-4" />
                 {t("Try again")}
@@ -723,7 +745,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
                     triggerHaptic("selection");
                     onNext();
                   }}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-semibold text-foreground active:scale-[0.98]"
+                  className={`inline-flex ${cinema ? "min-h-[56px] flex-1 items-center justify-center gap-2 rounded-full border-0 bg-white/[0.09] px-4 text-[17px] font-semibold" : "min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-semibold"} text-foreground active:scale-[0.98]`}
                 >
                   <SkipForward className="size-4" />
                   <span className="whitespace-nowrap">{t("Next")}</span>
@@ -736,7 +758,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
 
       {qualityMenuOpen && !isExternal && (
         <div
-          className="absolute bottom-[calc(5rem+var(--safe-bottom))] right-[max(1rem,var(--safe-right))] z-40 w-32 rounded-2xl border border-white/10 bg-black/75 p-1.5 shadow-2xl backdrop-blur-xl"
+          className={`absolute bottom-[calc(5rem+var(--safe-bottom))] right-[max(1rem,var(--safe-right))] z-40 ${cinema ? "w-36 rounded-[26px] border-0 bg-[#121212]/95 p-2" : "w-32 rounded-2xl border border-white/10 bg-black/75 p-1.5"} shadow-2xl backdrop-blur-xl`}
           onPointerDown={(event) => event.stopPropagation()}
         >
           {qualityOptions.map((option) => (
@@ -744,7 +766,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
               key={option}
               type="button"
               onClick={() => selectQuality(option)}
-              className={`block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${quality === option ? "bg-primary text-primary-foreground" : "text-white/85 hover:bg-white/10"}`}
+              className={`block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${quality === option ? (cinema ? "bg-white text-black" : "bg-primary text-primary-foreground") : "text-white/85 hover:bg-white/10"}`}
             >
               {t(option)}
             </button>
@@ -781,7 +803,7 @@ function LivePlayerModalInner({ channel, onPrevious, onNext, close }: LivePlayer
                   : 100
               }
               onChange={(event) => seekToProgress(Number(event.target.value))}
-              className="live-progress min-w-0 flex-1 accent-primary"
+              className={`live-progress min-w-0 flex-1 ${cinema ? "accent-white" : "accent-primary"}`}
               aria-label={t("Seek live stream")}
             />
             <span className="rounded-md bg-primary px-2 py-1 text-[10px] font-black uppercase tracking-wider text-primary-foreground">
