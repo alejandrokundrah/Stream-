@@ -41,6 +41,7 @@ export const ADULT_NETWORK_RAILS: KidsNetworkRail[] = [
   { key: "marvel", label: "Marvel Studios", media: "movie", filter: "420" },
   { key: "blumhouse", label: "Blumhouse", media: "movie", filter: "3172" },
   { key: "warner-bros", label: "Warner Bros.", media: "movie", filter: "174|17" },
+  { key: "new-line-cinema", label: "New Line Cinema", media: "movie", filter: "12" },
   { key: "paramount", label: "Paramount", media: "movie", filter: "4" },
   { key: "lionsgate", label: "Lionsgate", media: "movie", filter: "1632" },
   { key: "legendary", label: "Legendary", media: "movie", filter: "923" },
