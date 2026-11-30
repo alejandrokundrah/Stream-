@@ -40,6 +40,13 @@ export const ADULT_NETWORK_RAILS: KidsNetworkRail[] = [
   { key: "paramount", label: "Paramount", media: "movie", filter: "4" },
   { key: "lionsgate", label: "Lionsgate", media: "movie", filter: "1632" },
   { key: "legendary", label: "Legendary", media: "movie", filter: "923" },
+  { key: "universal", label: "Universal Pictures", media: "movie", filter: "33" },
+  { key: "twentieth-century", label: "20th Century Studios", media: "movie", filter: "25|127928" },
+  { key: "a24", label: "A24", media: "movie", filter: "41077" },
+  { key: "mgm", label: "MGM", media: "movie", filter: "21" },
+  { key: "focus-features", label: "Focus Features", media: "movie", filter: "10146" },
+  { key: "lucasfilm", label: "Lucasfilm", media: "movie", filter: "1" },
+  { key: "dc-studios", label: "DC", media: "movie", filter: "9993|128064" },
   { key: "sony-pictures", label: "Sony Pictures", media: "movie", filter: "34|5" },
 ];
 
