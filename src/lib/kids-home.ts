@@ -1,10 +1,5 @@
 import { tmdbFetch } from "./tmdb-client";
-import {
-  applyBrowseFilters,
-  titlesFromRows,
-  type BrowseTitle,
-  type TmdbRow,
-} from "./tmdb-browse";
+import { applyBrowseFilters, titlesFromRows, type BrowseTitle, type TmdbRow } from "./tmdb-browse";
 
 /**
  * Rails for the Kids profile Home: studios and channels children know. The ids are TMDB network
