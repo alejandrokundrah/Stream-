@@ -1188,6 +1188,7 @@ function SectionContent({
   onToggleKids: () => void;
 }) {
   const { t } = useTranslation();
+  const skin = useSkin();
   switch (section) {
     case "profile":
       return (
@@ -1284,15 +1285,21 @@ function SectionContent({
           onBack={onBack}
         >
           <Group title={t("Theme")}>
-            <SelectField
-              label={t("Theme")}
-              value={settings.theme}
-              options={["dark", "light", "system", "spectrum"].map((value) => ({
-                value,
-                label: value.slice(0, 1).toUpperCase() + value.slice(1),
-              }))}
-              onChange={(value) => void update({ theme: value as ProfileSettings["theme"] })}
-            />
+            {skin === "cinema" ? (
+              <p className="px-4 py-3 text-xs text-muted-foreground">
+                {t("The Cinema skin is always dark. Switch to Classic to choose a theme.")}
+              </p>
+            ) : (
+              <SelectField
+                label={t("Theme")}
+                value={settings.theme}
+                options={["dark", "light", "system", "spectrum"].map((value) => ({
+                  value,
+                  label: value.slice(0, 1).toUpperCase() + value.slice(1),
+                }))}
+                onChange={(value) => void update({ theme: value as ProfileSettings["theme"] })}
+              />
+            )}
             <SelectField
               label={t("Accent color")}
               value={settings.accent}

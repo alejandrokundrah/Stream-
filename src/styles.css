@@ -1044,3 +1044,10 @@ html[data-tv] {
 .cinema-settings .card-soft {
   border-radius: 1.75rem;
 }
+
+/* Cinema skin is always dark: keep the page behind the status bar and over-scroll black too. */
+html[data-skin="cinema"],
+html[data-skin="cinema"] body {
+  background: #000;
+  color-scheme: dark;
+}
