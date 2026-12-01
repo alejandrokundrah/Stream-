@@ -768,7 +768,7 @@ export function ProfileSettingsHub() {
     setSigningOut(true);
     try {
       await sendSecurityAlert("sign_out");
-      const { error } = await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut({ scope: "local" });
       if (error) throw error;
       triggerHaptic("medium");
       void navigate({ to: "/signin", replace: true });
