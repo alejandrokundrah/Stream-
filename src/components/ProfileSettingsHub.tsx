@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { AddonManager } from "./cinema/AddonManager";
-import {
-  isNativePlayerAvailable,
-  setNativePlayerEnabled,
-  useNativePlayerEnabled,
-} from "../lib/native-player";
+import { setNativePlayerEnabled, useNativePlayerEnabled } from "../lib/native-player";
 import {
   SOUND_PACKS,
   playUiSound,
@@ -382,7 +378,7 @@ function NativePlayerFields() {
       <Toggle
         label={t("Use the native player")}
         description={t(
-          "Play from your add-ons in the built-in ExoPlayer instead of the server players",
+          "Play from your add-ons (ExoPlayer in the Android app, the browser player on the web) instead of the server players",
         )}
         checked={enabled}
         onChange={setNativePlayerEnabled}
@@ -1342,7 +1338,7 @@ function SectionContent({
           <Group title={t("Skin")}>
             <SkinField />
           </Group>
-          {skin === "cinema" && isNativePlayerAvailable() && (
+          {skin === "cinema" && (
             <Group title={t("Native player")}>
               <NativePlayerFields />
             </Group>

@@ -9,7 +9,8 @@ import {
   type AddonStream,
   type StreamLookup,
 } from "../../lib/addons";
-import { playNative } from "../../lib/native-player";
+import { isNativePlayerAvailable, playNative } from "../../lib/native-player";
+import { WebAddonPlayer } from "./WebAddonPlayer";
 import { CinemaSheet } from "./CinemaCollections";
 
 /**
@@ -41,6 +42,7 @@ export function CinemaAddonStreams({
   const [lookup, setLookup] = useState<StreamLookup | null>(null);
   const [error, setError] = useState("");
   const [starting, setStarting] = useState<string | null>(null);
+  const [webStream, setWebStream] = useState<AddonStream | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -66,6 +68,10 @@ export function CinemaAddonStreams({
 
   const play = async (stream: AddonStream) => {
     triggerHaptic("medium");
+    if (!isNativePlayerAvailable()) {
+      setWebStream(stream);
+      return;
+    }
     const key = stream.url;
     setStarting(key);
     try {
@@ -88,6 +94,19 @@ export function CinemaAddonStreams({
   };
 
   const loading = addons.length > 0 && !lookup && !error;
+
+  if (webStream)
+    return (
+      <WebAddonPlayer
+        stream={webStream}
+        title={title}
+        onFailed={() => setWebStream(null)}
+        onClose={(position, duration) => {
+          setWebStream(null);
+          onProgress(position, duration);
+        }}
+      />
+    );
 
   return (
     <CinemaSheet label={t("Choose a source")} onClose={onClose}>

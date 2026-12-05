@@ -39,7 +39,7 @@ import { registerOverlayClose } from "../lib/overlay";
 import { triggerHaptic } from "../lib/haptics";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
 import { CinemaAddonStreams } from "../components/cinema/CinemaAddonStreams";
-import { isNativePlayerAvailable, useNativePlayerEnabled } from "../lib/native-player";
+import { useNativePlayerEnabled } from "../lib/native-player";
 import { PinGateSheet } from "../components/PinGateSheet";
 import { PosterRail, SectionBar } from "../components/browse";
 import { DesktopTitleView } from "../components/desktop/DesktopTitleView";
@@ -570,7 +570,7 @@ function TitleDetailsPage() {
     );
     if (mediaType === "tv") setLastWatched({ season: selectedSeason, episode: playing });
     // Cinema skin + native player switch: pick a source from the viewer's add-ons instead.
-    if (cinema && nativePlayerOn && isNativePlayerAvailable()) {
+    if (cinema && nativePlayerOn) {
       setAddonPicker(episode === undefined ? {} : { episode });
       return;
     }
