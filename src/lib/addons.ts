@@ -641,13 +641,16 @@ const LIVE_TYPES = ["tv", "channel", "events", "event", "live", "other", "sports
 export function catalogSection(ref: CatalogRef): AddonSection | null {
   const { addon, catalog } = ref;
   const type = catalog.type.toLowerCase();
-  const isLiveType = LIVE_TYPES.includes(type);
+  // Any type that is not movie/series is a live-style catalog (add-ons invent types such as
+  // "sports", "football" or "events").
+  const isLiveType = type !== "movie" && type !== "series";
   if (isLiveType || type === "movie" || type === "series") {
     // Only the catalog's own name decides sport, so a general add-on that merely has a sports
     // catalog does not move all of its other catalogs to Sports.
     const own = `${catalog.name ?? ""} ${catalog.id}`;
-    if (SPORTS_WORDS.test(own) || type === "sports" || type === "sport") return "sports";
-    if (SPORTS_WORDS.test(addon.name) && isLiveType) return "sports";
+    if (SPORTS_WORDS.test(own) || SPORTS_WORDS.test(type)) return "sports";
+    if (SPORTS_WORDS.test(`${addon.name} ${addon.description ?? ""}`) && isLiveType)
+      return "sports";
   }
   if (isLiveType) return "live";
   if (
@@ -670,7 +673,14 @@ export function catalogsForSection(addons: Addon[], section: AddonSection): Cata
     for (const catalog of addon.catalogs ?? []) {
       if (!isAddonEnabled(addon) || addon.configurationRequired) continue;
       if (!addonSupports(addon, "catalog", catalog.type)) continue;
-      if ((catalog.extra ?? []).some((e) => e.isRequired)) continue;
+      // A required "genre" with a fixed list opens on its first option; other required inputs
+      // (a search box...) cannot be shown without the viewer typing, so those are skipped.
+      if (
+        (catalog.extra ?? []).some(
+          (e) => e.isRequired && !(e.name === "genre" && e.options?.length),
+        )
+      )
+        continue;
       const ref = { addon, catalog };
       if (catalogSection(ref) === section) out.push(ref);
     }
@@ -742,8 +752,13 @@ export async function fetchAddonCatalog(
   if (options.skip) extras.push(`skip=${options.skip}`);
   const extra = extras.length ? `/${extras.join("&")}` : "";
   const { addon, catalog } = ref;
+  const required = (catalog.extra ?? []).find((e) => e.isRequired && e.name === "genre");
+  if (required?.options?.length && !options.genre) {
+    extras.unshift(`genre=${encodeURIComponent(required.options[0] as string)}`);
+  }
+  const extraPath = extras.length ? `/${extras.join("&")}` : extra;
   const response = await fetch(
-    `${addon.base}/catalog/${catalog.type}/${encodeURIComponent(catalog.id)}${extra}.json`,
+    `${addon.base}/catalog/${catalog.type}/${encodeURIComponent(catalog.id)}${extraPath}.json`,
     { signal: AbortSignal.timeout(15000) },
   );
   if (!response.ok) throw new Error(String(response.status));
