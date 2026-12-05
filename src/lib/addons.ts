@@ -40,6 +40,8 @@ export type Addon = {
   primary?: boolean;
   /** Turned off in Settings; kept installed. */
   enabled?: boolean;
+  /** When this add-on was added or switched on/off (ms); newest wins when devices sync. */
+  updatedAt?: number;
   /** When the manifest was last read. */
   refreshedAt?: number;
 };
@@ -73,6 +75,8 @@ export type AddonMeta = {
 
 const KEY = "streamplus:addons";
 const EVENT = "streamplus:addons-changed";
+export const ADDONS_EVENT = EVENT;
+export const CHANGED_KEY = "streamplus:addons-changed-at";
 let cache: Addon[] | null = null;
 const EMPTY: Addon[] = [];
 
@@ -108,7 +112,47 @@ function load(): Addon[] {
   return cache;
 }
 
-function save(next: Addon[]) {
+const REMOVED_KEY = "streamplus:addons-removed";
+
+/** Add-ons the viewer removed (base -> when), so a sync does not bring them back. */
+export function readRemovedAddons(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(REMOVED_KEY) ?? "{}") as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+export function writeRemovedAddons(removed: Record<string, number>) {
+  try {
+    localStorage.setItem(REMOVED_KEY, JSON.stringify(removed));
+  } catch {
+    // Not saved; worst case a removed add-on comes back from another device once.
+  }
+}
+
+/** `fromSync`: the list came from the account, so do not treat it as the viewer's own edit. */
+function save(next: Addon[], fromSync = false) {
+  if (!fromSync) {
+    const before = cache ?? [];
+    const now = Date.now();
+    next = next.map((addon) => {
+      const old = before.find((a) => a.base === addon.base);
+      const changed = !old || old.enabled !== addon.enabled;
+      return changed ? { ...addon, updatedAt: now } : addon;
+    });
+    const removed = readRemovedAddons();
+    for (const old of before) {
+      if (!next.some((a) => a.base === old.base)) removed[old.base] = now;
+    }
+    for (const addon of next) delete removed[addon.base];
+    writeRemovedAddons(removed);
+    try {
+      localStorage.setItem(CHANGED_KEY, String(now));
+    } catch {
+      // Order recency is only a tie-breaker.
+    }
+  }
   cache = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
@@ -127,6 +171,11 @@ export function useAddons(): Addon[] {
     load,
     () => EMPTY,
   );
+}
+
+/** Replaces the list with what the account sync worked out (no tombstones, no edit timestamps). */
+export function applySyncedAddons(list: Addon[]) {
+  save(withPrimary(list), true);
 }
 
 export function getAddons(): Addon[] {
