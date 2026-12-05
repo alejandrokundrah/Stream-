@@ -16,7 +16,6 @@ import {
 import { filterMatureContent } from "../lib/library-supabase";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
-import { AddonContentButton } from "../components/AddonContentButton";
 import { CinemaCatalog } from "../components/cinema/CinemaCatalog";
 import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 
@@ -198,14 +197,12 @@ function MoviesPage() {
         loadMoreRef={loadMoreRef}
         loadingMore={isFetchingNextPage}
         loadMoreLabel="Loading more movies…"
-        topSlot={<AddonContentButton section="movies" />}
       />
     );
   }
 
   return (
     <PageShell title={t("Movies")}>
-      <AddonContentButton section="movies" />
       <SearchField value={query} onChange={setQuery} placeholder={t("Search all movies…")} />
       <ChipRow
         options={["All", ...visibleGenreOptions.map((genre) => genre.name)]}

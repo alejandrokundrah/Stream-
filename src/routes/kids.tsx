@@ -14,7 +14,6 @@ import {
   SearchField,
   StateMessage,
 } from "../components/page";
-import { AddonContentButton } from "../components/AddonContentButton";
 import { CinemaCatalog } from "../components/cinema/CinemaCatalog";
 import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 
@@ -146,14 +145,12 @@ function KidsPage() {
         loadMoreRef={loadMoreRef}
         loadingMore={isFetchingNextPage}
         loadMoreLabel="Loading more kids content…"
-        topSlot={<AddonContentButton section="kids" />}
       />
     );
   }
 
   return (
     <PageShell title={t("Kids")} cinemaSettings>
-      <AddonContentButton section="kids" />
       <SearchField
         value={query}
         onChange={setQuery}

@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import {
   CATALOG_SKIP_SUPPORTED,
   catalogKey,
   catalogTitle,
   fetchAddonCatalog,
+  type AddonMeta,
   type CatalogRef,
 } from "../lib/addons";
 import { useTranslation } from "../lib/i18n";
 import { useOpenAddonMeta } from "./cinema/CinemaAddonRails";
+import { CinemaAddonStreams } from "./cinema/CinemaAddonStreams";
 import { GridSkeleton, LoadMore, PageShell, PosterGrid, StateMessage } from "./page";
 
 /** The full list behind an add-on catalog rail's "See All"; pages through the add-on's `skip`. */
@@ -16,6 +18,7 @@ export function AddonCatalogPage({ source }: { source: CatalogRef }) {
   const { t } = useTranslation();
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const { open, busy, missing } = useOpenAddonMeta();
+  const [playing, setPlaying] = useState<AddonMeta | null>(null);
   const paged = CATALOG_SKIP_SUPPORTED(source.catalog);
 
   const { data, isLoading, isError, isFetchingNextPage, hasNextPage, fetchNextPage } =
@@ -71,7 +74,9 @@ export function AddonCatalogPage({ source }: { source: CatalogRef }) {
             <button
               key={`${meta.type}-${meta.id}`}
               type="button"
-              onClick={() => void open(meta)}
+              onClick={() =>
+                meta.type === "movie" || meta.type === "series" ? void open(meta) : setPlaying(meta)
+              }
               className={`tv-lift min-w-0 text-left transition active:scale-95 ${
                 busy === meta.id ? "opacity-60" : ""
               }`}
@@ -91,6 +96,16 @@ export function AddonCatalogPage({ source }: { source: CatalogRef }) {
             </button>
           ))}
         </PosterGrid>
+      )}
+      {playing && (
+        <CinemaAddonStreams
+          title={playing.name}
+          streamRef={{ type: playing.type, id: playing.id }}
+          hideFallback
+          onClose={() => setPlaying(null)}
+          onFallback={() => setPlaying(null)}
+          onProgress={() => setPlaying(null)}
+        />
       )}
       <LoadMore sentinelRef={loadMoreRef} loading={isFetchingNextPage} label={t("Loading more…")} />
     </PageShell>

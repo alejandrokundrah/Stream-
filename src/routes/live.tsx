@@ -1,4 +1,3 @@
-import { AddonContentButton } from "../components/AddonContentButton";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -690,7 +689,6 @@ function LiveTvPage() {
           isImporting={isImporting}
           importMessage={importMessage}
         />
-        <AddonContentButton section="live" />
         {overlays}
       </>
     );
@@ -699,7 +697,6 @@ function LiveTvPage() {
   return (
     <>
       <PageShell title={t("Live TV")}>
-        <AddonContentButton section="live" />
         {/* Desktop and TV banner; phones have none */}
         <DesktopLiveHero
           channelCount={allChannels.length}

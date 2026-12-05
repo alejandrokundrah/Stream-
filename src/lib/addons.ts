@@ -688,36 +688,6 @@ export function catalogsForSection(addons: Addon[], section: AddonSection): Cata
   return out;
 }
 
-/**
- * Every catalog an add-on button on one page can show. The page decides only by the catalog's
- * Stremio type (movie, series, or anything else = live / sports / events); the name-based guess
- * just puts the best matches first, so nothing an add-on provides is hidden by a wrong guess.
- */
-export function catalogPool(addons: Addon[], section: AddonSection): CatalogRef[] {
-  const wanted = (type: string) => {
-    if (section === "movies") return type === "movie";
-    if (section === "series") return type === "series";
-    if (section === "kids") return type === "movie" || type === "series";
-    return type !== "movie" && type !== "series";
-  };
-  const out: CatalogRef[] = [];
-  for (const addon of addons) {
-    for (const catalog of addon.catalogs ?? []) {
-      if (!isAddonEnabled(addon) || addon.configurationRequired) continue;
-      if (!wanted(catalog.type)) continue;
-      if (
-        (catalog.extra ?? []).some(
-          (e) => e.isRequired && !(e.name === "genre" && e.options?.length),
-        )
-      )
-        continue;
-      out.push({ addon, catalog });
-    }
-  }
-  const rank = (ref: CatalogRef) => (catalogSection(ref) === section ? 0 : 1);
-  return out.sort((a, b) => rank(a) - rank(b));
-}
-
 /** Catalogs that can be shown without the viewer typing something (no required search / extra). */
 export function browsableCatalogs(addons: Addon[]): CatalogRef[] {
   const out: CatalogRef[] = [];
@@ -726,6 +696,28 @@ export function browsableCatalogs(addons: Addon[]): CatalogRef[] {
       if (catalog.type !== "movie" && catalog.type !== "series") continue;
       if (!addonSupports(addon, "catalog", catalog.type)) continue;
       if ((catalog.extra ?? []).some((e) => e.isRequired)) continue;
+      out.push({ addon, catalog });
+    }
+  }
+  return out;
+}
+
+/**
+ * Every catalog an add-on offers for Home, like Stremio's Board: movies, series and also
+ * channels, sports, events or any other type the add-on declares. A required "genre" with a list
+ * opens on its first option; other required inputs (a typed search) cannot be shown.
+ */
+export function homeCatalogs(addons: Addon[]): CatalogRef[] {
+  const out: CatalogRef[] = [];
+  for (const addon of addons) {
+    if (!isAddonEnabled(addon) || addon.configurationRequired) continue;
+    for (const catalog of addon.catalogs ?? []) {
+      if (
+        (catalog.extra ?? []).some(
+          (e) => e.isRequired && !(e.name === "genre" && e.options?.length),
+        )
+      )
+        continue;
       out.push({ addon, catalog });
     }
   }

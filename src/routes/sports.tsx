@@ -1,4 +1,3 @@
-import { AddonContentButton } from "../components/AddonContentButton";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -596,7 +595,6 @@ function SportsPage() {
           broadcasters={liveCoverage}
           hubs={officialHubs}
         />
-        <AddonContentButton section="sports" />
         {overlays}
       </>
     );
@@ -605,7 +603,6 @@ function SportsPage() {
   return (
     <>
       <PageShell title={t("Sports")}>
-        <AddonContentButton section="sports" />
         {/* Desktop and TV banner; phones have none */}
         <DesktopSportsHero
           matchLabel={

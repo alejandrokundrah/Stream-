@@ -5,7 +5,7 @@ import { useNativePlayerEnabled } from "../../lib/native-player";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import {
-  browsableCatalogs,
+  homeCatalogs,
   catalogKey,
   catalogTitle,
   fetchAddonCatalog,
@@ -16,11 +16,13 @@ import {
   type AddonMeta,
   type CatalogRef,
 } from "../../lib/addons";
+import { CinemaAddonStreams } from "./CinemaAddonStreams";
 import { CinemaRail, CinemaSectionHeading, CinemaSeeAll } from "./CinemaChrome";
 
 const STALE = 1000 * 60 * 30;
-const MAX_PER_ADDON = 4;
-const MAX_RAILS = 16;
+const MAX_PER_ADDON = 30;
+const MAX_RAILS = 80;
+let refreshedForHome = false;
 
 /**
  * Opens a catalog item on the usual title page. Items from add-ons carry their own ids, so the
@@ -54,17 +56,22 @@ export function useOpenAddonMeta() {
   return { open, busy, missing };
 }
 
-/** Shelves from the viewer's catalog add-ons, under the built-in ones on Home. */
+const isTitle = (meta: AddonMeta) => meta.type === "movie" || meta.type === "series";
+
+/** Shelves from every one of the viewer's add-on catalogs, like Stremio's Board, on Home. */
 export function CinemaAddonRails() {
   const enabled = useNativePlayerEnabled();
   const addons = useAddons();
   // Add-ons saved by an older version learn their catalogs the first time Home opens.
   useEffect(() => {
-    void refreshAddons();
-  }, []);
+    if (!enabled) return;
+    const force = !refreshedForHome;
+    refreshedForHome = true;
+    void refreshAddons(force);
+  }, [enabled]);
   const catalogs = useMemo(() => {
     const perAddon = new Map<string, number>();
-    return browsableCatalogs(addons)
+    return homeCatalogs(addons)
       .filter((ref) => {
         const count = perAddon.get(ref.addon.id) ?? 0;
         perAddon.set(ref.addon.id, count + 1);
@@ -73,17 +80,33 @@ export function CinemaAddonRails() {
       .slice(0, MAX_RAILS);
   }, [addons]);
   const { open, busy, missing } = useOpenAddonMeta();
+  const [playing, setPlaying] = useState<AddonMeta | null>(null);
   if (!enabled || catalogs.length === 0) return null;
 
   return (
     <>
       {catalogs.map((source) => (
-        <AddonRail key={catalogKey(source)} source={source} onOpen={open} busy={busy} />
+        <AddonRail
+          key={catalogKey(source)}
+          source={source}
+          busy={busy}
+          onOpen={(meta) => (isTitle(meta) ? void open(meta) : setPlaying(meta))}
+        />
       ))}
       {missing && (
         <p role="status" className="px-5 text-[15px] text-white/60">
           {missing}
         </p>
+      )}
+      {playing && (
+        <CinemaAddonStreams
+          title={playing.name}
+          streamRef={{ type: playing.type, id: playing.id }}
+          hideFallback
+          onClose={() => setPlaying(null)}
+          onFallback={() => setPlaying(null)}
+          onProgress={() => setPlaying(null)}
+        />
       )}
     </>
   );
@@ -105,34 +128,43 @@ function AddonRail({
     staleTime: STALE,
     retry: 0,
   });
-  const items = data.filter((meta) => meta.poster).slice(0, 20);
+  const items = data.slice(0, 20);
   if (items.length === 0) return null;
+  const title = `${catalogTitle(source)}${source.addon.name ? ` · ${source.addon.name}` : ""}`;
 
   return (
-    <section aria-label={catalogTitle(source)}>
-      <CinemaSectionHeading
-        title={catalogTitle(source)}
-        action={<CinemaSeeAll to="/explore" rail={key} />}
-      />
+    <section aria-label={title}>
+      <CinemaSectionHeading title={title} action={<CinemaSeeAll to="/explore" rail={key} />} />
       <CinemaRail className="gap-3">
-        {items.map((meta) => (
-          <button
-            key={`${meta.type}-${meta.id}`}
-            type="button"
-            aria-label={meta.name}
-            onClick={() => onOpen(meta)}
-            className={`tv-lift block aspect-[0.7] w-[30vw] min-w-[110px] max-w-[150px] shrink-0 overflow-hidden rounded-[22px] bg-white/[0.08] transition active:scale-95 desk:w-44 desk:max-w-none ${
-              busy === meta.id ? "opacity-60" : ""
-            }`}
-          >
-            <img
-              src={meta.poster ?? ""}
-              alt=""
-              loading="lazy"
-              className="size-full object-cover object-top"
-            />
-          </button>
-        ))}
+        {items.map((meta) => {
+          const poster = isTitle(meta);
+          return (
+            <button
+              key={`${meta.type}-${meta.id}`}
+              type="button"
+              aria-label={meta.name}
+              onClick={() => onOpen(meta)}
+              className={`tv-lift block shrink-0 overflow-hidden rounded-[22px] bg-white/[0.08] text-left transition active:scale-95 ${
+                poster
+                  ? "aspect-[0.7] w-[30vw] min-w-[110px] max-w-[150px] desk:w-44 desk:max-w-none"
+                  : "aspect-video w-[44vw] min-w-[160px] max-w-[220px] desk:w-60 desk:max-w-none"
+              } ${busy === meta.id ? "opacity-60" : ""}`}
+            >
+              {meta.poster ? (
+                <img
+                  src={meta.poster}
+                  alt=""
+                  loading="lazy"
+                  className={`size-full ${poster ? "object-cover object-top" : "object-contain p-3"}`}
+                />
+              ) : (
+                <span className="flex size-full items-center justify-center p-3 text-center text-[14px] font-semibold leading-tight">
+                  {meta.name}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </CinemaRail>
     </section>
   );
