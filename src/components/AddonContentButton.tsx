@@ -63,8 +63,17 @@ function AddonContentView({ section, onClose }: { section: AddonSection; onClose
   const [playing, setPlaying] = useState<AddonMeta | null>(null);
   const { open, busy, missing } = useOpenAddonMeta();
 
+  const [refreshing, setRefreshing] = useState(true);
   useEffect(() => {
-    void refreshAddons();
+    // Add-ons saved by an older version may not know their catalogs yet, so read the manifests
+    // again every time this view opens, not only once per session.
+    let alive = true;
+    refreshAddons(true)
+      .catch(() => {})
+      .finally(() => alive && setRefreshing(false));
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const pool = useMemo(() => catalogPool(addons, section), [addons, section]);
@@ -106,12 +115,26 @@ function AddonContentView({ section, onClose }: { section: AddonSection; onClose
         </div>
       )}
 
-      {pool.length === 0 ? (
-        <p className="px-6 pt-10 text-center text-[16px] leading-relaxed text-white/60">
-          {t(
-            "None of your add-ons offers content for this page yet. Add one in Settings > Native player, or check that it is switched on.",
-          )}
+      {pool.length === 0 && refreshing ? (
+        <p className="flex items-center justify-center gap-2 px-6 pt-10 text-[15px] text-white/60">
+          <Loader2 className="size-4 animate-spin" /> {t("Loading your add-ons…")}
         </p>
+      ) : pool.length === 0 ? (
+        <div className="px-6 pt-10 text-center text-[15px] leading-relaxed text-white/60">
+          <p>
+            {t(
+              "None of your add-ons offers content for this page yet. Add one in Settings > Native player, or check that it is switched on.",
+            )}
+          </p>
+          <ul className="mt-5 space-y-1 text-left text-[13px] text-white/45">
+            {addons.map((a) => (
+              <li key={a.id}>
+                {a.name}: {a.enabled === false ? "off" : `${a.catalogs?.length ?? 0} lists`}
+                {a.configurationRequired ? ", needs setup" : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : (
         <div className="space-y-8">
           {shown.map((ref) => (
