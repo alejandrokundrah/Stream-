@@ -24,14 +24,14 @@ allprojects {
     }
 }
 
-// Force Java 17 compatibility across all subprojects (system has Java 17 LTS)
+// Force one Java target across all subprojects. Must match the JDK the build runs on (workflow uses JDK 21), otherwise Kotlin modules fail with "Inconsistent JVM-target compatibility".
 subprojects {
     afterEvaluate { project ->
         if (project.hasProperty('android')) {
             project.android {
                 compileOptions {
-                    sourceCompatibility JavaVersion.VERSION_17
-                    targetCompatibility JavaVersion.VERSION_17
+                    sourceCompatibility JavaVersion.VERSION_21
+                    targetCompatibility JavaVersion.VERSION_21
                 }
             }
         }
