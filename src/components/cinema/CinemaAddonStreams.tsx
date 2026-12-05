@@ -6,6 +6,7 @@ import { useTranslation } from "../../lib/i18n";
 import {
   arrangeSubtitles,
   fetchAddonStreams,
+  fetchStreamsFor,
   fetchAddonSubtitles,
   resolveImdbId,
   useAddons,
@@ -36,9 +37,11 @@ export function CinemaAddonStreams({
   nextLabel,
   autoplayAddonId,
   posterPath,
+  streamRef,
+  hideFallback,
 }: {
-  tmdbId: string;
-  mediaType: "movie" | "tv";
+  tmdbId?: string;
+  mediaType?: "movie" | "tv";
   title: string;
   season?: number;
   episode?: number;
@@ -54,6 +57,9 @@ export function CinemaAddonStreams({
   /** When set, the first stream from this add-on starts by itself (continuing to a next episode). */
   autoplayAddonId?: string | undefined;
   posterPath?: string | null | undefined;
+  /** A live channel or event: look streams up by the add-on item's own type and id (no TMDB title). */
+  streamRef?: { type: string; id: string } | undefined;
+  hideFallback?: boolean;
 }) {
   const { t } = useTranslation();
   const addons = useAddons();
@@ -75,8 +81,19 @@ export function CinemaAddonStreams({
     autoStarted.current = false;
     setError("");
     if (addons.length === 0) return;
+    if (streamRef) {
+      void fetchStreamsFor(streamRef.type, streamRef.id, (partial) => {
+        if (active) setLookup(partial);
+      })
+        .then((found) => active && setLookup(found))
+        .catch(() => active && setError(t("Could not load sources.")));
+      return () => {
+        active = false;
+      };
+    }
     void (async () => {
       try {
+        if (!tmdbId || !mediaType) throw new Error(t("Could not load sources."));
         const imdb = await resolveImdbId(tmdbId, mediaType);
         if (!imdb) throw new Error(t("This title has no IMDb id, so add-ons cannot find it."));
         // Subtitle add-ons answer on their own; they join whichever stream is played.
@@ -102,7 +119,7 @@ export function CinemaAddonStreams({
     };
     // `t` changes identity with the language only; the lookup should not re-run for it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tmdbId, mediaType, season, episode, addons.length]);
+  }, [tmdbId, mediaType, season, episode, addons.length, streamRef?.type, streamRef?.id]);
 
   const play = async (stream: AddonStream) => {
     triggerHaptic("medium");
@@ -168,8 +185,8 @@ export function CinemaAddonStreams({
       await startDownload({
         stream,
         title,
-        mediaId: tmdbId,
-        mediaType,
+        mediaId: tmdbId ?? "",
+        mediaType: mediaType ?? "movie",
         season,
         episode,
         posterPath,
@@ -284,7 +301,7 @@ export function CinemaAddonStreams({
                 <span className="block truncate text-[12px] text-white/35">{stream.addonName}</span>
               </span>
             </button>
-            {isDownloadsAvailable() && !stream.external && (
+            {isDownloadsAvailable() && !stream.external && !streamRef && (
               <button
                 type="button"
                 onClick={() => void download(stream)}
@@ -308,13 +325,15 @@ export function CinemaAddonStreams({
         ))}
       </div>
 
-      <button
-        type="button"
-        onClick={onFallback}
-        className="mt-5 flex h-[52px] w-full items-center justify-center rounded-full bg-white/[0.12] text-[16px] font-semibold active:scale-95"
-      >
-        {t("Use the regular servers instead")}
-      </button>
+      {!hideFallback && (
+        <button
+          type="button"
+          onClick={onFallback}
+          className="mt-5 flex h-[52px] w-full items-center justify-center rounded-full bg-white/[0.12] text-[16px] font-semibold active:scale-95"
+        >
+          {t("Use the regular servers instead")}
+        </button>
+      )}
     </CinemaSheet>
   );
 }

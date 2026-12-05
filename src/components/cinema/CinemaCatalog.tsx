@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Search, Star, X } from "lucide-react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import {
@@ -42,6 +42,7 @@ export function CinemaCatalog({
   loadMoreRef,
   loadingMore,
   loadMoreLabel,
+  topSlot,
 }: {
   title: string;
   type: "movie" | "tv";
@@ -59,6 +60,8 @@ export function CinemaCatalog({
   loadMoreRef: RefObject<HTMLDivElement | null>;
   loadingMore: boolean;
   loadMoreLabel: string;
+  /** Shown above the grid (add-on shelves for this page). */
+  topSlot?: ReactNode;
 }) {
   const { t } = useTranslation();
 
@@ -113,6 +116,8 @@ export function CinemaCatalog({
           ))}
         </div>
       )}
+
+      {topSlot}
 
       {loading && (
         <div className="grid grid-cols-3 gap-3 px-5 desk:grid-cols-6 desk:gap-5" aria-hidden="true">

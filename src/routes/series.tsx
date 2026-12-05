@@ -16,6 +16,7 @@ import {
 import { filterMatureContent } from "../lib/library-supabase";
 import { useAllowMature } from "../lib/mature";
 import { useProfiles } from "../lib/profiles-supabase";
+import { AddonSectionRails } from "../components/AddonSectionRails";
 import { CinemaCatalog } from "../components/cinema/CinemaCatalog";
 import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
 
@@ -179,12 +180,14 @@ function SeriesPage() {
         loadMoreRef={loadMoreRef}
         loadingMore={isFetchingNextPage}
         loadMoreLabel="Loading more series…"
+        topSlot={<AddonSectionRails section="series" />}
       />
     );
   }
 
   return (
     <PageShell title={t("TV Series")}>
+      <AddonSectionRails section="series" />
       <SearchField value={query} onChange={setQuery} placeholder={t("Search TV series & shows…")} />
       <ChipRow options={genreOptions} value={selectedGenre} onChange={setSelectedGenre} />
 

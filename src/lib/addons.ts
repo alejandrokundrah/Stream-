@@ -62,6 +62,7 @@ export type AddonSubtitle = { url: string; lang?: string; label?: string };
 
 export type AddonMeta = {
   id: string;
+  /** "movie" and "series", or an add-on's own type ("tv", "channel", "sports"...) for live items. */
   type: string;
   name: string;
   poster?: string;
@@ -391,6 +392,15 @@ export async function fetchAddonStreams(
   onUpdate?: (lookup: StreamLookup) => void,
 ): Promise<StreamLookup> {
   const { type, id } = streamId(imdbId, mediaType, season, episode);
+  return fetchStreamsFor(type, id, onUpdate);
+}
+
+/** Streams for any add-on item (a live channel, a sports event...) by its own type and id. */
+export async function fetchStreamsFor(
+  type: string,
+  id: string,
+  onUpdate?: (lookup: StreamLookup) => void,
+): Promise<StreamLookup> {
   const addons = load().filter((a) => addonSupports(a, "stream", type, id));
   const slots: AddonStream[][] = addons.map(() => []);
   const state = { failed: 0, pending: addons.length, torrentsSkipped: 0 };
@@ -535,6 +545,60 @@ export function catalogTitle(ref: CatalogRef): string {
   return `${catalogLabel(ref.catalog)} · ${ref.addon.name}`;
 }
 
+/** The app pages an add-on catalog can feed. */
+export type AddonSection = "movies" | "series" | "live" | "sports" | "kids";
+
+const SPORTS_WORDS =
+  /sport|football|soccer|futbol|basket|nba|nfl|nhl|mlb|f1|formula|motogp|ufc|mma|boxing|wwe|wrestl|cricket|tennis|rugby|golf|dazn|espn|bein|sky ?sports|premier league|champions league|liga|olympic/i;
+const LIVE_WORDS = /iptv|live ?tv|\blive\b|channel|m3u|television|\btv\b|playlist/i;
+const KIDS_WORDS = /\bkids?\b|children|cartoon|toon|disney|nick(elodeon)?|junior|family/i;
+
+const LIVE_TYPES = ["tv", "channel", "events", "event", "live", "other", "sports", "sport"];
+
+/**
+ * Decides which app page a catalog belongs on, from its Stremio type and its names. Sports wins
+ * over live (a sports channel list belongs on Sports); kids catalogs are movies or series for kids.
+ */
+export function catalogSection(ref: CatalogRef): AddonSection | null {
+  const { addon, catalog } = ref;
+  const type = catalog.type.toLowerCase();
+  const isLiveType = LIVE_TYPES.includes(type);
+  if (isLiveType || type === "movie" || type === "series") {
+    // Only the catalog's own name decides sport, so a general add-on that merely has a sports
+    // catalog does not move all of its other catalogs to Sports.
+    const own = `${catalog.name ?? ""} ${catalog.id}`;
+    if (SPORTS_WORDS.test(own) || type === "sports" || type === "sport") return "sports";
+    if (SPORTS_WORDS.test(addon.name) && isLiveType) return "sports";
+  }
+  if (isLiveType) return "live";
+  if (
+    LIVE_WORDS.test(`${catalog.name ?? ""} ${catalog.id}`) &&
+    type !== "movie" &&
+    type !== "series"
+  )
+    return "live";
+  if (type === "movie" || type === "series") {
+    if (KIDS_WORDS.test(`${catalog.name ?? ""} ${catalog.id}`)) return "kids";
+    return type === "movie" ? "movies" : "series";
+  }
+  return null;
+}
+
+/** Catalogs for one app page, each capped to the ones that need no typed input. */
+export function catalogsForSection(addons: Addon[], section: AddonSection): CatalogRef[] {
+  const out: CatalogRef[] = [];
+  for (const addon of addons) {
+    for (const catalog of addon.catalogs ?? []) {
+      if (!isAddonEnabled(addon) || addon.configurationRequired) continue;
+      if (!addonSupports(addon, "catalog", catalog.type)) continue;
+      if ((catalog.extra ?? []).some((e) => e.isRequired)) continue;
+      const ref = { addon, catalog };
+      if (catalogSection(ref) === section) out.push(ref);
+    }
+  }
+  return out;
+}
+
 /** Catalogs that can be shown without the viewer typing something (no required search / extra). */
 export function browsableCatalogs(addons: Addon[]): CatalogRef[] {
   const out: CatalogRef[] = [];
@@ -579,6 +643,8 @@ export function findCatalogByKey(key: string | undefined, addons: Addon[]): Cata
 }
 
 type RawMeta = {
+  logo?: string;
+  background?: string;
   id?: string;
   type?: string;
   name?: string;
@@ -607,13 +673,19 @@ export async function fetchAddonCatalog(
   for (const meta of body.metas ?? []) {
     if (!meta.id || !meta.name) continue;
     const type = meta.type ?? catalog.type;
-    if (type !== "movie" && type !== "series") continue;
+    const liveCatalog = catalog.type !== "movie" && catalog.type !== "series";
+    if (!liveCatalog && type !== "movie" && type !== "series") continue;
     const year = String(meta.year ?? meta.releaseInfo ?? "").match(/\d{4}/)?.[0];
     out.push({
       id: meta.id,
       type,
       name: meta.name,
-      ...(meta.poster && /^https?:/i.test(meta.poster) ? { poster: meta.poster } : {}),
+      ...(() => {
+        const image = [meta.poster, meta.logo, meta.background].find(
+          (u) => u && /^https?:/i.test(u),
+        );
+        return image ? { poster: image } : {};
+      })(),
       ...(year ? { year } : {}),
     });
   }
