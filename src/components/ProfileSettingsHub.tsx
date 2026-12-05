@@ -1,4 +1,10 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { AddonManager } from "./cinema/AddonManager";
+import {
+  isNativePlayerAvailable,
+  setNativePlayerEnabled,
+  useNativePlayerEnabled,
+} from "../lib/native-player";
 import {
   SOUND_PACKS,
   playUiSound,
@@ -364,6 +370,24 @@ function SkinField() {
       <p className="px-4 pb-3 text-xs text-muted-foreground">
         {t("Cinema is a dark, poster-first design for the main screens and Settings on phones.")}
       </p>
+    </>
+  );
+}
+
+function NativePlayerFields() {
+  const { t } = useTranslation();
+  const enabled = useNativePlayerEnabled();
+  return (
+    <>
+      <Toggle
+        label={t("Use the native player")}
+        description={t(
+          "Play from your add-ons in the built-in ExoPlayer instead of the server players",
+        )}
+        checked={enabled}
+        onChange={setNativePlayerEnabled}
+      />
+      {enabled && <AddonManager />}
     </>
   );
 }
@@ -1318,6 +1342,11 @@ function SectionContent({
           <Group title={t("Skin")}>
             <SkinField />
           </Group>
+          {skin === "cinema" && isNativePlayerAvailable() && (
+            <Group title={t("Native player")}>
+              <NativePlayerFields />
+            </Group>
+          )}
           <Group title={t("Sounds")}>
             <SoundFields />
           </Group>

@@ -38,6 +38,8 @@ import {
 import { registerOverlayClose } from "../lib/overlay";
 import { triggerHaptic } from "../lib/haptics";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
+import { CinemaAddonStreams } from "../components/cinema/CinemaAddonStreams";
+import { isNativePlayerAvailable, useNativePlayerEnabled } from "../lib/native-player";
 import { PinGateSheet } from "../components/PinGateSheet";
 import { PosterRail, SectionBar } from "../components/browse";
 import { DesktopTitleView } from "../components/desktop/DesktopTitleView";
@@ -216,6 +218,8 @@ function TitleDetailsPage() {
     queryFn: () => fetchDetails(id, mediaType),
   });
 
+  const nativePlayerOn = useNativePlayerEnabled();
+  const [addonPicker, setAddonPicker] = useState<{ episode?: number } | null>(null);
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
   // The episode this profile opened last, offered again as "Resume".
@@ -565,6 +569,11 @@ function TitleDetailsPage() {
         : libraryEntry,
     );
     if (mediaType === "tv") setLastWatched({ season: selectedSeason, episode: playing });
+    // Cinema skin + native player switch: pick a source from the viewer's add-ons instead.
+    if (cinema && nativePlayerOn && isNativePlayerAvailable()) {
+      setAddonPicker(episode === undefined ? {} : { episode });
+      return;
+    }
     setActivePlayer({ key: PRIMARY_SERVER, episode });
   };
 
@@ -749,6 +758,38 @@ function TitleDetailsPage() {
           close={() => setActivePlayer(null)}
           isSaved={saved}
           onToggleWatchlist={toggleSaved}
+        />
+      )}
+
+      {addonPicker && (
+        <CinemaAddonStreams
+          tmdbId={id}
+          mediaType={mediaType}
+          title={name}
+          {...(mediaType === "tv"
+            ? { season: selectedSeason, episode: addonPicker.episode ?? selectedEpisode }
+            : {})}
+          onClose={() => setAddonPicker(null)}
+          onFallback={() => {
+            const episode = addonPicker.episode;
+            setAddonPicker(null);
+            setActivePlayer({ key: PRIMARY_SERVER, episode });
+          }}
+          onProgress={(position) => {
+            setAddonPicker(null);
+            if (position > 5) {
+              void recordWatch(
+                mediaType === "tv"
+                  ? {
+                      ...libraryEntry,
+                      season: selectedSeason,
+                      episode: addonPicker.episode ?? selectedEpisode,
+                    }
+                  : libraryEntry,
+                Math.floor(position),
+              );
+            }
+          }}
         />
       )}
 

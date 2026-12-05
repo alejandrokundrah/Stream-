@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ImmersiveModePlugin.class);
         registerPlugin(BackgroundAudioPlugin.class);
+        registerPlugin(NativePlayerPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Draw behind the status and navigation bars so the webview owns the
