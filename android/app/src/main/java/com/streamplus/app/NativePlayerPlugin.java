@@ -18,6 +18,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "NativePlayer")
 public class NativePlayerPlugin extends Plugin {
 
+    /**
+     * Engines: "exoplayer", "mpv", or "auto" (the default), which starts in ExoPlayer and moves
+     * to libmpv by itself if ExoPlayer cannot play the stream.
+     */
     @PluginMethod
     public void play(PluginCall call) {
         String url = call.getString("url");
@@ -25,22 +29,25 @@ public class NativePlayerPlugin extends Plugin {
             call.reject("A stream url is required");
             return;
         }
-        Intent intent = new Intent(getContext(), NativePlayerActivity.class);
-        intent.putExtra(NativePlayerActivity.EXTRA_URL, url);
-        intent.putExtra(NativePlayerActivity.EXTRA_TITLE, call.getString("title"));
+        String engine = call.getString("engine", "auto");
+        boolean mpv = "mpv".equals(engine);
+        Intent intent = new Intent(getContext(), mpv ? NativeMpvActivity.class : NativePlayerActivity.class);
+        intent.putExtra(NativePlayerArgs.EXTRA_URL, url);
+        intent.putExtra(NativePlayerArgs.EXTRA_TITLE, call.getString("title"));
         Double startSeconds = call.getDouble("startSeconds", 0.0);
-        intent.putExtra(NativePlayerActivity.EXTRA_START_MS, (long) (startSeconds * 1000));
+        intent.putExtra(NativePlayerArgs.EXTRA_START_MS, (long) (startSeconds * 1000));
         if (call.getObject("headers") != null) {
-            intent.putExtra(NativePlayerActivity.EXTRA_HEADERS, call.getObject("headers").toString());
+            intent.putExtra(NativePlayerArgs.EXTRA_HEADERS, call.getObject("headers").toString());
         }
         if (call.getArray("subtitles") != null) {
-            intent.putExtra(NativePlayerActivity.EXTRA_SUBTITLES, call.getArray("subtitles").toString());
+            intent.putExtra(NativePlayerArgs.EXTRA_SUBTITLES, call.getArray("subtitles").toString());
         }
         if (call.getArray("segments") != null) {
-            intent.putExtra(NativePlayerActivity.EXTRA_SEGMENTS, call.getArray("segments").toString());
+            intent.putExtra(NativePlayerArgs.EXTRA_SEGMENTS, call.getArray("segments").toString());
         }
-        intent.putExtra(NativePlayerActivity.EXTRA_AUTO_SKIP, Boolean.TRUE.equals(call.getBoolean("autoSkip", false)));
-        intent.putExtra(NativePlayerActivity.EXTRA_NEXT_LABEL, call.getString("nextLabel"));
+        intent.putExtra(NativePlayerArgs.EXTRA_AUTO_SKIP, Boolean.TRUE.equals(call.getBoolean("autoSkip", false)));
+        intent.putExtra(NativePlayerArgs.EXTRA_NEXT_LABEL, call.getString("nextLabel"));
+        intent.putExtra(NativePlayerArgs.EXTRA_ALLOW_MPV_FALLBACK, "auto".equals(engine));
         startActivityForResult(call, intent, "onPlayerClosed");
     }
 
@@ -69,13 +76,35 @@ public class NativePlayerPlugin extends Plugin {
     @ActivityCallback
     private void onPlayerClosed(PluginCall call, ActivityResult result) {
         if (call == null) return;
-        JSObject out = new JSObject();
         Intent data = result.getData();
+        // ExoPlayer could not play it: open the same stream in libmpv, from where it stopped.
+        if (data != null && data.getBooleanExtra(NativePlayerArgs.RESULT_RETRY_WITH_MPV, false)) {
+            Intent retry = new Intent(getContext(), NativeMpvActivity.class);
+            retry.putExtra(NativePlayerArgs.EXTRA_URL, call.getString("url"));
+            retry.putExtra(NativePlayerArgs.EXTRA_TITLE, call.getString("title"));
+            long positionMs = data.getLongExtra(NativePlayerArgs.RESULT_POSITION_MS, 0L);
+            long startMs = positionMs > 0 ? positionMs : (long) (call.getDouble("startSeconds", 0.0) * 1000);
+            retry.putExtra(NativePlayerArgs.EXTRA_START_MS, startMs);
+            if (call.getObject("headers") != null) {
+                retry.putExtra(NativePlayerArgs.EXTRA_HEADERS, call.getObject("headers").toString());
+            }
+            if (call.getArray("subtitles") != null) {
+                retry.putExtra(NativePlayerArgs.EXTRA_SUBTITLES, call.getArray("subtitles").toString());
+            }
+            if (call.getArray("segments") != null) {
+                retry.putExtra(NativePlayerArgs.EXTRA_SEGMENTS, call.getArray("segments").toString());
+            }
+            retry.putExtra(NativePlayerArgs.EXTRA_AUTO_SKIP, Boolean.TRUE.equals(call.getBoolean("autoSkip", false)));
+            retry.putExtra(NativePlayerArgs.EXTRA_NEXT_LABEL, call.getString("nextLabel"));
+            startActivityForResult(call, retry, "onPlayerClosed");
+            return;
+        }
+        JSObject out = new JSObject();
         if (data != null) {
-            out.put("positionSeconds", data.getLongExtra(NativePlayerActivity.RESULT_POSITION_MS, 0L) / 1000.0);
-            out.put("durationSeconds", data.getLongExtra(NativePlayerActivity.RESULT_DURATION_MS, 0L) / 1000.0);
-            out.put("playNext", data.getBooleanExtra(NativePlayerActivity.RESULT_PLAY_NEXT, false));
-            String error = data.getStringExtra(NativePlayerActivity.RESULT_ERROR);
+            out.put("positionSeconds", data.getLongExtra(NativePlayerArgs.RESULT_POSITION_MS, 0L) / 1000.0);
+            out.put("durationSeconds", data.getLongExtra(NativePlayerArgs.RESULT_DURATION_MS, 0L) / 1000.0);
+            out.put("playNext", data.getBooleanExtra(NativePlayerArgs.RESULT_PLAY_NEXT, false));
+            String error = data.getStringExtra(NativePlayerArgs.RESULT_ERROR);
             if (error != null) out.put("error", error);
         }
         call.resolve(out);

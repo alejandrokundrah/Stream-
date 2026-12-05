@@ -1,14 +1,18 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { useSyncExternalStore } from "react";
 
+/** "auto" starts in ExoPlayer and switches to mpv by itself if ExoPlayer cannot play the stream. */
+export type NativeEngine = "auto" | "exoplayer" | "mpv";
+
 /**
- * The native ExoPlayer (Android app only). It plays direct stream urls returned by the viewer's
+ * The native player (Android app only): ExoPlayer, or mpv. It plays direct stream urls returned by the viewer's
  * Stremio-style add-ons. The on/off switch lives in Settings, in the Cinema skin.
  */
 export type NativePlayerSubtitle = { url: string; lang?: string; label?: string };
 
 type NativePlayerPlugin = {
   play: (options: {
+    engine?: NativeEngine;
     url: string;
     title?: string;
     startSeconds?: number;
@@ -39,7 +43,43 @@ export async function openInExternalPlayer(url: string, title?: string): Promise
 }
 
 export async function playNative(options: Parameters<NativePlayerPlugin["play"]>[0]) {
-  return NativePlayer.play(options);
+  return NativePlayer.play({ engine: getNativeEngine(), ...options });
+}
+
+const ENGINE_KEY = "streamplus:native-engine";
+const ENGINE_EVENT = "streamplus:native-engine-changed";
+
+export function getNativeEngine(): NativeEngine {
+  try {
+    const value = localStorage.getItem(ENGINE_KEY);
+    return value === "exoplayer" || value === "mpv" ? value : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
+export function setNativeEngine(engine: NativeEngine) {
+  try {
+    localStorage.setItem(ENGINE_KEY, engine);
+  } catch {
+    // Not saved; the choice lasts until the app closes.
+  }
+  window.dispatchEvent(new Event(ENGINE_EVENT));
+}
+
+export function useNativeEngine(): NativeEngine {
+  return useSyncExternalStore(
+    (callback) => {
+      window.addEventListener(ENGINE_EVENT, callback);
+      window.addEventListener("storage", callback);
+      return () => {
+        window.removeEventListener(ENGINE_EVENT, callback);
+        window.removeEventListener("storage", callback);
+      };
+    },
+    getNativeEngine,
+    () => "auto" as NativeEngine,
+  );
 }
 
 const KEY = "streamplus:native-player";

@@ -1,16 +1,13 @@
 package com.streamplus.app;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
-import android.os.Handler;
-import android.os.Looper;
-import android.widget.Button;
-import androidx.media3.common.C;
-import androidx.media3.common.Tracks;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -20,65 +17,58 @@ import android.widget.TextView;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.TrackSelectionParameters;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.HttpDataSource;
+import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Full-screen ExoPlayer (Media3) used by the Cinema skin's "native player" option. It plays a
- * direct HTTP(S) / HLS / DASH url that a Stremio-style add-on returned, with optional add-on
- * subtitles and request headers, and hands the watched position back to the web app on exit.
+ * direct HTTP(S) / HLS / DASH / local-file url that a Stremio-style add-on (or a download) gave
+ * it, with optional subtitles and request headers, and hands the watched position back to the
+ * web app on exit.
+ *
+ * When it cannot play a stream and the plugin allows it ({@link NativePlayerArgs#allowMpvFallback}),
+ * it closes with {@link NativePlayerArgs#RESULT_RETRY_WITH_MPV} so the same stream is opened in
+ * libmpv, which handles the codecs and containers that the device's decoders refuse.
  */
 @androidx.annotation.OptIn(markerClass = UnstableApi.class)
 public class NativePlayerActivity extends Activity {
 
-    public static final String EXTRA_URL = "url";
-    public static final String EXTRA_TITLE = "title";
-    public static final String EXTRA_START_MS = "startMs";
-    public static final String EXTRA_HEADERS = "headers";
-    public static final String EXTRA_SUBTITLES = "subtitles";
-    public static final String EXTRA_SEGMENTS = "segments";
-    public static final String EXTRA_AUTO_SKIP = "autoSkip";
-    public static final String EXTRA_NEXT_LABEL = "nextLabel";
-    public static final String RESULT_PLAY_NEXT = "playNext";
-    public static final String RESULT_POSITION_MS = "positionMs";
-    public static final String RESULT_DURATION_MS = "durationMs";
-    public static final String RESULT_ERROR = "error";
-
     private ExoPlayer player;
     private PlayerView playerView;
+    private NativePlayerArgs args;
+    private DefaultHttpDataSource.Factory dataSourceFactory;
+    private MediaItem mediaItem;
+    private SkipOverlay skipOverlay;
+    private SharedPreferences prefs;
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private String errorMessage;
     private boolean playNext = false;
-    private boolean autoSkip = false;
-    private String nextLabel = null;
-    private final List<double[]> segments = new ArrayList<>();
-    private final List<String> segmentTypes = new ArrayList<>();
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private Button skipButton;
-    private Button nextButton;
-    private SharedPreferences prefs;
-    private int skippedUpTo = -1;
+    private boolean retryWithMpv = false;
+    private boolean userAgentRetried = false;
+    private boolean finishing = false;
 
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
-            updateOverlays();
+            if (skipOverlay != null) skipOverlay.tick();
             handler.postDelayed(this, 500);
         }
     };
@@ -90,75 +80,47 @@ public class NativePlayerActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.BLACK));
 
-        Intent intent = getIntent();
-        String url = intent.getStringExtra(EXTRA_URL);
-        if (url == null || url.isEmpty()) {
+        args = NativePlayerArgs.from(getIntent());
+        if (!args.isValid()) {
             finish();
             return;
         }
-
         prefs = getSharedPreferences("native_player", MODE_PRIVATE);
-        autoSkip = intent.getBooleanExtra(EXTRA_AUTO_SKIP, false);
-        nextLabel = intent.getStringExtra(EXTRA_NEXT_LABEL);
-        try {
-            JSONArray segs = new JSONArray(intent.getStringExtra(EXTRA_SEGMENTS) == null ? "[]" : intent.getStringExtra(EXTRA_SEGMENTS));
-            for (int i = 0; i < segs.length(); i++) {
-                JSONObject seg = segs.getJSONObject(i);
-                double start = seg.optDouble("start", -1);
-                double end = seg.optDouble("end", -1);
-                if (start >= 0 && end > start) {
-                    segments.add(new double[] {start, end});
-                    segmentTypes.add(seg.optString("type", "intro"));
-                }
-            }
-        } catch (JSONException ignored) {
-            // No skip segments: the skip button simply never shows.
-        }
 
-        Map<String, String> headers = new HashMap<>();
-        try {
-            JSONObject json = new JSONObject(intent.getStringExtra(EXTRA_HEADERS) == null ? "{}" : intent.getStringExtra(EXTRA_HEADERS));
-            Iterator<String> keys = json.keys();
-            while (keys.hasNext()) {
-                String key = keys.next();
-                headers.put(key, json.optString(key));
-            }
-        } catch (JSONException ignored) {
-            // Bad headers: play without them.
-        }
-
-        DefaultHttpDataSource.Factory dataSource = new DefaultHttpDataSource.Factory()
+        dataSourceFactory = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
-                .setDefaultRequestProperties(headers);
+                .setConnectTimeoutMs(15_000)
+                .setReadTimeoutMs(30_000)
+                .setUserAgent(args.userAgent())
+                .setDefaultRequestProperties(args.headersWithoutUserAgent());
 
-        MediaItem.Builder item = new MediaItem.Builder().setUri(Uri.parse(url));
-        String title = intent.getStringExtra(EXTRA_TITLE);
-        if (title != null) {
-            item.setMediaMetadata(new androidx.media3.common.MediaMetadata.Builder().setTitle(title).build());
-        }
-        List<MediaItem.SubtitleConfiguration> subtitles = new ArrayList<>();
-        try {
-            JSONArray array = new JSONArray(intent.getStringExtra(EXTRA_SUBTITLES) == null ? "[]" : intent.getStringExtra(EXTRA_SUBTITLES));
-            for (int i = 0; i < array.length(); i++) {
-                JSONObject sub = array.getJSONObject(i);
-                String subUrl = sub.optString("url", "");
-                if (subUrl.isEmpty()) continue;
-                String mime = subUrl.toLowerCase().contains(".vtt") ? MimeTypes.TEXT_VTT : MimeTypes.APPLICATION_SUBRIP;
-                subtitles.add(new MediaItem.SubtitleConfiguration.Builder(Uri.parse(subUrl))
-                        .setMimeType(mime)
-                        .setLanguage(sub.optString("lang", null))
-                        .setLabel(sub.optString("label", sub.optString("lang", "Subtitle")))
-                        .build());
-            }
-        } catch (JSONException ignored) {
-            // Bad subtitle list: play without subtitles.
-        }
-        if (!subtitles.isEmpty()) item.setSubtitleConfigurations(subtitles);
+        mediaItem = buildMediaItem();
 
-        player = new ExoPlayer.Builder(this)
-                .setMediaSourceFactory(new DefaultMediaSourceFactory(dataSource))
+        // Decoders: prefer the device's hardware codecs, fall back to any other decoder that can
+        // take over when one fails to initialise.
+        DefaultRenderersFactory renderers = new DefaultRenderersFactory(this)
+                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+                .setEnableDecoderFallback(true);
+
+        // A longer buffer rides out slow hosts; keeping some played video lets small seeks
+        // backwards stay instant.
+        DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(30_000, 60_000, 2_500, 5_000)
+                .setBackBuffer(30_000, true)
+                .setPrioritizeTimeOverSizeThresholds(true)
                 .build();
-        androidx.media3.common.TrackSelectionParameters.Builder tsp = player.getTrackSelectionParameters().buildUpon();
+
+        player = new ExoPlayer.Builder(this, renderers)
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory))
+                .setLoadControl(loadControl)
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                        .build(), true)
+                .setHandleAudioBecomingNoisy(true)
+                .build();
+
+        TrackSelectionParameters.Builder tsp = player.getTrackSelectionParameters().buildUpon();
         String savedAudio = prefs.getString("audioLang", null);
         String savedText = prefs.getString("textLang", null);
         if (savedAudio != null) tsp.setPreferredAudioLanguage(savedAudio);
@@ -168,6 +130,7 @@ public class NativePlayerActivity extends Activity {
             tsp.setPreferredTextLanguage(savedText);
         }
         player.setTrackSelectionParameters(tsp.build());
+
         player.addListener(new Player.Listener() {
             @Override
             public void onTracksChanged(Tracks tracks) {
@@ -176,8 +139,7 @@ public class NativePlayerActivity extends Activity {
 
             @Override
             public void onPlayerError(PlaybackException error) {
-                errorMessage = error.getMessage() == null ? "Playback failed" : error.getMessage();
-                finishWithResult();
+                handlePlayerError(error);
             }
 
             @Override
@@ -212,86 +174,101 @@ public class NativePlayerActivity extends Activity {
         playerView.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) visibility ->
                 close.setVisibility(visibility == View.VISIBLE ? View.VISIBLE : View.GONE));
 
-        skipButton = overlayButton("Skip", Gravity.BOTTOM | Gravity.END, 96);
-        skipButton.setOnClickListener(v -> skipCurrentSegment());
-        root.addView(skipButton, overlayParams(Gravity.BOTTOM | Gravity.END, 96));
-        nextButton = overlayButton(nextLabel == null ? "" : nextLabel, Gravity.BOTTOM | Gravity.END, 160);
-        nextButton.setOnClickListener(v -> {
-            playNext = true;
-            finishWithResult();
+        skipOverlay = new SkipOverlay(this, root, args, new SkipOverlay.Host() {
+            @Override
+            public long positionMs() {
+                return player == null ? 0L : Math.max(0L, player.getCurrentPosition());
+            }
+
+            @Override
+            public long durationMs() {
+                return player == null ? 0L : player.getDuration();
+            }
+
+            @Override
+            public void seekToMs(long positionMs) {
+                if (player != null) player.seekTo(positionMs);
+            }
+
+            @Override
+            public void onPlayNext() {
+                playNext = true;
+                finishWithResult();
+            }
         });
-        root.addView(nextButton, overlayParams(Gravity.BOTTOM | Gravity.END, 160));
 
         setContentView(root);
         hideSystemBars();
 
-        player.setMediaItem(item.build());
-        long startMs = intent.getLongExtra(EXTRA_START_MS, 0L);
-        if (startMs > 0) player.seekTo(startMs);
+        player.setMediaItem(mediaItem);
+        if (args.startMs > 0) player.seekTo(args.startMs);
         player.prepare();
         player.setPlayWhenReady(true);
         handler.post(ticker);
     }
 
-    private Button overlayButton(String label, int gravity, int bottomDp) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setAllCaps(false);
-        button.setTextColor(Color.BLACK);
-        button.setBackgroundColor(Color.WHITE);
-        button.setVisibility(View.GONE);
-        return button;
+    private MediaItem buildMediaItem() {
+        MediaItem.Builder item = new MediaItem.Builder().setUri(Uri.parse(args.url));
+        String lower = args.url.toLowerCase();
+        // Add-on links often have no file extension, so say what an adaptive stream is.
+        if (lower.contains(".m3u8")) {
+            item.setMimeType(MimeTypes.APPLICATION_M3U8);
+        } else if (lower.contains(".mpd")) {
+            item.setMimeType(MimeTypes.APPLICATION_MPD);
+        } else if (lower.contains(".ism")) {
+            item.setMimeType(MimeTypes.APPLICATION_SS);
+        }
+        if (args.title != null) {
+            item.setMediaMetadata(new MediaMetadata.Builder().setTitle(args.title).build());
+        }
+        List<MediaItem.SubtitleConfiguration> subtitles = new ArrayList<>();
+        for (NativePlayerArgs.Subtitle sub : args.subtitles) {
+            String subLower = sub.url.toLowerCase();
+            String mime;
+            if (subLower.contains(".vtt")) {
+                mime = MimeTypes.TEXT_VTT;
+            } else if (subLower.contains(".ass") || subLower.contains(".ssa")) {
+                mime = MimeTypes.TEXT_SSA;
+            } else {
+                mime = MimeTypes.APPLICATION_SUBRIP;
+            }
+            subtitles.add(new MediaItem.SubtitleConfiguration.Builder(Uri.parse(sub.url))
+                    .setMimeType(mime)
+                    .setLanguage(sub.lang)
+                    .setLabel(sub.label)
+                    .build());
+        }
+        if (!subtitles.isEmpty()) item.setSubtitleConfigurations(subtitles);
+        return item.build();
     }
 
-    private FrameLayout.LayoutParams overlayParams(int gravity, int bottomDp) {
-        float density = getResources().getDisplayMetrics().density;
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, gravity);
-        params.setMargins(0, 0, (int) (24 * density), (int) (bottomDp * density));
-        return params;
+    private void handlePlayerError(PlaybackException error) {
+        int status = httpStatus(error);
+        // A host that turns away the browser user agent often accepts a plain player one.
+        if (!userAgentRetried && args.customUserAgent() == null && NativePlayerArgs.isUserAgentRejection(status)) {
+            userAgentRetried = true;
+            long position = Math.max(0L, player.getCurrentPosition());
+            dataSourceFactory.setUserAgent(NativePlayerArgs.FALLBACK_USER_AGENT);
+            player.setMediaItem(mediaItem, position);
+            player.prepare();
+            player.setPlayWhenReady(true);
+            return;
+        }
+        errorMessage = error.getMessage() == null ? "Playback failed" : error.getMessage();
+        // libmpv copes with many codecs and containers that ExoPlayer refuses on this device.
+        retryWithMpv = args.allowMpvFallback;
+        finishWithResult();
     }
 
-    private int segmentAt(double seconds) {
-        for (int i = 0; i < segments.size(); i++) {
-            double[] seg = segments.get(i);
-            if (seconds >= seg[0] && seconds < seg[1] - 1) return i;
+    private static int httpStatus(Throwable error) {
+        Throwable cause = error;
+        while (cause != null) {
+            if (cause instanceof HttpDataSource.InvalidResponseCodeException) {
+                return ((HttpDataSource.InvalidResponseCodeException) cause).responseCode;
+            }
+            cause = cause.getCause();
         }
         return -1;
-    }
-
-    private String segmentLabel(String type) {
-        switch (type) {
-            case "recap": return "Skip recap";
-            case "outro": return "Skip credits";
-            case "post_credits": return "Skip credits";
-            default: return "Skip intro";
-        }
-    }
-
-    private void skipCurrentSegment() {
-        if (player == null) return;
-        int index = segmentAt(player.getCurrentPosition() / 1000.0);
-        if (index >= 0) player.seekTo((long) (segments.get(index)[1] * 1000));
-    }
-
-    private void updateOverlays() {
-        if (player == null) return;
-        double position = player.getCurrentPosition() / 1000.0;
-        int index = segmentAt(position);
-        if (index >= 0) {
-            if (autoSkip && skippedUpTo != index) {
-                skippedUpTo = index;
-                player.seekTo((long) (segments.get(index)[1] * 1000));
-                return;
-            }
-            skipButton.setText(segmentLabel(segmentTypes.get(index)));
-            skipButton.setVisibility(View.VISIBLE);
-        } else {
-            skipButton.setVisibility(View.GONE);
-        }
-        long duration = player.getDuration();
-        boolean nearEnd = duration > 0 && (duration - player.getCurrentPosition()) < 40_000L;
-        nextButton.setVisibility(nextLabel != null && nearEnd ? View.VISIBLE : View.GONE);
     }
 
     private void rememberTracks(Tracks tracks) {
@@ -330,19 +307,18 @@ public class NativePlayerActivity extends Activity {
         finishWithResult();
     }
 
-    private boolean finishing = false;
-
     private void finishWithResult() {
         if (finishing) return;
         finishing = true;
         Intent result = new Intent();
         if (player != null) {
-            result.putExtra(RESULT_POSITION_MS, Math.max(0L, player.getCurrentPosition()));
+            result.putExtra(NativePlayerArgs.RESULT_POSITION_MS, Math.max(0L, player.getCurrentPosition()));
             long duration = player.getDuration();
-            result.putExtra(RESULT_DURATION_MS, duration < 0 ? 0L : duration);
+            result.putExtra(NativePlayerArgs.RESULT_DURATION_MS, duration < 0 ? 0L : duration);
         }
-        if (errorMessage != null) result.putExtra(RESULT_ERROR, errorMessage);
-        result.putExtra(RESULT_PLAY_NEXT, playNext);
+        if (errorMessage != null) result.putExtra(NativePlayerArgs.RESULT_ERROR, errorMessage);
+        result.putExtra(NativePlayerArgs.RESULT_PLAY_NEXT, playNext);
+        result.putExtra(NativePlayerArgs.RESULT_RETRY_WITH_MPV, retryWithMpv);
         setResult(RESULT_OK, result);
         finish();
     }

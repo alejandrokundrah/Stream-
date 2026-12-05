@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { setPlayerPrefs, usePlayerPrefs } from "../lib/skip-segments";
 import { AddonManager } from "./cinema/AddonManager";
-import { setNativePlayerEnabled, useNativePlayerEnabled } from "../lib/native-player";
+import {
+  isNativePlayerAvailable,
+  setNativeEngine,
+  setNativePlayerEnabled,
+  useNativeEngine,
+  useNativePlayerEnabled,
+  type NativeEngine,
+} from "../lib/native-player";
 import {
   SOUND_PACKS,
   playUiSound,
@@ -374,6 +381,7 @@ function SkinField() {
 function NativePlayerFields() {
   const { t } = useTranslation();
   const enabled = useNativePlayerEnabled();
+  const engine = useNativeEngine();
   const prefs = usePlayerPrefs();
   return (
     <>
@@ -385,6 +393,25 @@ function NativePlayerFields() {
         checked={enabled}
         onChange={setNativePlayerEnabled}
       />
+      {enabled && isNativePlayerAvailable() && (
+        <>
+          <SelectField
+            label={t("Player engine")}
+            value={engine}
+            options={[
+              { value: "auto", label: "Automatic" },
+              { value: "exoplayer", label: "ExoPlayer" },
+              { value: "mpv", label: "mpv" },
+            ]}
+            onChange={(value) => setNativeEngine(value as NativeEngine)}
+          />
+          <p className="px-4 pb-3 text-xs text-muted-foreground">
+            {t(
+              "Automatic starts in ExoPlayer and switches to mpv if a stream will not play. mpv handles more audio formats, containers and subtitles.",
+            )}
+          </p>
+        </>
+      )}
       {enabled && (
         <>
           <Toggle
