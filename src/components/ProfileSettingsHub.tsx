@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { setPlayerPrefs, usePlayerPrefs } from "../lib/skip-segments";
 import { AddonManager } from "./cinema/AddonManager";
 import { setNativePlayerEnabled, useNativePlayerEnabled } from "../lib/native-player";
 import {
@@ -373,6 +374,7 @@ function SkinField() {
 function NativePlayerFields() {
   const { t } = useTranslation();
   const enabled = useNativePlayerEnabled();
+  const prefs = usePlayerPrefs();
   return (
     <>
       <Toggle
@@ -383,7 +385,23 @@ function NativePlayerFields() {
         checked={enabled}
         onChange={setNativePlayerEnabled}
       />
-      {enabled && <AddonManager />}
+      {enabled && (
+        <>
+          <Toggle
+            label={t("Auto-skip intros and credits")}
+            description={t("Skip recaps, intros and end credits automatically when known")}
+            checked={prefs.autoSkip}
+            onChange={(value) => setPlayerPrefs({ autoSkip: value })}
+          />
+          <Toggle
+            label={t("Next-episode card")}
+            description={t("Offer the next episode near the end of an episode")}
+            checked={prefs.nextCard}
+            onChange={(value) => setPlayerPrefs({ nextCard: value })}
+          />
+          <AddonManager />
+        </>
+      )}
     </>
   );
 }

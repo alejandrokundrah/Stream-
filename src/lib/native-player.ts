@@ -14,7 +14,16 @@ type NativePlayerPlugin = {
     startSeconds?: number;
     headers?: Record<string, string>;
     subtitles?: NativePlayerSubtitle[];
-  }) => Promise<{ positionSeconds?: number; durationSeconds?: number; error?: string }>;
+    segments?: { type: string; start: number; end: number }[];
+    autoSkip?: boolean;
+    nextLabel?: string;
+  }) => Promise<{
+    positionSeconds?: number;
+    durationSeconds?: number;
+    error?: string;
+    playNext?: boolean;
+  }>;
+  openExternal: (options: { url: string; title?: string }) => Promise<void>;
 };
 
 const NativePlayer = registerPlugin<NativePlayerPlugin>("NativePlayer");
@@ -22,6 +31,11 @@ const NativePlayer = registerPlugin<NativePlayerPlugin>("NativePlayer");
 /** True only inside the Android app, where the plugin exists. */
 export function isNativePlayerAvailable(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+}
+
+/** Hands a stream to any installed video app (VLC, MX Player...). Android app only. */
+export async function openInExternalPlayer(url: string, title?: string): Promise<void> {
+  await NativePlayer.openExternal({ url, ...(title ? { title } : {}) });
 }
 
 export async function playNative(options: Parameters<NativePlayerPlugin["play"]>[0]) {

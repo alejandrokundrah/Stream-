@@ -36,7 +36,34 @@ public class NativePlayerPlugin extends Plugin {
         if (call.getArray("subtitles") != null) {
             intent.putExtra(NativePlayerActivity.EXTRA_SUBTITLES, call.getArray("subtitles").toString());
         }
+        if (call.getArray("segments") != null) {
+            intent.putExtra(NativePlayerActivity.EXTRA_SEGMENTS, call.getArray("segments").toString());
+        }
+        intent.putExtra(NativePlayerActivity.EXTRA_AUTO_SKIP, Boolean.TRUE.equals(call.getBoolean("autoSkip", false)));
+        intent.putExtra(NativePlayerActivity.EXTRA_NEXT_LABEL, call.getString("nextLabel"));
         startActivityForResult(call, intent, "onPlayerClosed");
+    }
+
+    /** Hands the stream to any installed video app (VLC, MX Player, ...) through the system chooser. */
+    @PluginMethod
+    public void openExternal(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || url.isEmpty()) {
+            call.reject("A stream url is required");
+            return;
+        }
+        Intent view = new Intent(Intent.ACTION_VIEW);
+        view.setDataAndType(android.net.Uri.parse(url), "video/*");
+        String title = call.getString("title");
+        if (title != null) view.putExtra("title", title);
+        Intent chooser = Intent.createChooser(view, title == null ? "Open with" : title);
+        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            getContext().startActivity(chooser);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("No video app found");
+        }
     }
 
     @ActivityCallback
@@ -47,6 +74,7 @@ public class NativePlayerPlugin extends Plugin {
         if (data != null) {
             out.put("positionSeconds", data.getLongExtra(NativePlayerActivity.RESULT_POSITION_MS, 0L) / 1000.0);
             out.put("durationSeconds", data.getLongExtra(NativePlayerActivity.RESULT_DURATION_MS, 0L) / 1000.0);
+            out.put("playNext", data.getBooleanExtra(NativePlayerActivity.RESULT_PLAY_NEXT, false));
             String error = data.getStringExtra(NativePlayerActivity.RESULT_ERROR);
             if (error != null) out.put("error", error);
         }

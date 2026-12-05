@@ -219,7 +219,10 @@ function TitleDetailsPage() {
   });
 
   const nativePlayerOn = useNativePlayerEnabled();
-  const [addonPicker, setAddonPicker] = useState<{ episode?: number } | null>(null);
+  const [addonPicker, setAddonPicker] = useState<{
+    episode?: number;
+    autoplayAddonId?: string;
+  } | null>(null);
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
   // The episode this profile opened last, offered again as "Resume".
@@ -761,37 +764,52 @@ function TitleDetailsPage() {
         />
       )}
 
-      {addonPicker && (
-        <CinemaAddonStreams
-          tmdbId={id}
-          mediaType={mediaType}
-          title={name}
-          {...(mediaType === "tv"
-            ? { season: selectedSeason, episode: addonPicker.episode ?? selectedEpisode }
-            : {})}
-          onClose={() => setAddonPicker(null)}
-          onFallback={() => {
-            const episode = addonPicker.episode;
-            setAddonPicker(null);
-            setActivePlayer({ key: PRIMARY_SERVER, episode });
-          }}
-          onProgress={(position) => {
-            setAddonPicker(null);
-            if (position > 5) {
-              void recordWatch(
-                mediaType === "tv"
-                  ? {
-                      ...libraryEntry,
-                      season: selectedSeason,
-                      episode: addonPicker.episode ?? selectedEpisode,
-                    }
-                  : libraryEntry,
-                Math.floor(position),
-              );
-            }
-          }}
-        />
-      )}
+      {addonPicker &&
+        (() => {
+          const current = addonPicker.episode ?? selectedEpisode;
+          const upcoming =
+            mediaType === "tv" ? episodes.find((e) => e.episode_number === current + 1) : undefined;
+          return (
+            <CinemaAddonStreams
+              key={`${selectedSeason}-${current}`}
+              tmdbId={id}
+              mediaType={mediaType}
+              title={name}
+              {...(mediaType === "tv" ? { season: selectedSeason, episode: current } : {})}
+              nextLabel={
+                upcoming
+                  ? `S${selectedSeason}E${upcoming.episode_number} · ${upcoming.name}`
+                  : undefined
+              }
+              autoplayAddonId={addonPicker.autoplayAddonId}
+              onClose={() => setAddonPicker(null)}
+              onFallback={() => {
+                setAddonPicker(null);
+                setActivePlayer({ key: PRIMARY_SERVER, episode: addonPicker.episode });
+              }}
+              onProgress={(position, _duration, next) => {
+                if (position > 5) {
+                  void recordWatch(
+                    mediaType === "tv"
+                      ? { ...libraryEntry, season: selectedSeason, episode: current }
+                      : libraryEntry,
+                    Math.floor(position),
+                  );
+                }
+                if (next?.playNext && upcoming) {
+                  setSelectedEpisode(upcoming.episode_number);
+                  setLastWatched({ season: selectedSeason, episode: upcoming.episode_number });
+                  setAddonPicker({
+                    episode: upcoming.episode_number,
+                    autoplayAddonId: next.addonId,
+                  });
+                } else {
+                  setAddonPicker(null);
+                }
+              }}
+            />
+          );
+        })()}
 
       {/* PIN gate sheet — appears when mature content is opened without bypass */}
       <PinGateSheet

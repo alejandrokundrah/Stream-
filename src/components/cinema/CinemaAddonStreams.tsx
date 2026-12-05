@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Loader2, Play, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ExternalLink, Loader2, Play, X } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import {
@@ -9,7 +9,8 @@ import {
   type AddonStream,
   type StreamLookup,
 } from "../../lib/addons";
-import { isNativePlayerAvailable, playNative } from "../../lib/native-player";
+import { isNativePlayerAvailable, openInExternalPlayer, playNative } from "../../lib/native-player";
+import { fetchSkipSegments, usePlayerPrefs, type SkipSegment } from "../../lib/skip-segments";
 import { WebAddonPlayer } from "./WebAddonPlayer";
 import { CinemaSheet } from "./CinemaCollections";
 
@@ -27,6 +28,8 @@ export function CinemaAddonStreams({
   onClose,
   onFallback,
   onProgress,
+  nextLabel,
+  autoplayAddonId,
 }: {
   tmdbId: string;
   mediaType: "movie" | "tv";
@@ -35,7 +38,15 @@ export function CinemaAddonStreams({
   episode?: number;
   onClose: () => void;
   onFallback: () => void;
-  onProgress: (positionSeconds: number, durationSeconds: number) => void;
+  onProgress: (
+    positionSeconds: number,
+    durationSeconds: number,
+    next?: { playNext: boolean; addonId: string },
+  ) => void;
+  /** Label of the next episode (series only); enables the next-episode card in the player. */
+  nextLabel?: string | undefined;
+  /** When set, the first stream from this add-on starts by itself (continuing to a next episode). */
+  autoplayAddonId?: string | undefined;
 }) {
   const { t } = useTranslation();
   const addons = useAddons();
@@ -43,18 +54,29 @@ export function CinemaAddonStreams({
   const [error, setError] = useState("");
   const [starting, setStarting] = useState<string | null>(null);
   const [webStream, setWebStream] = useState<AddonStream | null>(null);
+  const [segments, setSegments] = useState<SkipSegment[]>([]);
+  const prefs = usePlayerPrefs();
+  const autoStarted = useRef(false);
+  const next = prefs.nextCard ? nextLabel : undefined;
 
   useEffect(() => {
     let active = true;
     setLookup(null);
+    setSegments([]);
+    autoStarted.current = false;
     setError("");
     if (addons.length === 0) return;
     void (async () => {
       try {
         const imdb = await resolveImdbId(tmdbId, mediaType);
         if (!imdb) throw new Error(t("This title has no IMDb id, so add-ons cannot find it."));
-        const found = await fetchAddonStreams(imdb, mediaType, season, episode);
-        if (active) setLookup(found);
+        const [found, skip] = await Promise.all([
+          fetchAddonStreams(imdb, mediaType, season, episode),
+          fetchSkipSegments(imdb, mediaType, season, episode),
+        ]);
+        if (!active) return;
+        setSegments(skip);
+        setLookup(found);
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : t("Could not load sources."));
       }
@@ -80,11 +102,17 @@ export function CinemaAddonStreams({
         title,
         ...(stream.headers ? { headers: stream.headers } : {}),
         subtitles: stream.subtitles,
+        segments,
+        autoSkip: prefs.autoSkip,
+        ...(next ? { nextLabel: next } : {}),
       });
       if (result.error) {
         setError(t("Playback failed. Try another source."));
       } else {
-        onProgress(result.positionSeconds ?? 0, result.durationSeconds ?? 0);
+        onProgress(result.positionSeconds ?? 0, result.durationSeconds ?? 0, {
+          playNext: result.playNext === true,
+          addonId: stream.addonId,
+        });
       }
     } catch {
       setError(t("The native player could not start."));
@@ -95,15 +123,48 @@ export function CinemaAddonStreams({
 
   const loading = addons.length > 0 && !lookup && !error;
 
+  // Continuing to the next episode: start the first stream from the same add-on by itself.
+  useEffect(() => {
+    if (!autoplayAddonId || autoStarted.current || !lookup) return;
+    const match = lookup.streams.find((s) => s.addonId === autoplayAddonId);
+    if (!match) return;
+    autoStarted.current = true;
+    void play(match);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookup, autoplayAddonId]);
+
+  const external = async (stream: AddonStream) => {
+    triggerHaptic("light");
+    if (isNativePlayerAvailable()) {
+      try {
+        await openInExternalPlayer(stream.url, title);
+      } catch {
+        setError(t("No video app found to open this."));
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(stream.url);
+        setError(t("Link copied. Paste it into a video app such as VLC."));
+      } catch {
+        setError(t("Could not copy the link."));
+      }
+    }
+  };
+
   if (webStream)
     return (
       <WebAddonPlayer
         stream={webStream}
         title={title}
+        segments={segments}
+        autoSkip={prefs.autoSkip}
+        nextLabel={next}
+        subtitleLang={prefs.subtitleLang}
         onFailed={() => setWebStream(null)}
-        onClose={(position, duration) => {
+        onClose={(position, duration, playNext) => {
+          const addonId = webStream.addonId;
           setWebStream(null);
-          onProgress(position, duration);
+          onProgress(position, duration, { playNext: playNext === true, addonId });
         }}
       />
     );
@@ -143,28 +204,42 @@ export function CinemaAddonStreams({
           </p>
         )}
         {lookup?.streams.map((stream, index) => (
-          <button
+          <div
             key={`${stream.addonId}-${index}`}
-            type="button"
-            disabled={starting !== null}
-            onClick={() => void play(stream)}
-            className="flex w-full items-center gap-3 rounded-[24px] bg-[#1a1a1a] p-4 text-left transition active:scale-[0.98] disabled:opacity-60"
+            className="flex items-center gap-2 rounded-[24px] bg-[#1a1a1a] p-3"
           >
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black">
-              {starting === stream.url ? (
-                <Loader2 className="size-5 animate-spin" />
-              ) : (
-                <Play className="size-5 fill-current" />
-              )}
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[16px] font-semibold">{stream.title}</span>
-              {stream.detail && (
-                <span className="block truncate text-[13px] text-white/50">{stream.detail}</span>
-              )}
-              <span className="block truncate text-[12px] text-white/35">{stream.addonName}</span>
-            </span>
-          </button>
+            <button
+              type="button"
+              disabled={starting !== null}
+              onClick={() => void play(stream)}
+              className="flex min-w-0 flex-1 items-center gap-3 text-left transition active:scale-[0.98] disabled:opacity-60"
+            >
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black">
+                {starting === stream.url ? (
+                  <Loader2 className="size-5 animate-spin" />
+                ) : (
+                  <Play className="size-5 fill-current" />
+                )}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[16px] font-semibold">{stream.title}</span>
+                {stream.detail && (
+                  <span className="block truncate text-[13px] text-white/50">{stream.detail}</span>
+                )}
+                <span className="block truncate text-[12px] text-white/35">{stream.addonName}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void external(stream)}
+              aria-label={
+                isNativePlayerAvailable() ? t("Open in external player") : t("Copy stream link")
+              }
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/[0.1] active:scale-90"
+            >
+              <ExternalLink className="size-5" />
+            </button>
+          </div>
         ))}
       </div>
 
