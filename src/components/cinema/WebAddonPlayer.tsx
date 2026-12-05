@@ -28,7 +28,18 @@ export function WebAddonPlayer({
     if (!video) return;
     let hls: import("hls.js").default | null = null;
     let cancelled = false;
-    const fail = () => !cancelled && setError(t("This source would not play in the browser."));
+    const mixed = location.protocol === "https:" && /^http:\/\//i.test(stream.url);
+    const fail = () => {
+      if (cancelled) return;
+      const code = video.error?.code;
+      setError(
+        mixed
+          ? t("This source uses an insecure link, which browsers block on this site.")
+          : code === 4
+            ? t("The browser cannot play this format. Try another source.")
+            : t("This source would not play in the browser."),
+      );
+    };
     video.addEventListener("error", fail);
 
     void (async () => {
@@ -65,14 +76,7 @@ export function WebAddonPlayer({
       role="dialog"
       aria-label={title}
     >
-      <video
-        ref={videoRef}
-        controls
-        playsInline
-        autoPlay
-        className="min-h-0 flex-1 bg-black"
-        crossOrigin="anonymous"
-      >
+      <video ref={videoRef} controls playsInline autoPlay className="min-h-0 flex-1 bg-black">
         {stream.subtitles.map((sub, index) => (
           <track
             key={sub.url}
