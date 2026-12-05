@@ -36,6 +36,8 @@ export type Addon = {
   configurable?: boolean;
   /** Does nothing until configured. */
   configurationRequired?: boolean;
+  /** The app's built-in add-on: always installed and listed first; it can be turned off, not removed. */
+  primary?: boolean;
   /** Turned off in Settings; kept installed. */
   enabled?: boolean;
   /** When the manifest was last read. */
@@ -74,13 +76,34 @@ const EVENT = "streamplus:addons-changed";
 let cache: Addon[] | null = null;
 const EMPTY: Addon[] = [];
 
+/** The add-on every install starts with. Its manifest is read the first time the app refreshes. */
+const PRIMARY_ADDONS: Addon[] = [
+  {
+    id: "app.flixnest.primary",
+    name: "Flixnest",
+    base: "https://free.flixnest.app",
+    primary: true,
+  },
+  { id: "site.plavio.primary", name: "Plavio", base: "https://hd.plavio.site", primary: true },
+];
+
+/** Makes sure the primary add-ons are installed (even if the viewer added the same link) and first. */
+function withPrimary(list: Addon[]): Addon[] {
+  const bases = new Set(PRIMARY_ADDONS.map((a) => a.base));
+  const primaries = PRIMARY_ADDONS.map((builtIn) => {
+    const existing = list.find((a) => a.base === builtIn.base);
+    return existing ? { ...existing, primary: true } : builtIn;
+  });
+  return [...primaries, ...list.filter((a) => !bases.has(a.base))];
+}
+
 function load(): Addon[] {
   if (cache) return cache;
   try {
     const parsed = JSON.parse(localStorage.getItem(KEY) ?? "[]") as Addon[];
-    cache = Array.isArray(parsed) ? parsed.filter((a) => a?.base && a?.name) : [];
+    cache = withPrimary(Array.isArray(parsed) ? parsed.filter((a) => a?.base && a?.name) : []);
   } catch {
-    cache = [];
+    cache = withPrimary([]);
   }
   return cache;
 }
@@ -254,7 +277,7 @@ export async function addAddon(input: string): Promise<Addon> {
 }
 
 export function removeAddon(id: string) {
-  save(load().filter((a) => a.id !== id));
+  save(load().filter((a) => a.id !== id || a.primary));
 }
 
 export function setAddonEnabled(id: string, enabled: boolean) {
@@ -266,7 +289,9 @@ export function moveAddon(id: string, direction: -1 | 1) {
   const list = [...load()];
   const index = list.findIndex((a) => a.id === id);
   const target = index + direction;
-  if (index < 0 || target < 0 || target >= list.length) return;
+  // The primary add-on stays first, and nothing can be moved above it.
+  if (index < 0 || target < 0 || target >= list.length || list[index]?.primary) return;
+  if (list[target]?.primary) return;
   const [item] = list.splice(index, 1);
   if (item) list.splice(target, 0, item);
   save(list);
@@ -295,7 +320,12 @@ export async function refreshAddons(force = false): Promise<void> {
     stale.map(async (addon) => {
       try {
         const fresh = await readManifest(addon.base);
-        return { ...fresh, id: addon.id, ...(addon.enabled === false ? { enabled: false } : {}) };
+        return {
+          ...fresh,
+          id: addon.id,
+          ...(addon.primary ? { primary: true } : {}),
+          ...(addon.enabled === false ? { enabled: false } : {}),
+        };
       } catch {
         return null;
       }

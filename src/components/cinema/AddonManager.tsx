@@ -114,7 +114,7 @@ export function AddonManager() {
             <AddonRow
               key={addon.id}
               addon={addon}
-              first={index === 0}
+              first={index === 0 || addons[index - 1]?.primary === true}
               last={index === addons.length - 1}
             />
           ))}
@@ -203,7 +203,7 @@ function AddonRow({ addon, first, last }: { addon: Addon; first: boolean; last: 
         <button
           type="button"
           aria-label={t("Move up")}
-          disabled={first}
+          disabled={first || addon.primary === true}
           onClick={() => moveAddon(addon.id, -1)}
           className={small}
         >
@@ -218,14 +218,20 @@ function AddonRow({ addon, first, last }: { addon: Addon; first: boolean; last: 
         >
           <ArrowDown className="size-4" />
         </button>
-        <button
-          type="button"
-          aria-label={t("Remove")}
-          onClick={() => removeAddon(addon.id)}
-          className={small}
-        >
-          <Trash2 className="size-4" />
-        </button>
+        {addon.primary ? (
+          <span className="flex h-8 items-center rounded-full bg-white/[0.1] px-3 text-xs font-semibold text-white/70">
+            {t("Built in")}
+          </span>
+        ) : (
+          <button
+            type="button"
+            aria-label={t("Remove")}
+            onClick={() => removeAddon(addon.id)}
+            className={small}
+          >
+            <Trash2 className="size-4" />
+          </button>
+        )}
       </div>
     </li>
   );
