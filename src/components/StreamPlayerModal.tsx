@@ -869,7 +869,7 @@ function StreamPlayerModalInner({
                 setIsServerMenuOpen((open) => !open);
               }}
               className={`group relative flex items-center justify-center border transition-all duration-300 active:scale-95 ${
-                cinema ? "size-12 rounded-full" : "size-11 rounded-2xl"
+                cinema ? "size-12 rounded-full desk:size-16" : "size-11 rounded-2xl"
               } ${
                 isServerMenuOpen
                   ? cinema
@@ -884,7 +884,9 @@ function StreamPlayerModalInner({
               aria-expanded={isServerMenuOpen}
               aria-controls="floating-player-server-menu"
             >
-              <ActivityIcon className="size-5 transition-transform duration-300 group-hover:scale-110" />
+              <ActivityIcon
+                className={`size-5 transition-transform duration-300 group-hover:scale-110 ${cinema ? "desk:size-7" : ""}`}
+              />
               {/* Subtle pulsing live indicator dot */}
               <span className="absolute -top-1 -right-1 flex size-3">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -905,7 +907,7 @@ function StreamPlayerModalInner({
                   id="floating-player-server-menu"
                   className={`animate-in fade-in zoom-in-95 duration-200 absolute top-1/2 z-50 flex max-h-[min(84vh,32rem)] -translate-y-1/2 flex-col overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.9)] backdrop-blur-2xl ${
                     cinema
-                      ? "right-16 w-80 rounded-[32px] border-0 bg-[#121212]/97 p-4 sm:w-96"
+                      ? "right-16 w-80 rounded-[32px] border-0 bg-[#121212]/97 p-4 sm:w-96 desk:right-24 desk:max-h-[min(86vh,46rem)] desk:w-[28rem] desk:p-6"
                       : "right-14 w-72 rounded-3xl border border-white/15 bg-[#0e0f17]/95 p-3.5 sm:w-80"
                   }`}
                   onClick={(e) => e.stopPropagation()}
@@ -918,7 +920,7 @@ function StreamPlayerModalInner({
                       <div
                         className={`flex size-9 items-center justify-center ${
                           cinema
-                            ? "rounded-full bg-white/10 text-white"
+                            ? "rounded-full bg-white/10 text-white desk:size-12"
                             : "rounded-xl border border-primary/25 bg-primary/20 text-primary shadow-inner"
                         }`}
                       >
@@ -928,14 +930,14 @@ function StreamPlayerModalInner({
                         <h3
                           className={`font-display font-extrabold text-white ${
                             cinema
-                              ? "text-[17px] tracking-tight"
+                              ? "text-[17px] tracking-tight desk:text-[22px]"
                               : "text-xs uppercase tracking-wider"
                           }`}
                         >
                           {t("Streaming Servers")}
                         </h3>
                         <p
-                          className={`font-medium text-muted-foreground ${cinema ? "text-[12px]" : "text-[10px]"}`}
+                          className={`font-medium text-muted-foreground ${cinema ? "text-[12px] desk:text-[15px]" : "text-[10px]"}`}
                         >
                           {t("Switch if video buffers or stops")}
                         </p>
@@ -945,22 +947,25 @@ function StreamPlayerModalInner({
                       type="button"
                       onClick={() => setIsServerMenuOpen(false)}
                       className={`flex items-center justify-center rounded-full text-muted-foreground transition hover:bg-white/15 hover:text-white active:scale-95 ${
-                        cinema ? "size-9 bg-white/[0.12] text-white" : "size-7 bg-white/5"
+                        cinema ? "size-9 bg-white/[0.12] text-white desk:size-12" : "size-7 bg-white/5"
                       }`}
                       aria-label={t("Close server menu")}
                     >
-                      <X className="size-3.5" />
+                      <X className={`size-3.5 ${cinema ? "desk:size-5" : ""}`} />
                     </button>
                   </div>
 
                   {/* Server Items */}
-                  <div className="flex flex-col gap-1.5 overflow-y-auto overscroll-contain py-2.5 pr-0.5 [scrollbar-width:thin]">
+                  <div
+                    className={`flex flex-col gap-1.5 overflow-y-auto overscroll-contain py-2.5 pr-0.5 [scrollbar-width:thin] ${cinema ? "desk:gap-2.5 desk:py-4" : ""}`}
+                  >
                     {servers.map((server) => {
                       const isSelected = server.key === activeServerKey;
                       return (
                         <button
                           key={server.key}
                           type="button"
+                          autoFocus={isSelected}
                           onClick={() => {
                             triggerHaptic("selection");
                             setLoadFailed(false);
@@ -969,8 +974,8 @@ function StreamPlayerModalInner({
                             setIsIframeLoading(true);
                             setIsServerMenuOpen(false);
                           }}
-                          className={`group relative flex items-center justify-between gap-3 border text-left transition-all duration-200 active:scale-[0.98] ${
-                            cinema ? "rounded-[22px] p-3" : "rounded-2xl p-2.5"
+                          className={`tv-lift group relative flex items-center justify-between gap-3 border text-left transition-all duration-200 active:scale-[0.98] ${
+                            cinema ? "rounded-[22px] p-3 desk:rounded-[26px] desk:p-4" : "rounded-2xl p-2.5"
                           } ${
                             cinema
                               ? isSelected
@@ -983,7 +988,7 @@ function StreamPlayerModalInner({
                         >
                           <div className="flex min-w-0 items-center gap-2.5">
                             <div
-                              className={`flex size-8 shrink-0 items-center justify-center rounded-xl transition ${
+                              className={`flex size-8 shrink-0 items-center justify-center rounded-xl transition ${cinema ? "desk:size-11" : ""} ${
                                 cinema
                                   ? isSelected
                                     ? "bg-black text-white"
@@ -993,14 +998,14 @@ function StreamPlayerModalInner({
                                     : "bg-white/5 text-muted-foreground group-hover:bg-white/10 group-hover:text-white"
                               }`}
                             >
-                              <ActivityIcon className="size-3.5" />
+                              <ActivityIcon className={`size-3.5 ${cinema ? "desk:size-5" : ""}`} />
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
                                 <span
                                   className={`font-display truncate font-bold ${
                                     cinema
-                                      ? `text-[15px] ${isSelected ? "text-black" : "text-white"}`
+                                      ? `text-[15px] desk:text-[19px] ${isSelected ? "text-black" : "text-white"}`
                                       : "text-xs text-white"
                                   }`}
                                 >
@@ -1014,7 +1019,7 @@ function StreamPlayerModalInner({
                                 <p
                                   className={`truncate font-medium ${
                                     cinema
-                                      ? `text-[12px] ${isSelected ? "text-black/60" : "text-white/50"}`
+                                      ? `text-[12px] desk:text-[14px] ${isSelected ? "text-black/60" : "text-white/50"}`
                                       : "text-[10px] text-muted-foreground"
                                   }`}
                                 >
@@ -1026,7 +1031,7 @@ function StreamPlayerModalInner({
 
                           <div className="flex shrink-0 items-center gap-1.5">
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[9px] font-black tracking-wider uppercase border ${
+                              className={`rounded-full px-2 py-0.5 text-[9px] font-black tracking-wider uppercase border ${cinema ? "desk:px-3 desk:py-1 desk:text-[11px]" : ""} ${
                                 cinema
                                   ? isSelected
                                     ? "border-black/15 bg-black/10 text-black"
@@ -1042,7 +1047,7 @@ function StreamPlayerModalInner({
                             </span>
                             {isSelected && (
                               <Check
-                                className={`size-3.5 ${cinema ? "text-black" : "text-primary"}`}
+                                className={`size-3.5 ${cinema ? "text-black desk:size-5" : "text-primary"}`}
                                 strokeWidth={3}
                               />
                             )}
@@ -1147,7 +1152,7 @@ function StreamPlayerModalInner({
               aria-expanded={isServerMenuOpen}
               aria-controls="player-server-menu"
             >
-              <ActivityIcon className="size-3.5" />
+              <ActivityIcon className={`size-3.5 ${cinema ? "desk:size-5" : ""}`} />
             </button>
 
             {/* External opener */}
