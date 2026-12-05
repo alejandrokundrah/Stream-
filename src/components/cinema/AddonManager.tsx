@@ -42,7 +42,11 @@ export function AddonManager() {
       const added = await addAddon(link);
       setLink("");
       if (added.configurationRequired) {
-        setNotice(t("{name} needs to be configured before it works. Tap Configure below.", { name: added.name }));
+        setNotice(
+          t("{name} needs to be configured before it works. Tap Configure below.", {
+            name: added.name,
+          }),
+        );
       }
     } catch (cause) {
       setError(cause instanceof Error ? t(cause.message) : t("Could not add that add-on."));
@@ -148,6 +152,9 @@ function AddonRow({ addon, first, last }: { addon: Addon; first: boolean; last: 
           <span className="block truncate text-sm font-semibold">
             {addon.name}
             {addon.version && <span className="ml-2 text-xs text-white/40">v{addon.version}</span>}
+          </span>
+          <span className="block truncate text-[11px] text-white/35">
+            {addon.base.replace(/^https?:\/\//, "").split("/")[0]}
           </span>
           {addon.description && (
             <span className="line-clamp-2 block text-xs text-white/50">{addon.description}</span>

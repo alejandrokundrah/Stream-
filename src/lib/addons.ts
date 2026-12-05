@@ -209,7 +209,9 @@ async function readManifest(base: string): Promise<Addon> {
   if (!manifest.id || !manifest.name) throw new Error("That link is not a Stremio add-on");
   const resources = toDecls(manifest);
   if (!resources.some((r) => USEFUL.includes(r.name)))
-    throw new Error("That add-on provides nothing this app can use (streams, subtitles or catalogs)");
+    throw new Error(
+      "That add-on provides nothing this app can use (streams, subtitles or catalogs)",
+    );
   const catalogs = toCatalogs(manifest);
   return {
     id: manifest.id,
@@ -232,14 +234,21 @@ export async function addAddon(input: string): Promise<Addon> {
   const base = normalizeAddonUrl(input);
   if (!/^https?:\/\//i.test(base))
     throw new Error("Enter the add-on link (https://…/manifest.json)");
-  const addon = await readManifest(base);
-  const existing = load().find((a) => a.id === addon.id);
-  const next = existing ? { ...addon, enabled: existing.enabled } : addon;
-  save(
-    existing
-      ? load().map((a) => (a.id === addon.id ? next : a))
-      : [...load(), next],
-  );
+  const fetched = await readManifest(base);
+  // An add-on is identified by its link. Configurable add-ons (one per debrid key, language or
+  // setup) all share one manifest id, so matching on that id made each new one replace the last.
+  const existing = load().find((a) => a.base === base);
+  let id = existing?.id ?? fetched.id;
+  if (!existing && load().some((a) => a.id === id)) {
+    let hash = 0;
+    for (const char of base) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    id = `${fetched.id}~${hash.toString(36)}`;
+  }
+  const addon: Addon = { ...fetched, id };
+  const next: Addon = existing
+    ? { ...addon, ...(existing.enabled === false ? { enabled: false } : {}) }
+    : addon;
+  save(existing ? load().map((a) => (a.base === base ? next : a)) : [...load(), next]);
   return next;
 }
 
@@ -396,9 +405,12 @@ export async function fetchAddonStreams(
   await Promise.all(
     addons.map(async (addon, index) => {
       try {
-        const response = await fetch(`${addon.base}/stream/${type}/${encodeURIComponent(id)}.json`, {
-          signal: AbortSignal.timeout(15000),
-        });
+        const response = await fetch(
+          `${addon.base}/stream/${type}/${encodeURIComponent(id)}.json`,
+          {
+            signal: AbortSignal.timeout(15000),
+          },
+        );
         if (!response.ok) throw new Error(String(response.status));
         const body = (await response.json()) as { streams?: RawStream[] };
         const seen = new Set<string>();
@@ -476,7 +488,10 @@ export async function fetchAddonSubtitles(
         if (!response.ok) return [];
         const body = (await response.json()) as { subtitles?: RawSubtitle[] };
         return (body.subtitles ?? [])
-          .filter((s): s is RawSubtitle & { url: string } => Boolean(s.url) && /^https?:/i.test(s.url ?? ""))
+          .filter(
+            (s): s is RawSubtitle & { url: string } =>
+              Boolean(s.url) && /^https?:/i.test(s.url ?? ""),
+          )
           .map((s) => ({
             url: s.url,
             ...(s.lang ? { lang: s.lang } : {}),
