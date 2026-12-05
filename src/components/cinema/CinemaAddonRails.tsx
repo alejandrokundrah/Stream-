@@ -81,7 +81,15 @@ export function CinemaAddonRails() {
   }, [addons]);
   const { open, busy, missing } = useOpenAddonMeta();
   const [playing, setPlaying] = useState<AddonMeta | null>(null);
-  if (!enabled || catalogs.length === 0) return null;
+  if (!enabled) return null;
+  if (catalogs.length === 0)
+    return (
+      <p role="status" className="px-5 text-[14px] text-white/50">
+        {addons.length === 0
+          ? "No add-ons installed."
+          : `Your add-ons list no catalogs (${addons.map((a) => `${a.name}: ${a.catalogs?.length ?? 0}`).join(", ")}).`}
+      </p>
+    );
 
   return (
     <>
@@ -122,15 +130,30 @@ function AddonRail({
   busy: string | null;
 }) {
   const key = catalogKey(source);
-  const { data = [] } = useQuery({
+  const {
+    data = [],
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ["addon-catalog", key],
     queryFn: () => fetchAddonCatalog(source),
     staleTime: STALE,
     retry: 0,
   });
   const items = data.slice(0, 20);
-  if (items.length === 0) return null;
   const title = `${catalogTitle(source)}${source.addon.name ? ` · ${source.addon.name}` : ""}`;
+  if (isLoading) return null;
+  if (items.length === 0)
+    return (
+      <p role="status" className="px-5 text-[13px] text-white/45">
+        {title}:{" "}
+        {error
+          ? /^\d+$/.test((error as Error).message)
+            ? `add-on answered ${(error as Error).message}`
+            : "could not be reached (offline, blocked, or the add-on does not allow browsers)"
+          : "returned nothing"}
+      </p>
+    );
 
   return (
     <section aria-label={title}>
