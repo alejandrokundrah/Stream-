@@ -15,7 +15,6 @@ import {
   useTorrentStreamingSetting,
   useTorrentUploadSetting,
 } from "../lib/torrent";
-import { confirmAction } from "../lib/confirm";
 import {
   SOUND_PACKS,
   playUiSound,
