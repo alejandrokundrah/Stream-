@@ -430,11 +430,25 @@ function TitleDetailsPage() {
     if (!autoPlayRequested || autoPlayed.current || !data || !lastResolved) return;
     if (isMature && !canAccessAdultContent()) return;
     autoPlayed.current = true;
+    // "Use my own add-ons": Continue Watching opens the add-on source picker, not a regular server.
+    if (nativePlayerOn) {
+      setAddonPicker(mediaType === "tv" ? { episode: selectedEpisode } : {});
+      return;
+    }
     setActivePlayer({
       key: PRIMARY_SERVER,
       episode: mediaType === "tv" ? selectedEpisode : undefined,
     });
-  }, [autoPlayRequested, data, lastResolved, isMature, mediaType, selectedEpisode, bypassTick]);
+  }, [
+    nativePlayerOn,
+    autoPlayRequested,
+    data,
+    lastResolved,
+    isMature,
+    mediaType,
+    selectedEpisode,
+    bypassTick,
+  ]);
 
   if (isLoading && cinema) {
     return (

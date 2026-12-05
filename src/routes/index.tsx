@@ -15,6 +15,7 @@ import {
   type LibraryEntry,
 } from "../lib/library-supabase";
 import { triggerHaptic } from "../lib/haptics";
+import { useNativePlayerEnabled } from "../lib/native-player";
 import { MobileHeader } from "../components/MobileHeader";
 import { DesktopHero } from "../components/desktop/DesktopHero";
 import { StreamPlayerModal } from "../components/StreamPlayerModal";
@@ -324,6 +325,21 @@ function StreamApp() {
   };
 
   const [activeTitle, setActiveTitle] = useState<Title | null>(null);
+  const addonsOn = useNativePlayerEnabled();
+  const goTo = useNavigate();
+  // With "Use my own add-ons" on, Watch opens the title page's add-on source picker instead of
+  // the regular server player.
+  const openPlayer = (title: Title) => {
+    if (addonsOn) {
+      void goTo({
+        to: "/title/$id/$type",
+        params: { id: String(title.id), type: title.mediaType },
+        search: { play: true },
+      });
+      return;
+    }
+    setActiveTitle(title);
+  };
   const [heroIndex, setHeroIndex] = useState(0);
   const [savedTitles, setSavedTitles] = useState<Set<string>>(new Set());
 
@@ -482,7 +498,7 @@ function StreamApp() {
           onSelect={setHeroIndex}
           onWatch={(title) => {
             triggerHaptic("medium");
-            setActiveTitle(title);
+            openPlayer(title);
           }}
           isSaved={(title) => savedTitles.has(`${title.mediaType}-${title.id}`)}
           onToggleWatchlist={toggleWatchlist}
@@ -513,7 +529,7 @@ function StreamApp() {
           onSelect={setHeroIndex}
           onWatch={(title) => {
             triggerHaptic("medium");
-            setActiveTitle(title);
+            openPlayer(title);
           }}
           isSaved={(title) => savedTitles.has(`${title.mediaType}-${title.id}`)}
           onToggleWatchlist={toggleWatchlist}
@@ -562,7 +578,7 @@ function StreamApp() {
             items={topSearches}
             onPlay={(title) => {
               triggerHaptic("medium");
-              setActiveTitle(title);
+              openPlayer(title);
             }}
           />
 
@@ -833,7 +849,9 @@ function SectionHeading({
         {children}
         {(seeMoreHref || seeMoreRail) && (
           <Link
-            {...(seeMoreRail ? { to: "/explore", search: { rail: seeMoreRail } } : { to: seeMoreHref ?? "/" })}
+            {...(seeMoreRail
+              ? { to: "/explore", search: { rail: seeMoreRail } }
+              : { to: seeMoreHref ?? "/" })}
             className="text-sm font-medium text-primary transition hover:opacity-80 desk:rounded-full desk:bg-foreground/[0.08] desk:px-5 desk:py-2.5 desk:text-foreground desk:hover:bg-foreground/[0.14] desk:hover:opacity-100"
           >
             {t("See All")}
