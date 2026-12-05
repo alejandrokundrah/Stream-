@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useNativePlayerEnabled } from "../../lib/native-player";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import {
@@ -55,6 +56,7 @@ export function useOpenAddonMeta() {
 
 /** Shelves from the viewer's catalog add-ons, under the built-in ones on Home. */
 export function CinemaAddonRails() {
+  const enabled = useNativePlayerEnabled();
   const addons = useAddons();
   // Add-ons saved by an older version learn their catalogs the first time Home opens.
   useEffect(() => {
@@ -71,7 +73,7 @@ export function CinemaAddonRails() {
       .slice(0, MAX_RAILS);
   }, [addons]);
   const { open, busy, missing } = useOpenAddonMeta();
-  if (catalogs.length === 0) return null;
+  if (!enabled || catalogs.length === 0) return null;
 
   return (
     <>
@@ -148,6 +150,7 @@ export function CinemaAddonSearch({
   type: "all" | "movie" | "tv";
 }) {
   const { t } = useTranslation();
+  const enabled = useNativePlayerEnabled();
   const addons = useAddons();
   const [typed, setTyped] = useState(query.trim());
   // Wait for a pause in typing so each keystroke does not ask every add-on.
@@ -163,7 +166,7 @@ export function CinemaAddonSearch({
     [addons, type],
   );
   const { open, busy, missing } = useOpenAddonMeta();
-  if (typed.length < 2 || catalogs.length === 0) return null;
+  if (!enabled || typed.length < 2 || catalogs.length === 0) return null;
 
   return (
     <section aria-label={t("From your add-ons")} className="mt-9 space-y-7">

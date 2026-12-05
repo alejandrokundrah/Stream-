@@ -386,9 +386,9 @@ function NativePlayerFields() {
   return (
     <>
       <Toggle
-        label={t("Use the native player")}
+        label={t("Use my own add-ons")}
         description={t(
-          "Play from your add-ons (ExoPlayer in the Android app, the browser player on the web) instead of the server players",
+          "Off: the normal STREAM+ catalog (TMDB) and its player servers. On: play from the Stremio / Nuvio add-ons you install, with add-on catalogs and subtitles",
         )}
         checked={enabled}
         onChange={setNativePlayerEnabled}
@@ -1389,11 +1389,9 @@ function SectionContent({
           <Group title={t("Skin")}>
             <SkinField />
           </Group>
-          {skin === "cinema" && (
-            <Group title={t("Native player")}>
-              <NativePlayerFields />
-            </Group>
-          )}
+          <Group title={t("Content source")}>
+            <NativePlayerFields />
+          </Group>
           <Group title={t("Sounds")}>
             <SoundFields />
           </Group>

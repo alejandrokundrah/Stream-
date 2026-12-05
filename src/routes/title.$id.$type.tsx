@@ -572,8 +572,8 @@ function TitleDetailsPage() {
         : libraryEntry,
     );
     if (mediaType === "tv") setLastWatched({ season: selectedSeason, episode: playing });
-    // Cinema skin + native player switch: pick a source from the viewer's add-ons instead.
-    if (cinema && nativePlayerOn) {
+    // "Use my own add-ons" switch: pick a source from the viewer's add-ons instead.
+    if (nativePlayerOn) {
       setAddonPicker(episode === undefined ? {} : { episode });
       return;
     }
