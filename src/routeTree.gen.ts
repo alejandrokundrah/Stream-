@@ -33,6 +33,7 @@ import { Route as TopSearchesRouteImport } from './routes/top-searches'
 import { Route as VideosRouteImport } from './routes/videos'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as ApiAccountRouteImport } from './routes/api.account'
+import { Route as ApiAddonProxyRouteImport } from './routes/api.addon-proxy'
 import { Route as ApiFrembedDomainRouteImport } from './routes/api.frembed-domain'
 import { Route as ApiHistoryRouteImport } from './routes/api.history'
 import { Route as ApiLivescoresRouteImport } from './routes/api.livescores'
@@ -170,6 +171,11 @@ const ApiAccountRoute = ApiAccountRouteImport.update({
   path: '/api/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAddonProxyRoute = ApiAddonProxyRouteImport.update({
+  id: '/api/addon-proxy',
+  path: '/api/addon-proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFrembedDomainRoute = ApiFrembedDomainRouteImport.update({
   id: '/api/frembed-domain',
   path: '/api/frembed-domain',
@@ -276,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/videos': typeof VideosRoute
   '/watchlist': typeof WatchlistRoute
   '/api/account': typeof ApiAccountRoute
+  '/api/addon-proxy': typeof ApiAddonProxyRoute
   '/api/frembed-domain': typeof ApiFrembedDomainRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/livescores': typeof ApiLivescoresRoute
@@ -318,6 +325,7 @@ export interface FileRoutesByTo {
   '/videos': typeof VideosRoute
   '/watchlist': typeof WatchlistRoute
   '/api/account': typeof ApiAccountRoute
+  '/api/addon-proxy': typeof ApiAddonProxyRoute
   '/api/frembed-domain': typeof ApiFrembedDomainRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/livescores': typeof ApiLivescoresRoute
@@ -361,6 +369,7 @@ export interface FileRoutesById {
   '/videos': typeof VideosRoute
   '/watchlist': typeof WatchlistRoute
   '/api/account': typeof ApiAccountRoute
+  '/api/addon-proxy': typeof ApiAddonProxyRoute
   '/api/frembed-domain': typeof ApiFrembedDomainRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/livescores': typeof ApiLivescoresRoute
@@ -405,6 +414,7 @@ export interface FileRouteTypes {
     | '/videos'
     | '/watchlist'
     | '/api/account'
+    | '/api/addon-proxy'
     | '/api/frembed-domain'
     | '/api/history'
     | '/api/livescores'
@@ -447,6 +457,7 @@ export interface FileRouteTypes {
     | '/videos'
     | '/watchlist'
     | '/api/account'
+    | '/api/addon-proxy'
     | '/api/frembed-domain'
     | '/api/history'
     | '/api/livescores'
@@ -489,6 +500,7 @@ export interface FileRouteTypes {
     | '/videos'
     | '/watchlist'
     | '/api/account'
+    | '/api/addon-proxy'
     | '/api/frembed-domain'
     | '/api/history'
     | '/api/livescores'
@@ -532,6 +544,7 @@ export interface RootRouteChildren {
   VideosRoute: typeof VideosRoute
   WatchlistRoute: typeof WatchlistRoute
   ApiAccountRoute: typeof ApiAccountRoute
+  ApiAddonProxyRoute: typeof ApiAddonProxyRoute
   ApiFrembedDomainRoute: typeof ApiFrembedDomainRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiLivescoresRoute: typeof ApiLivescoresRoute
@@ -720,6 +733,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/addon-proxy': {
+      id: '/api/addon-proxy'
+      path: '/api/addon-proxy'
+      fullPath: '/api/addon-proxy'
+      preLoaderRoute: typeof ApiAddonProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/frembed-domain': {
       id: '/api/frembed-domain'
       path: '/api/frembed-domain'
@@ -860,6 +880,7 @@ const rootRouteChildren: RootRouteChildren = {
   VideosRoute: VideosRoute,
   WatchlistRoute: WatchlistRoute,
   ApiAccountRoute: ApiAccountRoute,
+  ApiAddonProxyRoute: ApiAddonProxyRoute,
   ApiFrembedDomainRoute: ApiFrembedDomainRoute,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiLivescoresRoute: ApiLivescoresRoute,

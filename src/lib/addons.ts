@@ -1,3 +1,4 @@
+import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { useSyncExternalStore } from "react";
 import { tmdbFetch } from "./tmdb-client";
 
@@ -265,10 +266,34 @@ function toCatalogs(manifest: RawManifest): CatalogDecl[] {
   return out;
 }
 
+/**
+ * Reads an add-on URL. The Android app uses its native HTTP client (no CORS limits); the web app
+ * tries a direct request first and falls back to the site's own proxy, since most add-ons do not
+ * send CORS headers.
+ */
+async function addonFetch(url: string, init: { signal?: AbortSignal } = {}): Promise<Response> {
+  if (Capacitor.isNativePlatform()) {
+    const result = await CapacitorHttp.get({
+      url,
+      headers: { Accept: "application/json" },
+      connectTimeout: 12000,
+      readTimeout: 15000,
+    });
+    const body = typeof result.data === "string" ? result.data : JSON.stringify(result.data);
+    return new Response(body, { status: result.status });
+  }
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    return await fetch(`/api/addon-proxy?url=${encodeURIComponent(url)}`, init);
+  }
+}
+
 async function readManifest(base: string): Promise<Addon> {
   let response: Response;
   try {
-    response = await fetch(`${base}/manifest.json`, { signal: AbortSignal.timeout(12000) });
+    response = await addonFetch(`${base}/manifest.json`, { signal: AbortSignal.timeout(12000) });
   } catch {
     throw new Error("Could not reach that add-on. Check the link and your connection.");
   }
@@ -494,7 +519,7 @@ export async function fetchStreamsFor(
   await Promise.all(
     addons.map(async (addon, index) => {
       try {
-        const response = await fetch(
+        const response = await addonFetch(
           `${addon.base}/stream/${type}/${encodeURIComponent(id)}.json`,
           {
             signal: AbortSignal.timeout(15000),
@@ -570,7 +595,7 @@ export async function fetchAddonSubtitles(
   const lists = await Promise.all(
     addons.map(async (addon): Promise<AddonSubtitle[]> => {
       try {
-        const response = await fetch(
+        const response = await addonFetch(
           `${addon.base}/subtitles/${type}/${encodeURIComponent(id)}${extra}.json`,
           { signal: AbortSignal.timeout(12000) },
         );
@@ -779,7 +804,7 @@ export async function fetchAddonCatalog(
     extras.unshift(`genre=${encodeURIComponent(required.options[0] as string)}`);
   }
   const extraPath = extras.length ? `/${extras.join("&")}` : extra;
-  const response = await fetch(
+  const response = await addonFetch(
     `${addon.base}/catalog/${catalog.type}/${encodeURIComponent(catalog.id)}${extraPath}.json`,
     { signal: AbortSignal.timeout(15000) },
   );
