@@ -52,9 +52,14 @@ export function mergeAddons(
   const byBase = new Map<string, Addon>();
   const consider = (candidate: Addon) => {
     const current = byBase.get(candidate.base);
-    if (!current || (candidate.updatedAt ?? 0) > (current.updatedAt ?? 0)) {
+    if (!current) {
+      byBase.set(candidate.base, candidate);
+    } else if ((candidate.updatedAt ?? 0) > (current.updatedAt ?? 0)) {
       // Keep the richer local manifest data, but take the newer on/off choice.
-      byBase.set(candidate.base, current ? { ...current, ...candidate } : candidate);
+      byBase.set(candidate.base, { ...current, ...candidate });
+    } else {
+      // Not newer, but it may carry manifest data (catalogs) the account's slim copy lacks.
+      byBase.set(candidate.base, { ...candidate, ...current });
     }
   };
   const remoteList = (remote?.addons ?? []) as Addon[];

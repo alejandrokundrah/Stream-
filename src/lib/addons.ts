@@ -386,7 +386,7 @@ const REFRESH_AFTER_MS = 1000 * 60 * 60 * 6;
  * session; a failing add-on keeps what it had.
  */
 export async function refreshAddons(force = false): Promise<void> {
-  if (refreshed && !force) return;
+  if (refreshed && !force && load().every((a) => a.resources)) return;
   refreshed = true;
   const stale = load().filter(
     (a) => force || !a.resources || !a.refreshedAt || Date.now() - a.refreshedAt > REFRESH_AFTER_MS,
