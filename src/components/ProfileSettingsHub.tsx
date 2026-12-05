@@ -402,6 +402,12 @@ function NativePlayerFields() {
           <AddonManager />
         </>
       )}
+      <Link
+        to="/downloads"
+        className="mx-4 my-2 flex h-12 items-center justify-center rounded-full bg-white/[0.09] text-sm font-semibold active:scale-95"
+      >
+        {t("Downloads")}
+      </Link>
     </>
   );
 }

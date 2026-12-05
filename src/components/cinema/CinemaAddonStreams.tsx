@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Loader2, Play, X } from "lucide-react";
+import { Download, ExternalLink, Loader2, Play, X } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import {
@@ -10,6 +10,7 @@ import {
   type StreamLookup,
 } from "../../lib/addons";
 import { isNativePlayerAvailable, openInExternalPlayer, playNative } from "../../lib/native-player";
+import { isDownloadsAvailable, startDownload } from "../../lib/downloads";
 import { fetchSkipSegments, usePlayerPrefs, type SkipSegment } from "../../lib/skip-segments";
 import { WebAddonPlayer } from "./WebAddonPlayer";
 import { CinemaSheet } from "./CinemaCollections";
@@ -30,6 +31,7 @@ export function CinemaAddonStreams({
   onProgress,
   nextLabel,
   autoplayAddonId,
+  posterPath,
 }: {
   tmdbId: string;
   mediaType: "movie" | "tv";
@@ -47,6 +49,7 @@ export function CinemaAddonStreams({
   nextLabel?: string | undefined;
   /** When set, the first stream from this add-on starts by itself (continuing to a next episode). */
   autoplayAddonId?: string | undefined;
+  posterPath?: string | null | undefined;
 }) {
   const { t } = useTranslation();
   const addons = useAddons();
@@ -132,6 +135,24 @@ export function CinemaAddonStreams({
     void play(match);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lookup, autoplayAddonId]);
+
+  const download = async (stream: AddonStream) => {
+    triggerHaptic("medium");
+    try {
+      await startDownload({
+        stream,
+        title,
+        mediaId: tmdbId,
+        mediaType,
+        season,
+        episode,
+        posterPath,
+      });
+      setError(t("Download started. Find it in Settings > Downloads."));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("Could not start the download."));
+    }
+  };
 
   const external = async (stream: AddonStream) => {
     triggerHaptic("light");
@@ -229,6 +250,16 @@ export function CinemaAddonStreams({
                 <span className="block truncate text-[12px] text-white/35">{stream.addonName}</span>
               </span>
             </button>
+            {isDownloadsAvailable() && (
+              <button
+                type="button"
+                onClick={() => void download(stream)}
+                aria-label={t("Download")}
+                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/[0.1] active:scale-90"
+              >
+                <Download className="size-5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void external(stream)}

@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as ClipsRouteImport } from './routes/clips'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as DevicesRouteImport } from './routes/devices'
+import { Route as DownloadsRouteImport } from './routes/downloads'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as KidsRouteImport } from './routes/kids'
 import { Route as LiveRouteImport } from './routes/live'
@@ -72,6 +73,11 @@ const DeleteAccountRoute = DeleteAccountRouteImport.update({
 const DevicesRoute = DevicesRouteImport.update({
   id: '/devices',
   path: '/devices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DownloadsRoute = DownloadsRouteImport.update({
+  id: '/downloads',
+  path: '/downloads',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreRoute = ExploreRouteImport.update({
@@ -251,6 +257,7 @@ export interface FileRoutesByFullPath {
   '/clips': typeof ClipsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/devices': typeof DevicesRoute
+  '/downloads': typeof DownloadsRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
   '/live': typeof LiveRoute
@@ -292,6 +299,7 @@ export interface FileRoutesByTo {
   '/clips': typeof ClipsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/devices': typeof DevicesRoute
+  '/downloads': typeof DownloadsRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
   '/live': typeof LiveRoute
@@ -334,6 +342,7 @@ export interface FileRoutesById {
   '/clips': typeof ClipsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/devices': typeof DevicesRoute
+  '/downloads': typeof DownloadsRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
   '/live': typeof LiveRoute
@@ -377,6 +386,7 @@ export interface FileRouteTypes {
     | '/clips'
     | '/delete-account'
     | '/devices'
+    | '/downloads'
     | '/explore'
     | '/kids'
     | '/live'
@@ -418,6 +428,7 @@ export interface FileRouteTypes {
     | '/clips'
     | '/delete-account'
     | '/devices'
+    | '/downloads'
     | '/explore'
     | '/kids'
     | '/live'
@@ -459,6 +470,7 @@ export interface FileRouteTypes {
     | '/clips'
     | '/delete-account'
     | '/devices'
+    | '/downloads'
     | '/explore'
     | '/kids'
     | '/live'
@@ -501,6 +513,7 @@ export interface RootRouteChildren {
   ClipsRoute: typeof ClipsRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   DevicesRoute: typeof DevicesRoute
+  DownloadsRoute: typeof DownloadsRoute
   ExploreRoute: typeof ExploreRoute
   KidsRoute: typeof KidsRoute
   LiveRoute: typeof LiveRoute
@@ -572,6 +585,13 @@ declare module '@tanstack/react-router' {
       path: '/devices'
       fullPath: '/devices'
       preLoaderRoute: typeof DevicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/downloads': {
+      id: '/downloads'
+      path: '/downloads'
+      fullPath: '/downloads'
+      preLoaderRoute: typeof DownloadsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore': {
@@ -821,6 +841,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClipsRoute: ClipsRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   DevicesRoute: DevicesRoute,
+  DownloadsRoute: DownloadsRoute,
   ExploreRoute: ExploreRoute,
   KidsRoute: KidsRoute,
   LiveRoute: LiveRoute,

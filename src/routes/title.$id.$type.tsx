@@ -782,6 +782,7 @@ function TitleDetailsPage() {
                   : undefined
               }
               autoplayAddonId={addonPicker.autoplayAddonId}
+              posterPath={data.poster_path}
               onClose={() => setAddonPicker(null)}
               onFallback={() => {
                 setAddonPicker(null);
