@@ -165,6 +165,7 @@ import { SignInRequiredHost } from "../lib/auth-gate";
 import { MusicPlayerBar } from "../components/MusicPlayerBar";
 import { PwaStatus } from "../components/PwaStatus";
 import { LaunchProfileGate } from "../components/LaunchProfileGate";
+import { EpisodeAlerts } from "../components/EpisodeAlerts";
 import { installUiFeedback } from "../lib/ui-feedback";
 import { CinemaConfirmHost } from "../components/cinema/CinemaConfirmHost";
 import { InspectGuard } from "../components/InspectGuard";
@@ -219,6 +220,7 @@ function RootComponent() {
         <PwaStatus />
         <DeviceHeartbeat />
         <LaunchProfileGate />
+        <EpisodeAlerts />
         <CinemaConfirmHost />
         <AppIntro />
         <InspectGuard />
