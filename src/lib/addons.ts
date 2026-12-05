@@ -2,11 +2,45 @@ import { useSyncExternalStore } from "react";
 import { tmdbFetch } from "./tmdb-client";
 
 /**
- * A small client for the Stremio add-on protocol (https://github.com/Stremio/stremio-addon-sdk).
- * The viewer adds add-on manifest urls themselves; none are bundled. Only streams that come back
- * as a direct http(s) url can be played by the native player, so torrent-only results are skipped.
+ * A client for the Stremio add-on protocol (https://github.com/Stremio/stremio-addon-sdk), used
+ * the way Stremio and Nuvio use it: the viewer installs an add-on by its manifest link, and the
+ * app then asks each add-on only for what its manifest says it can answer — streams, subtitles
+ * and catalogs, for the content types and id prefixes it declares. None are bundled.
+ *
+ * Only streams that come back as a direct http(s) url play in the native player. Torrent-only
+ * results (an `infoHash` without a url) cannot play here and are counted, not listed.
  */
-export type Addon = { id: string; name: string; base: string; version?: string };
+export type ResourceDecl = { name: string; types?: string[]; idPrefixes?: string[] };
+
+export type CatalogExtra = { name: string; isRequired?: boolean; options?: string[] };
+export type CatalogDecl = {
+  type: string;
+  id: string;
+  name?: string;
+  extra?: CatalogExtra[];
+};
+
+export type Addon = {
+  id: string;
+  name: string;
+  base: string;
+  version?: string;
+  description?: string;
+  logo?: string;
+  /** Add-ons saved before manifests were kept have no `resources`; they are treated as stream add-ons. */
+  resources?: ResourceDecl[];
+  types?: string[];
+  idPrefixes?: string[];
+  catalogs?: CatalogDecl[];
+  /** Has a configuration page (`{base}/configure`). */
+  configurable?: boolean;
+  /** Does nothing until configured. */
+  configurationRequired?: boolean;
+  /** Turned off in Settings; kept installed. */
+  enabled?: boolean;
+  /** When the manifest was last read. */
+  refreshedAt?: number;
+};
 
 export type AddonStream = {
   addonId: string;
@@ -16,6 +50,22 @@ export type AddonStream = {
   detail: string;
   headers?: Record<string, string>;
   subtitles: { url: string; lang?: string; label?: string }[];
+  /** A link to open in the browser (Stremio's `externalUrl` or `ytId`) instead of playing. */
+  external?: boolean;
+  /** The add-on says this stream will not play in a browser; the native player is fine. */
+  notWebReady?: boolean;
+  bingeGroup?: string;
+  filename?: string;
+};
+
+export type AddonSubtitle = { url: string; lang?: string; label?: string };
+
+export type AddonMeta = {
+  id: string;
+  type: string;
+  name: string;
+  poster?: string;
+  year?: string;
 };
 
 const KEY = "streamplus:addons";
@@ -59,6 +109,10 @@ export function getAddons(): Addon[] {
   return load();
 }
 
+export function isAddonEnabled(addon: Addon): boolean {
+  return addon.enabled !== false;
+}
+
 /** "stremio://host/x/manifest.json" or "https://host/x" -> "https://host/x" */
 export function normalizeAddonUrl(input: string): string {
   let url = input.trim().replace(/^stremio:\/\//i, "https://");
@@ -66,35 +120,205 @@ export function normalizeAddonUrl(input: string): string {
   return url;
 }
 
-type Manifest = {
+type RawManifest = {
   id?: string;
   name?: string;
   version?: string;
-  resources?: (string | { name?: string })[];
+  description?: string;
+  logo?: string;
+  types?: string[];
+  idPrefixes?: string[];
+  resources?: (string | { name?: string; types?: string[]; idPrefixes?: string[] })[];
+  catalogs?: {
+    type?: string;
+    id?: string;
+    name?: string;
+    extra?: { name?: string; isRequired?: boolean; options?: string[] }[];
+    extraRequired?: string[];
+    extraSupported?: string[];
+  }[];
+  behaviorHints?: { configurable?: boolean; configurationRequired?: boolean };
 };
+
+const USEFUL = ["stream", "subtitles", "catalog"];
+
+function toDecls(manifest: RawManifest): ResourceDecl[] {
+  const out: ResourceDecl[] = [];
+  for (const raw of manifest.resources ?? []) {
+    if (typeof raw === "string") {
+      out.push({ name: raw });
+    } else if (raw?.name) {
+      out.push({
+        name: raw.name,
+        ...(Array.isArray(raw.types) ? { types: raw.types } : {}),
+        ...(Array.isArray(raw.idPrefixes) ? { idPrefixes: raw.idPrefixes } : {}),
+      });
+    }
+  }
+  // Older add-ons list `catalogs` without naming the resource.
+  if ((manifest.catalogs?.length ?? 0) > 0 && !out.some((r) => r.name === "catalog")) {
+    out.push({ name: "catalog" });
+  }
+  return out;
+}
+
+function toCatalogs(manifest: RawManifest): CatalogDecl[] {
+  const out: CatalogDecl[] = [];
+  for (const raw of manifest.catalogs ?? []) {
+    if (!raw?.type || !raw.id) continue;
+    // The older `extraRequired` / `extraSupported` lists mean the same as `extra`.
+    const extra: CatalogExtra[] = (raw.extra ?? [])
+      .filter((e) => e?.name)
+      .map((e) => ({
+        name: e.name as string,
+        ...(e.isRequired ? { isRequired: true } : {}),
+        ...(Array.isArray(e.options) ? { options: e.options } : {}),
+      }));
+    for (const name of raw.extraSupported ?? []) {
+      if (!extra.some((e) => e.name === name)) extra.push({ name });
+    }
+    for (const name of raw.extraRequired ?? []) {
+      const found = extra.find((e) => e.name === name);
+      if (found) found.isRequired = true;
+      else extra.push({ name, isRequired: true });
+    }
+    out.push({
+      type: raw.type,
+      id: raw.id,
+      ...(raw.name ? { name: raw.name } : {}),
+      ...(extra.length ? { extra } : {}),
+    });
+  }
+  return out;
+}
+
+async function readManifest(base: string): Promise<Addon> {
+  let response: Response;
+  try {
+    response = await fetch(`${base}/manifest.json`, { signal: AbortSignal.timeout(12000) });
+  } catch {
+    throw new Error("Could not reach that add-on. Check the link and your connection.");
+  }
+  if (!response.ok) throw new Error("That link did not return an add-on");
+  let manifest: RawManifest;
+  try {
+    manifest = (await response.json()) as RawManifest;
+  } catch {
+    throw new Error("That link is not a Stremio add-on");
+  }
+  if (!manifest.id || !manifest.name) throw new Error("That link is not a Stremio add-on");
+  const resources = toDecls(manifest);
+  if (!resources.some((r) => USEFUL.includes(r.name)))
+    throw new Error("That add-on provides nothing this app can use (streams, subtitles or catalogs)");
+  const catalogs = toCatalogs(manifest);
+  return {
+    id: manifest.id,
+    name: manifest.name,
+    base,
+    resources,
+    refreshedAt: Date.now(),
+    ...(manifest.version ? { version: manifest.version } : {}),
+    ...(manifest.description ? { description: manifest.description } : {}),
+    ...(manifest.logo ? { logo: manifest.logo } : {}),
+    ...(Array.isArray(manifest.types) ? { types: manifest.types } : {}),
+    ...(Array.isArray(manifest.idPrefixes) ? { idPrefixes: manifest.idPrefixes } : {}),
+    ...(catalogs.length ? { catalogs } : {}),
+    ...(manifest.behaviorHints?.configurable ? { configurable: true } : {}),
+    ...(manifest.behaviorHints?.configurationRequired ? { configurationRequired: true } : {}),
+  };
+}
 
 export async function addAddon(input: string): Promise<Addon> {
   const base = normalizeAddonUrl(input);
   if (!/^https?:\/\//i.test(base))
     throw new Error("Enter the add-on link (https://…/manifest.json)");
-  const response = await fetch(`${base}/manifest.json`, { signal: AbortSignal.timeout(12000) });
-  if (!response.ok) throw new Error("That link did not return an add-on");
-  const manifest = (await response.json()) as Manifest;
-  if (!manifest.id || !manifest.name) throw new Error("That link is not a Stremio add-on");
-  const provides = (manifest.resources ?? []).map((r) => (typeof r === "string" ? r : r?.name));
-  if (!provides.includes("stream")) throw new Error("That add-on does not provide streams");
-  const addon: Addon = {
-    id: manifest.id,
-    name: manifest.name,
-    base,
-    ...(manifest.version ? { version: manifest.version } : {}),
-  };
-  save([...load().filter((a) => a.id !== addon.id), addon]);
-  return addon;
+  const addon = await readManifest(base);
+  const existing = load().find((a) => a.id === addon.id);
+  const next = existing ? { ...addon, enabled: existing.enabled } : addon;
+  save(
+    existing
+      ? load().map((a) => (a.id === addon.id ? next : a))
+      : [...load(), next],
+  );
+  return next;
 }
 
 export function removeAddon(id: string) {
   save(load().filter((a) => a.id !== id));
+}
+
+export function setAddonEnabled(id: string, enabled: boolean) {
+  save(load().map((a) => (a.id === id ? { ...a, enabled } : a)));
+}
+
+/** Moves an add-on up or down; the order is the order its results are listed in. */
+export function moveAddon(id: string, direction: -1 | 1) {
+  const list = [...load()];
+  const index = list.findIndex((a) => a.id === id);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= list.length) return;
+  const [item] = list.splice(index, 1);
+  if (item) list.splice(target, 0, item);
+  save(list);
+}
+
+export function addonConfigureUrl(addon: Addon): string {
+  return `${addon.base}/configure`;
+}
+
+let refreshed = false;
+const REFRESH_AFTER_MS = 1000 * 60 * 60 * 6;
+
+/**
+ * Reads every installed add-on's manifest again, so add-ons saved by an older version learn
+ * their catalogs and supported types, and updated add-ons show their new catalogs. Once per
+ * session; a failing add-on keeps what it had.
+ */
+export async function refreshAddons(force = false): Promise<void> {
+  if (refreshed && !force) return;
+  refreshed = true;
+  const stale = load().filter(
+    (a) => force || !a.resources || !a.refreshedAt || Date.now() - a.refreshedAt > REFRESH_AFTER_MS,
+  );
+  if (stale.length === 0) return;
+  const updated = await Promise.all(
+    stale.map(async (addon) => {
+      try {
+        const fresh = await readManifest(addon.base);
+        return { ...fresh, id: addon.id, ...(addon.enabled === false ? { enabled: false } : {}) };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const byId = new Map<string, Addon>();
+  for (const item of updated) if (item) byId.set(item.id, item);
+  if (byId.size === 0) return;
+  save(load().map((a) => byId.get(a.id) ?? a));
+}
+
+/**
+ * Whether an add-on can answer a request, by the manifest's rules: the resource must be listed,
+ * the content type must be one it declares for that resource (or for the add-on), and if it
+ * declares id prefixes the id must start with one of them.
+ */
+export function addonSupports(
+  addon: Addon,
+  resource: "stream" | "subtitles" | "catalog" | "meta",
+  type: string,
+  id?: string,
+): boolean {
+  if (!isAddonEnabled(addon) || addon.configurationRequired) return false;
+  if (!addon.resources) return resource === "stream";
+  const decl = addon.resources.find((r) => r.name === resource);
+  if (!decl) return false;
+  const types = decl.types ?? addon.types;
+  if (types && types.length > 0 && !types.includes(type)) return false;
+  const prefixes = decl.idPrefixes ?? addon.idPrefixes;
+  if (id !== undefined && prefixes && prefixes.length > 0) {
+    return prefixes.some((prefix) => id.startsWith(prefix));
+  }
+  return true;
 }
 
 /** Add-ons identify titles by IMDb id, which TMDB provides. */
@@ -108,58 +332,302 @@ export async function resolveImdbId(
 
 type RawStream = {
   url?: string;
+  ytId?: string;
+  infoHash?: string;
+  externalUrl?: string;
   name?: string;
   title?: string;
   description?: string;
   subtitles?: { url?: string; lang?: string }[];
-  behaviorHints?: { proxyHeaders?: { request?: Record<string, string> } };
+  behaviorHints?: {
+    proxyHeaders?: { request?: Record<string, string> };
+    notWebReady?: boolean;
+    bingeGroup?: string;
+    filename?: string;
+  };
 };
 
-export type StreamLookup = { streams: AddonStream[]; addonsAsked: number; failed: number };
+export type StreamLookup = {
+  streams: AddonStream[];
+  addonsAsked: number;
+  failed: number;
+  /** Add-ons that have not answered yet. */
+  pending: number;
+  /** Torrent-only results this app cannot play. */
+  torrentsSkipped: number;
+};
 
+const tidy = (text: string) => text.replace(/\s*\n\s*/g, " · ");
+
+function streamId(
+  imdbId: string,
+  mediaType: "movie" | "tv",
+  season?: number,
+  episode?: number,
+): { type: string; id: string } {
+  return mediaType === "movie"
+    ? { type: "movie", id: imdbId }
+    : { type: "series", id: `${imdbId}:${season ?? 1}:${episode ?? 1}` };
+}
+
+/**
+ * Asks every add-on that can answer for this title for its streams. Results are reported as each
+ * add-on replies (through [onUpdate]) so the list fills in instead of waiting for the slowest.
+ */
 export async function fetchAddonStreams(
   imdbId: string,
   mediaType: "movie" | "tv",
   season?: number,
   episode?: number,
+  onUpdate?: (lookup: StreamLookup) => void,
 ): Promise<StreamLookup> {
-  const addons = load();
-  const type = mediaType === "movie" ? "movie" : "series";
-  const id = mediaType === "movie" ? imdbId : `${imdbId}:${season ?? 1}:${episode ?? 1}`;
-  let failed = 0;
-  const results = await Promise.all(
-    addons.map(async (addon): Promise<AddonStream[]> => {
+  const { type, id } = streamId(imdbId, mediaType, season, episode);
+  const addons = load().filter((a) => addonSupports(a, "stream", type, id));
+  const slots: AddonStream[][] = addons.map(() => []);
+  const state = { failed: 0, pending: addons.length, torrentsSkipped: 0 };
+  const snapshot = (): StreamLookup => ({
+    streams: slots.flat(),
+    addonsAsked: addons.length,
+    failed: state.failed,
+    pending: state.pending,
+    torrentsSkipped: state.torrentsSkipped,
+  });
+
+  await Promise.all(
+    addons.map(async (addon, index) => {
       try {
-        const response = await fetch(
-          `${addon.base}/stream/${type}/${encodeURIComponent(id)}.json`,
-          {
-            signal: AbortSignal.timeout(15000),
-          },
-        );
+        const response = await fetch(`${addon.base}/stream/${type}/${encodeURIComponent(id)}.json`, {
+          signal: AbortSignal.timeout(15000),
+        });
         if (!response.ok) throw new Error(String(response.status));
         const body = (await response.json()) as { streams?: RawStream[] };
+        const seen = new Set<string>();
         const out: AddonStream[] = [];
         for (const raw of body.streams ?? []) {
-          if (!raw.url || !/^https?:\/\//i.test(raw.url)) continue;
-          const headers = raw.behaviorHints?.proxyHeaders?.request;
+          const hints = raw.behaviorHints;
+          let url = raw.url;
+          let external = false;
+          if (!url && raw.ytId) {
+            url = `https://www.youtube.com/watch?v=${encodeURIComponent(raw.ytId)}`;
+            external = true;
+          } else if (!url && raw.externalUrl) {
+            url = raw.externalUrl;
+            external = true;
+          }
+          if (!url || !/^https?:\/\//i.test(url)) {
+            if (raw.infoHash) state.torrentsSkipped += 1;
+            continue;
+          }
+          if (seen.has(url)) continue;
+          seen.add(url);
+          const headers = hints?.proxyHeaders?.request;
+          const name = raw.name ?? addon.name;
           out.push({
             addonId: addon.id,
             addonName: addon.name,
-            url: raw.url,
-            title: (raw.name ?? addon.name).replace(/\s*\n\s*/g, " · "),
-            detail: (raw.title ?? raw.description ?? "").replace(/\s*\n\s*/g, " · "),
-            ...(headers ? { headers } : {}),
+            url,
+            title: tidy(name),
+            detail: tidy(raw.title ?? raw.description ?? ""),
             subtitles: (raw.subtitles ?? [])
               .filter((s) => s.url)
               .map((s) => ({ url: s.url as string, ...(s.lang ? { lang: s.lang } : {}) })),
+            ...(headers ? { headers } : {}),
+            ...(external ? { external: true } : {}),
+            ...(hints?.notWebReady ? { notWebReady: true } : {}),
+            ...(hints?.bingeGroup ? { bingeGroup: hints.bingeGroup } : {}),
+            ...(hints?.filename ? { filename: hints.filename } : {}),
           });
         }
-        return out;
+        slots[index] = out;
       } catch {
-        failed += 1;
+        state.failed += 1;
+      } finally {
+        state.pending -= 1;
+        onUpdate?.(snapshot());
+      }
+    }),
+  );
+  return snapshot();
+}
+
+type RawSubtitle = { id?: string; url?: string; lang?: string };
+
+/**
+ * Subtitles from the add-ons that provide them (OpenSubtitles and others), for the same title
+ * the streams were asked for. Languages come back as codes like "eng".
+ */
+export async function fetchAddonSubtitles(
+  imdbId: string,
+  mediaType: "movie" | "tv",
+  season?: number,
+  episode?: number,
+  filename?: string,
+): Promise<AddonSubtitle[]> {
+  const { type, id } = streamId(imdbId, mediaType, season, episode);
+  const addons = load().filter((a) => addonSupports(a, "subtitles", type, id));
+  const extra = filename ? `/filename=${encodeURIComponent(filename)}` : "";
+  const lists = await Promise.all(
+    addons.map(async (addon): Promise<AddonSubtitle[]> => {
+      try {
+        const response = await fetch(
+          `${addon.base}/subtitles/${type}/${encodeURIComponent(id)}${extra}.json`,
+          { signal: AbortSignal.timeout(12000) },
+        );
+        if (!response.ok) return [];
+        const body = (await response.json()) as { subtitles?: RawSubtitle[] };
+        return (body.subtitles ?? [])
+          .filter((s): s is RawSubtitle & { url: string } => Boolean(s.url) && /^https?:/i.test(s.url ?? ""))
+          .map((s) => ({
+            url: s.url,
+            ...(s.lang ? { lang: s.lang } : {}),
+            label: `${(s.lang ?? "und").toUpperCase()} · ${addon.name}`,
+          }));
+      } catch {
         return [];
       }
     }),
   );
-  return { streams: results.flat(), addonsAsked: addons.length, failed };
+  return lists.flat();
+}
+
+/** Puts the viewer's preferred language first, drops repeats, and caps the list. */
+export function arrangeSubtitles(
+  own: AddonSubtitle[],
+  fromAddons: AddonSubtitle[],
+  preferredLang: string | null,
+  limit = 40,
+): AddonSubtitle[] {
+  const preferred = (preferredLang ?? "").toLowerCase().slice(0, 2);
+  const matches = (s: AddonSubtitle) =>
+    preferred !== "" && (s.lang ?? "").toLowerCase().startsWith(preferred);
+  const seen = new Set<string>();
+  const merged: AddonSubtitle[] = [];
+  for (const s of [...own, ...fromAddons]) {
+    if (seen.has(s.url)) continue;
+    seen.add(s.url);
+    merged.push(s);
+  }
+  return [...merged.filter(matches), ...merged.filter((s) => !matches(s))].slice(0, limit);
+}
+
+// ---------------------------------------------------------------- catalogs
+
+export type CatalogRef = { addon: Addon; catalog: CatalogDecl };
+
+const catalogLabel = (c: CatalogDecl) => c.name ?? c.id;
+
+export function catalogTitle(ref: CatalogRef): string {
+  return `${catalogLabel(ref.catalog)} · ${ref.addon.name}`;
+}
+
+/** Catalogs that can be shown without the viewer typing something (no required search / extra). */
+export function browsableCatalogs(addons: Addon[]): CatalogRef[] {
+  const out: CatalogRef[] = [];
+  for (const addon of addons) {
+    for (const catalog of addon.catalogs ?? []) {
+      if (catalog.type !== "movie" && catalog.type !== "series") continue;
+      if (!addonSupports(addon, "catalog", catalog.type)) continue;
+      if ((catalog.extra ?? []).some((e) => e.isRequired)) continue;
+      out.push({ addon, catalog });
+    }
+  }
+  return out;
+}
+
+export function catalogKey(ref: CatalogRef): string {
+  return ["addon", ref.addon.id, ref.catalog.type, ref.catalog.id].join("|");
+}
+
+export function findCatalogByKey(key: string | undefined, addons: Addon[]): CatalogRef | null {
+  if (!key?.startsWith("addon|")) return null;
+  const [, addonId, type, ...rest] = key.split("|");
+  const id = rest.join("|");
+  const addon = addons.find((a) => a.id === addonId);
+  const catalog = addon?.catalogs?.find((c) => c.type === type && c.id === id);
+  return addon && catalog ? { addon, catalog } : null;
+}
+
+type RawMeta = {
+  id?: string;
+  type?: string;
+  name?: string;
+  poster?: string;
+  releaseInfo?: string;
+  year?: string | number;
+};
+
+export async function fetchAddonCatalog(
+  ref: CatalogRef,
+  options: { skip?: number; search?: string; genre?: string } = {},
+): Promise<AddonMeta[]> {
+  const extras: string[] = [];
+  if (options.search) extras.push(`search=${encodeURIComponent(options.search)}`);
+  if (options.genre) extras.push(`genre=${encodeURIComponent(options.genre)}`);
+  if (options.skip) extras.push(`skip=${options.skip}`);
+  const extra = extras.length ? `/${extras.join("&")}` : "";
+  const { addon, catalog } = ref;
+  const response = await fetch(
+    `${addon.base}/catalog/${catalog.type}/${encodeURIComponent(catalog.id)}${extra}.json`,
+    { signal: AbortSignal.timeout(15000) },
+  );
+  if (!response.ok) throw new Error(String(response.status));
+  const body = (await response.json()) as { metas?: RawMeta[] };
+  const out: AddonMeta[] = [];
+  for (const meta of body.metas ?? []) {
+    if (!meta.id || !meta.name) continue;
+    const type = meta.type ?? catalog.type;
+    if (type !== "movie" && type !== "series") continue;
+    const year = String(meta.year ?? meta.releaseInfo ?? "").match(/\d{4}/)?.[0];
+    out.push({
+      id: meta.id,
+      type,
+      name: meta.name,
+      ...(meta.poster && /^https?:/i.test(meta.poster) ? { poster: meta.poster } : {}),
+      ...(year ? { year } : {}),
+    });
+  }
+  return out;
+}
+
+/** Catalogs page with `skip`; most add-ons use 20 to 100 per page, so the next page is by count. */
+export const CATALOG_SKIP_SUPPORTED = (c: CatalogDecl) =>
+  (c.extra ?? []).some((e) => e.name === "skip");
+
+const tmdbIds = new Map<string, { id: string; type: "movie" | "tv" } | null>();
+
+/**
+ * Finds the TMDB title for a catalog item so the normal title page can open it: by IMDb id when
+ * the item has one, otherwise by name and year (Kitsu, MAL and other id schemes).
+ */
+export async function resolveMetaToTmdb(
+  meta: AddonMeta,
+): Promise<{ id: string; type: "movie" | "tv" } | null> {
+  const cached = tmdbIds.get(meta.id);
+  if (cached !== undefined) return cached;
+  const type = meta.type === "movie" ? "movie" : "tv";
+  let found: { id: string; type: "movie" | "tv" } | null = null;
+  try {
+    if (/^tt\d+/.test(meta.id)) {
+      const imdb = meta.id.split(":")[0] as string;
+      const data = await tmdbFetch<{
+        movie_results?: { id: number }[];
+        tv_results?: { id: number }[];
+      }>(`find/${imdb}`, { external_source: "imdb_id" });
+      const movie = data.movie_results?.[0];
+      const tv = data.tv_results?.[0];
+      if (type === "movie" && movie) found = { id: String(movie.id), type: "movie" };
+      else if (tv) found = { id: String(tv.id), type: "tv" };
+      else if (movie) found = { id: String(movie.id), type: "movie" };
+    } else {
+      const params: Record<string, string> = { query: meta.name };
+      if (meta.year) params[type === "movie" ? "year" : "first_air_date_year"] = meta.year;
+      const data = await tmdbFetch<{ results?: { id: number }[] }>(`search/${type}`, params);
+      const hit = data.results?.[0];
+      if (hit) found = { id: String(hit.id), type };
+    }
+  } catch {
+    found = null;
+  }
+  tmdbIds.set(meta.id, found);
+  return found;
 }

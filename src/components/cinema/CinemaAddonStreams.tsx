@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, Loader2, Play, X } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
+import { openExternal as openLink } from "../../lib/external-link";
 import { useTranslation } from "../../lib/i18n";
 import {
+  arrangeSubtitles,
   fetchAddonStreams,
+  fetchAddonSubtitles,
   resolveImdbId,
   useAddons,
   type AddonStream,
+  type AddonSubtitle,
   type StreamLookup,
 } from "../../lib/addons";
 import { isNativePlayerAvailable, openInExternalPlayer, playNative } from "../../lib/native-player";
@@ -58,6 +62,7 @@ export function CinemaAddonStreams({
   const [starting, setStarting] = useState<string | null>(null);
   const [webStream, setWebStream] = useState<AddonStream | null>(null);
   const [segments, setSegments] = useState<SkipSegment[]>([]);
+  const [addonSubs, setAddonSubs] = useState<AddonSubtitle[]>([]);
   const prefs = usePlayerPrefs();
   const autoStarted = useRef(false);
   const next = prefs.nextCard ? nextLabel : undefined;
@@ -66,6 +71,7 @@ export function CinemaAddonStreams({
     let active = true;
     setLookup(null);
     setSegments([]);
+    setAddonSubs([]);
     autoStarted.current = false;
     setError("");
     if (addons.length === 0) return;
@@ -73,8 +79,15 @@ export function CinemaAddonStreams({
       try {
         const imdb = await resolveImdbId(tmdbId, mediaType);
         if (!imdb) throw new Error(t("This title has no IMDb id, so add-ons cannot find it."));
+        // Subtitle add-ons answer on their own; they join whichever stream is played.
+        void fetchAddonSubtitles(imdb, mediaType, season, episode).then((list) => {
+          if (active) setAddonSubs(list);
+        });
         const [found, skip] = await Promise.all([
-          fetchAddonStreams(imdb, mediaType, season, episode),
+          fetchAddonStreams(imdb, mediaType, season, episode, (partial) => {
+            // The list fills in as each add-on replies.
+            if (active) setLookup(partial);
+          }),
           fetchSkipSegments(imdb, mediaType, season, episode),
         ]);
         if (!active) return;
@@ -93,8 +106,21 @@ export function CinemaAddonStreams({
 
   const play = async (stream: AddonStream) => {
     triggerHaptic("medium");
+    // Some add-ons answer with a page (a YouTube trailer, a provider's site) rather than a video.
+    if (stream.external) {
+      void openLink(stream.url);
+      return;
+    }
+    const withSubs = {
+      ...stream,
+      subtitles: arrangeSubtitles(stream.subtitles, addonSubs, prefs.subtitleLang),
+    };
     if (!isNativePlayerAvailable()) {
-      setWebStream(stream);
+      if (stream.notWebReady) {
+        setError(t("This source only plays in the Android app."));
+        return;
+      }
+      setWebStream(withSubs);
       return;
     }
     const key = stream.url;
@@ -104,7 +130,7 @@ export function CinemaAddonStreams({
         url: stream.url,
         title,
         ...(stream.headers ? { headers: stream.headers } : {}),
-        subtitles: stream.subtitles,
+        subtitles: withSubs.subtitles,
         segments,
         autoSkip: prefs.autoSkip,
         ...(next ? { nextLabel: next } : {}),
@@ -124,7 +150,7 @@ export function CinemaAddonStreams({
     }
   };
 
-  const loading = addons.length > 0 && !lookup && !error;
+  const loading = addons.length > 0 && !error && (!lookup || lookup.pending > 0);
 
   // Continuing to the next episode: start the first stream from the same add-on by itself.
   useEffect(() => {
@@ -217,11 +243,17 @@ export function CinemaAddonStreams({
           </p>
         )}
         {error && <p className="py-2 text-[15px] text-white/70">{error}</p>}
-        {lookup && lookup.streams.length === 0 && !error && (
+        {lookup && lookup.pending === 0 && lookup.streams.length === 0 && !error && (
           <p className="py-4 text-[15px] leading-relaxed text-white/60">
-            {lookup.failed === lookup.addonsAsked
-              ? t("Your add-ons did not answer.")
-              : t("Your add-ons have no direct streams for this title.")}
+            {lookup.addonsAsked === 0
+              ? t("None of your add-ons provide streams for this kind of title.")
+              : lookup.failed === lookup.addonsAsked
+                ? t("Your add-ons did not answer.")
+                : lookup.torrentsSkipped > 0
+                  ? t(
+                      "Your add-ons only found torrents. Use an add-on with a debrid service to get direct links.",
+                    )
+                  : t("Your add-ons have no direct streams for this title.")}
           </p>
         )}
         {lookup?.streams.map((stream, index) => (
@@ -238,6 +270,8 @@ export function CinemaAddonStreams({
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black">
                 {starting === stream.url ? (
                   <Loader2 className="size-5 animate-spin" />
+                ) : stream.external ? (
+                  <ExternalLink className="size-5" />
                 ) : (
                   <Play className="size-5 fill-current" />
                 )}
@@ -250,7 +284,7 @@ export function CinemaAddonStreams({
                 <span className="block truncate text-[12px] text-white/35">{stream.addonName}</span>
               </span>
             </button>
-            {isDownloadsAvailable() && (
+            {isDownloadsAvailable() && !stream.external && (
               <button
                 type="button"
                 onClick={() => void download(stream)}

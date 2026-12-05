@@ -1,0 +1,136 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { triggerHaptic } from "../../lib/haptics";
+import { useTranslation } from "../../lib/i18n";
+import {
+  browsableCatalogs,
+  catalogKey,
+  catalogTitle,
+  fetchAddonCatalog,
+  refreshAddons,
+  resolveMetaToTmdb,
+  useAddons,
+  type AddonMeta,
+  type CatalogRef,
+} from "../../lib/addons";
+import { CinemaRail, CinemaSectionHeading, CinemaSeeAll } from "./CinemaChrome";
+
+const STALE = 1000 * 60 * 30;
+const MAX_PER_ADDON = 4;
+const MAX_RAILS = 16;
+
+/**
+ * Opens a catalog item on the usual title page. Items from add-ons carry their own ids, so the
+ * matching TMDB title is looked up first; if there is none the viewer is told.
+ */
+export function useOpenAddonMeta() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!missing) return;
+    const timer = setTimeout(() => setMissing(null), 3500);
+    return () => clearTimeout(timer);
+  }, [missing]);
+
+  const open = async (meta: AddonMeta) => {
+    if (busy) return;
+    triggerHaptic("light");
+    setBusy(meta.id);
+    const found = await resolveMetaToTmdb(meta);
+    setBusy(null);
+    if (!found) {
+      setMissing(t("Could not find “{name}” to open.", { name: meta.name }));
+      return;
+    }
+    void navigate({ to: "/title/$id/$type", params: { id: found.id, type: found.type } });
+  };
+
+  return { open, busy, missing };
+}
+
+/** Shelves from the viewer's catalog add-ons, under the built-in ones on Home. */
+export function CinemaAddonRails() {
+  const addons = useAddons();
+  // Add-ons saved by an older version learn their catalogs the first time Home opens.
+  useEffect(() => {
+    void refreshAddons();
+  }, []);
+  const catalogs = useMemo(() => {
+    const perAddon = new Map<string, number>();
+    return browsableCatalogs(addons)
+      .filter((ref) => {
+        const count = perAddon.get(ref.addon.id) ?? 0;
+        perAddon.set(ref.addon.id, count + 1);
+        return count < MAX_PER_ADDON;
+      })
+      .slice(0, MAX_RAILS);
+  }, [addons]);
+  const { open, busy, missing } = useOpenAddonMeta();
+  if (catalogs.length === 0) return null;
+
+  return (
+    <>
+      {catalogs.map((source) => (
+        <AddonRail key={catalogKey(source)} source={source} onOpen={open} busy={busy} />
+      ))}
+      {missing && (
+        <p role="status" className="px-5 text-[15px] text-white/60">
+          {missing}
+        </p>
+      )}
+    </>
+  );
+}
+
+function AddonRail({
+  source,
+  onOpen,
+  busy,
+}: {
+  source: CatalogRef;
+  onOpen: (meta: AddonMeta) => void;
+  busy: string | null;
+}) {
+  const key = catalogKey(source);
+  const { data = [] } = useQuery({
+    queryKey: ["addon-catalog", key],
+    queryFn: () => fetchAddonCatalog(source),
+    staleTime: STALE,
+    retry: 0,
+  });
+  const items = data.filter((meta) => meta.poster).slice(0, 20);
+  if (items.length === 0) return null;
+
+  return (
+    <section aria-label={catalogTitle(source)}>
+      <CinemaSectionHeading
+        title={catalogTitle(source)}
+        action={<CinemaSeeAll to="/explore" rail={key} />}
+      />
+      <CinemaRail className="gap-3">
+        {items.map((meta) => (
+          <button
+            key={`${meta.type}-${meta.id}`}
+            type="button"
+            aria-label={meta.name}
+            onClick={() => onOpen(meta)}
+            className={`tv-lift block aspect-[0.7] w-[30vw] min-w-[110px] max-w-[150px] shrink-0 overflow-hidden rounded-[22px] bg-white/[0.08] transition active:scale-95 desk:w-44 desk:max-w-none ${
+              busy === meta.id ? "opacity-60" : ""
+            }`}
+          >
+            <img
+              src={meta.poster ?? ""}
+              alt=""
+              loading="lazy"
+              className="size-full object-cover object-top"
+            />
+          </button>
+        ))}
+      </CinemaRail>
+    </section>
+  );
+}

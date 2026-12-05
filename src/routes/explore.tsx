@@ -8,6 +8,8 @@ import { FeaturedCarousel, PosterRail, PosterRailSkeleton, SectionBar } from "..
 import { useAllowMature } from "../lib/mature";
 import { useTranslation } from "../lib/i18n";
 import { useProfiles } from "../lib/profiles-supabase";
+import { findCatalogByKey, useAddons } from "../lib/addons";
+import { AddonCatalogPage } from "../components/AddonCatalogPage";
 import { EXPLORE_RAILS, EXPLORE_STALE } from "../lib/explore-rails";
 import { CinemaExplore } from "../components/cinema/CinemaExplore";
 import { useCinemaSkinAnywhere as useCinemaSkin } from "../lib/skin";
@@ -23,7 +25,7 @@ import {
 
 export const Route = createFileRoute("/explore")({
   validateSearch: (search: Record<string, unknown>): { rail?: string | undefined } => ({
-    rail: typeof search["rail"] === "string" ? search["rail"].slice(0, 40) : undefined,
+    rail: typeof search["rail"] === "string" ? search["rail"].slice(0, 300) : undefined,
   }),
   head: () => ({
     meta: [
@@ -40,9 +42,13 @@ export const Route = createFileRoute("/explore")({
 function ExploreRoute() {
   const { rail: railKey } = Route.useSearch();
   const cinema = useCinemaSkin();
+  const addons = useAddons();
   const rail = findNetworkRail(railKey);
+  const addonCatalog = findCatalogByKey(railKey, addons);
   // "See All" on a Home rail (Netflix, Disney…) opens that rail's own list instead of Discover.
   if (rail) return <NetworkRailPage key={rail.key} rail={rail} />;
+  // The same for a rail from one of the viewer's catalog add-ons.
+  if (addonCatalog) return <AddonCatalogPage key={railKey} source={addonCatalog} />;
   return cinema ? <CinemaExplore /> : <ExplorePage />;
 }
 
