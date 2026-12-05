@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Play, Search, SlidersHorizontal, Star, X } from "lucide-react";
+import { CinemaAddonSearch } from "./CinemaAddonRails";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import type { LibraryEntry } from "../../lib/library-supabase";
@@ -190,6 +191,7 @@ export function CinemaSearch({
               !searching && <CinemaMessage title={`No titles matched “${trimmed}”.`} />
             )}
           </div>
+          <CinemaAddonSearch query={query} type={typeFilter} />
         </section>
       ) : (
         <div className="space-y-9">

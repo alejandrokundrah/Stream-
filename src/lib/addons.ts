@@ -534,6 +534,22 @@ export function browsableCatalogs(addons: Addon[]): CatalogRef[] {
   return out;
 }
 
+/** Catalogs that answer a typed search: they list `search` in their extras and need nothing else. */
+export function searchableCatalogs(addons: Addon[]): CatalogRef[] {
+  const out: CatalogRef[] = [];
+  for (const addon of addons) {
+    for (const catalog of addon.catalogs ?? []) {
+      if (catalog.type !== "movie" && catalog.type !== "series") continue;
+      if (!addonSupports(addon, "catalog", catalog.type)) continue;
+      const extra = catalog.extra ?? [];
+      if (!extra.some((e) => e.name === "search")) continue;
+      if (extra.some((e) => e.isRequired && e.name !== "search")) continue;
+      out.push({ addon, catalog });
+    }
+  }
+  return out;
+}
+
 export function catalogKey(ref: CatalogRef): string {
   return ["addon", ref.addon.id, ref.catalog.type, ref.catalog.id].join("|");
 }
