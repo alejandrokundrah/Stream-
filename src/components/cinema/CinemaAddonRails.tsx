@@ -84,13 +84,23 @@ export function CinemaAddonRails() {
   if (!enabled) return null;
   if (catalogs.length === 0)
     return (
-      <p role="status" className="px-5 text-[14px] text-white/50">
-        {addons.length === 0
-          ? "No add-ons installed."
-          : `Your add-ons list no catalogs (${addons.map((a) => `${a.name}: ${a.catalogs?.length ?? 0}`).join(", ")}).`}
-      </p>
+      <div role="status" className="px-5 text-[14px] text-white/50">
+        <p>
+          {addons.length === 0
+            ? "No add-ons installed."
+            : `Your add-ons list no catalogs (${addons.map((a) => `${a.name}: ${a.catalogs?.length ?? 0}`).join(", ")}).`}
+        </p>
+        {addons.length > 0 && (
+          <button
+            type="button"
+            onClick={() => void refreshAddons(true)}
+            className="mt-3 h-10 rounded-full bg-white/[0.12] px-5 text-[14px] font-semibold text-white active:scale-95"
+          >
+            Reload add-ons
+          </button>
+        )}
+      </div>
     );
-
   return (
     <>
       {catalogs.map((source) => (
