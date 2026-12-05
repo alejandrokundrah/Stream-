@@ -22,6 +22,7 @@ export function WebAddonPlayer({
   const { t } = useTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState("");
+  const [silent, setSilent] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -41,6 +42,22 @@ export function WebAddonPlayer({
       );
     };
     video.addEventListener("error", fail);
+    video.muted = false;
+    video.volume = 1;
+
+    // Many add-on files carry Dolby (AC-3/E-AC-3) or DTS audio, which browsers cannot decode:
+    // the picture plays and the sound is silently missing. Chrome reports how many audio bytes
+    // were decoded, so a few seconds into playback zero means the audio format is unsupported.
+    const silenceCheck = window.setInterval(() => {
+      const probe = video as HTMLVideoElement & {
+        webkitAudioDecodedByteCount?: number;
+        mozHasAudio?: boolean;
+      };
+      if (video.paused || video.currentTime < 3) return;
+      const noAudio = probe.webkitAudioDecodedByteCount === 0 || probe.mozHasAudio === false;
+      if (noAudio && !video.muted && video.volume > 0) setSilent(true);
+      window.clearInterval(silenceCheck);
+    }, 1500);
 
     void (async () => {
       const isHls = /\.m3u8(\?|$)/i.test(stream.url);
@@ -60,6 +77,7 @@ export function WebAddonPlayer({
 
     return () => {
       cancelled = true;
+      window.clearInterval(silenceCheck);
       video.removeEventListener("error", fail);
       hls?.destroy();
     };
@@ -95,6 +113,20 @@ export function WebAddonPlayer({
       >
         <X className="size-6" />
       </button>
+      {silent && !error && (
+        <div className="absolute inset-x-4 top-[max(1rem,env(safe-area-inset-top))] ml-14 rounded-[24px] bg-[#121212]/95 p-4 text-[14px] text-white/80">
+          {t(
+            "No sound: this file's audio format (Dolby or DTS) is not supported by the browser. Pick another source, or use the Android app.",
+          )}
+          <button
+            type="button"
+            onClick={onFailed}
+            className="mt-3 block h-11 rounded-full bg-white px-6 text-[15px] font-bold text-black active:scale-95"
+          >
+            {t("Pick another source")}
+          </button>
+        </div>
+      )}
       {error && (
         <div className="absolute inset-x-4 bottom-8 rounded-[28px] bg-[#121212] p-5 text-center">
           <p className="text-[15px] text-white/75">{error}</p>
