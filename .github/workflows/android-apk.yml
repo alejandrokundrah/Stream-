@@ -45,6 +45,16 @@ jobs:
           node scripts/prepare-mobile.mjs
           npx cap sync android
 
+      - name: Add the torrent engine (TorrServer, shipped as a native library)
+        run: |
+          base=https://github.com/YouROK/TorrServer/releases/download/MatriX.147.1
+          for pair in "arm64-v8a:TorrServer-android-arm64" "armeabi-v7a:TorrServer-android-arm7"; do
+            abi="${pair%%:*}"; file="${pair##*:}"
+            mkdir -p "android/app/src/main/jniLibs/$abi"
+            curl -fsSL "$base/$file" -o "android/app/src/main/jniLibs/$abi/libtorrserver.so"
+            chmod 755 "android/app/src/main/jniLibs/$abi/libtorrserver.so"
+          done
+
       - name: Build the debug APK
         working-directory: android
         run: |
