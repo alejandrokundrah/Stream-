@@ -61,6 +61,8 @@ export type AddonStream = {
   notWebReady?: boolean;
   bingeGroup?: string;
   filename?: string;
+  /** A torrent: `url` is only a unique label; the torrent engine makes the playable url. */
+  torrent?: { infoHash: string; fileIdx?: number; trackers: string[]; filename?: string };
 };
 
 export type AddonSubtitle = { url: string; lang?: string; label?: string };
@@ -448,6 +450,8 @@ type RawStream = {
   url?: string;
   ytId?: string;
   infoHash?: string;
+  fileIdx?: number;
+  sources?: string[];
   externalUrl?: string;
   name?: string;
   title?: string;
@@ -494,6 +498,7 @@ export async function fetchAddonStreams(
   season?: number,
   episode?: number,
   onUpdate?: (lookup: StreamLookup) => void,
+  includeTorrents = false,
 ): Promise<StreamLookup> {
   const { type, id } = streamId(imdbId, mediaType, season, episode);
   return fetchStreamsFor(type, id, onUpdate);
@@ -540,7 +545,26 @@ export async function fetchStreamsFor(
             url = raw.externalUrl;
             external = true;
           }
-          if (!url || !/^https?:\/\//i.test(url)) {
+          let torrent: AddonStream["torrent"];
+          if (!url && raw.infoHash && /^[0-9a-f]{40}$/i.test(raw.infoHash)) {
+            if (!includeTorrents) {
+              state.torrentsSkipped += 1;
+              continue;
+            }
+            const trackers = (raw.sources ?? [])
+              .map((source) => source.replace(/^tracker:/i, ""))
+              .filter((source) => /^(udp|http|https|wss?):\/\//i.test(source));
+            torrent = {
+              infoHash: raw.infoHash.toLowerCase(),
+              trackers,
+              ...(typeof raw.fileIdx === "number" ? { fileIdx: raw.fileIdx } : {}),
+              ...(hints?.filename ? { filename: hints.filename } : {}),
+            };
+            url = `magnet:?xt=urn:btih:${torrent.infoHash}${
+              torrent.fileIdx !== undefined ? `&idx=${torrent.fileIdx}` : ""
+            }`;
+          }
+          if (!url || (!torrent && !/^https?:\/\//i.test(url))) {
             if (raw.infoHash) state.torrentsSkipped += 1;
             continue;
           }
@@ -559,6 +583,7 @@ export async function fetchStreamsFor(
               .map((s) => ({ url: s.url as string, ...(s.lang ? { lang: s.lang } : {}) })),
             ...(headers ? { headers } : {}),
             ...(external ? { external: true } : {}),
+            ...(torrent ? { torrent } : {}),
             ...(hints?.notWebReady ? { notWebReady: true } : {}),
             ...(hints?.bingeGroup ? { bingeGroup: hints.bingeGroup } : {}),
             ...(hints?.filename ? { filename: hints.filename } : {}),

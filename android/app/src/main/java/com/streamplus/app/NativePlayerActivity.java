@@ -87,10 +87,12 @@ public class NativePlayerActivity extends Activity {
         }
         prefs = getSharedPreferences("native_player", MODE_PRIVATE);
 
+        // A torrent started on this device answers only once it has found peers: wait longer.
+        boolean local = args.url.startsWith("http://127.0.0.1");
         dataSourceFactory = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(15_000)
-                .setReadTimeoutMs(30_000)
+                .setConnectTimeoutMs(local ? 60_000 : 15_000)
+                .setReadTimeoutMs(local ? 120_000 : 30_000)
                 .setUserAgent(args.userAgent())
                 .setDefaultRequestProperties(args.headersWithoutUserAgent());
 

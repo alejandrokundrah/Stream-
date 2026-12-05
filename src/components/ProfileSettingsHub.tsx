@@ -10,6 +10,13 @@ import {
   type NativeEngine,
 } from "../lib/native-player";
 import {
+  setTorrentStreaming,
+  setTorrentUpload,
+  useTorrentStreamingSetting,
+  useTorrentUploadSetting,
+} from "../lib/torrent";
+import { confirmAction } from "../lib/confirm";
+import {
   SOUND_PACKS,
   playUiSound,
   setFeedbackPrefs,
@@ -383,6 +390,23 @@ function NativePlayerFields() {
   const enabled = useNativePlayerEnabled();
   const engine = useNativeEngine();
   const prefs = usePlayerPrefs();
+  const torrents = useTorrentStreamingSetting();
+  const upload = useTorrentUploadSetting();
+  const toggleTorrents = async (value: boolean) => {
+    if (!value) {
+      setTorrentStreaming(false);
+      return;
+    }
+    // Torrents connect to strangers, so the viewer says yes to that first.
+    const ok = await confirmAction({
+      title: t("Turn on torrent streaming?"),
+      detail: t(
+        "Torrents are downloaded from, and shared with, other people, who can see your IP address. Only stream content you have the right to watch.",
+      ),
+      confirmLabel: t("Turn on"),
+    });
+    if (ok) setTorrentStreaming(true);
+  };
   return (
     <>
       <Toggle
@@ -405,6 +429,22 @@ function NativePlayerFields() {
             ]}
             onChange={(value) => setNativeEngine(value as NativeEngine)}
           />
+          <Toggle
+            label={t("Stream torrents")}
+            description={t(
+              "Play add-on results that are torrents. Needs the Android app; they start after finding peers",
+            )}
+            checked={torrents}
+            onChange={(value) => void toggleTorrents(value)}
+          />
+          {torrents && (
+            <Toggle
+              label={t("Share while streaming")}
+              description={t("Upload pieces to other peers. Turning it off can make torrents slower")}
+              checked={upload}
+              onChange={setTorrentUpload}
+            />
+          )}
           <p className="px-4 pb-3 text-xs text-muted-foreground">
             {t(
               "Automatic starts in ExoPlayer and switches to mpv if a stream will not play. mpv handles more audio formats, containers and subtitles.",

@@ -37,3 +37,6 @@ supabase/.temp/
 *.njsproj
 *.sln
 *.sw?
+
+# The torrent engine binaries are downloaded by the Android workflow, not committed.
+android/app/src/main/jniLibs/

@@ -10,10 +10,23 @@ android {
         versionCode 1
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // The torrent engine and mpv are native code: ship the phone and TV ABIs only, which
+        // keeps the APK from growing by a copy of both for emulators.
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
+        }
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    packagingOptions {
+        jniLibs {
+            // libtorrserver.so is an executable the app starts, so it must be unpacked to disk,
+            // and stripping would corrupt it.
+            useLegacyPackaging = true
+            keepDebugSymbols += ['**/libtorrserver.so']
         }
     }
     buildTypes {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, Loader2, Play, X } from "lucide-react";
+import { releaseTorrent, resolveTorrentStream, useTorrentStreamingReady } from "../../lib/torrent";
 import { triggerHaptic } from "../../lib/haptics";
 import { openExternal as openLink } from "../../lib/external-link";
 import { useTranslation } from "../../lib/i18n";
@@ -70,6 +71,7 @@ export function CinemaAddonStreams({
   const [segments, setSegments] = useState<SkipSegment[]>([]);
   const [addonSubs, setAddonSubs] = useState<AddonSubtitle[]>([]);
   const prefs = usePlayerPrefs();
+  const torrentsOn = useTorrentStreamingReady();
   const autoStarted = useRef(false);
   const next = prefs.nextCard ? nextLabel : undefined;
 
@@ -101,10 +103,17 @@ export function CinemaAddonStreams({
           if (active) setAddonSubs(list);
         });
         const [found, skip] = await Promise.all([
-          fetchAddonStreams(imdb, mediaType, season, episode, (partial) => {
-            // The list fills in as each add-on replies.
-            if (active) setLookup(partial);
-          }),
+          fetchAddonStreams(
+            imdb,
+            mediaType,
+            season,
+            episode,
+            (partial) => {
+              // The list fills in as each add-on replies.
+              if (active) setLookup(partial);
+            },
+            torrentsOn,
+          ),
           fetchSkipSegments(imdb, mediaType, season, episode),
         ]);
         if (!active) return;
@@ -119,7 +128,7 @@ export function CinemaAddonStreams({
     };
     // `t` changes identity with the language only; the lookup should not re-run for it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tmdbId, mediaType, season, episode, addons.length, streamRef?.type, streamRef?.id]);
+  }, [tmdbId, mediaType, season, episode, addons.length, streamRef?.type, streamRef?.id, torrentsOn]);
 
   const play = async (stream: AddonStream) => {
     triggerHaptic("medium");
@@ -142,9 +151,17 @@ export function CinemaAddonStreams({
     }
     const key = stream.url;
     setStarting(key);
+    let torrentHash: string | null = null;
     try {
+      let playUrl = stream.url;
+      if (stream.torrent) {
+        // The torrent engine finds peers first, which can take a while.
+        const started = await resolveTorrentStream(stream.torrent, { season, episode });
+        playUrl = started.url;
+        torrentHash = started.infoHash;
+      }
       const result = await playNative({
-        url: stream.url,
+        url: playUrl,
         title,
         ...(stream.headers ? { headers: stream.headers } : {}),
         subtitles: withSubs.subtitles,
@@ -160,9 +177,14 @@ export function CinemaAddonStreams({
           addonId: stream.addonId,
         });
       }
-    } catch {
-      setError(t("The native player could not start."));
+    } catch (cause) {
+      setError(
+        stream.torrent && cause instanceof Error && cause.message
+          ? cause.message
+          : t("The native player could not start."),
+      );
     } finally {
+      if (torrentHash) releaseTorrent(torrentHash);
       setStarting(null);
     }
   };
@@ -301,7 +323,7 @@ export function CinemaAddonStreams({
                 <span className="block truncate text-[12px] text-white/35">{stream.addonName}</span>
               </span>
             </button>
-            {isDownloadsAvailable() && !stream.external && !streamRef && (
+            {isDownloadsAvailable() && !stream.external && !stream.torrent && !streamRef && (
               <button
                 type="button"
                 onClick={() => void download(stream)}
@@ -311,6 +333,7 @@ export function CinemaAddonStreams({
                 <Download className="size-5" />
               </button>
             )}
+            {!stream.torrent && (
             <button
               type="button"
               onClick={() => void external(stream)}
@@ -321,6 +344,7 @@ export function CinemaAddonStreams({
             >
               <ExternalLink className="size-5" />
             </button>
+            )}
           </div>
         ))}
       </div>
