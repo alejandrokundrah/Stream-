@@ -66,8 +66,6 @@ final class PlayerControls {
     private final TextView timeText;
     private final TextView durationText;
     private final SeekBar seekBar;
-    private final TextView speedPill;
-    private final TextView fitPill;
     private boolean userSeeking = false;
     private final Runnable hide = () -> setVisible(false);
 
@@ -163,8 +161,8 @@ final class PlayerControls {
         LinearLayout options = new LinearLayout(context);
         options.setOrientation(LinearLayout.HORIZONTAL);
         options.setGravity(Gravity.END);
-        speedPill = pill("1×", v -> speedPill.setText(host.cycleSpeed()));
-        fitPill = pill("Fit", v -> fitPill.setText(host.cycleFit()));
+        TextView speedPill = pill("1×", v -> ((TextView) v).setText(host.cycleSpeed()));
+        TextView fitPill = pill("Fit", v -> ((TextView) v).setText(host.cycleFit()));
         options.addView(pill("Audio", v -> host.chooseTracks(false)), pillParams());
         options.addView(pill("Subtitles", v -> host.chooseTracks(true)), pillParams());
         options.addView(speedPill, pillParams());
