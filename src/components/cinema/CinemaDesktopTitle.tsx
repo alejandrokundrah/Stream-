@@ -345,10 +345,12 @@ export function CinemaDesktopTitle({
                           </span>
                           <span className="flex min-w-0 flex-1 flex-col justify-center py-1 pr-3">
                             <span className="flex items-center justify-between gap-3">
-                              <span className="text-[13px] font-bold uppercase tracking-wide text-white/55">
-                                {t("Episode {n}", { n: episode.episode_number })}
+                              <span className="flex min-w-0 items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-white/55">
+                                <span className="truncate">
+                                  {t("Episode {n}", { n: episode.episode_number })}
+                                </span>
                                 {lastWatchedEpisode === episode.episode_number && (
-                                  <span className="ml-2 rounded-full bg-white/15 px-2 py-0.5 text-[10px] normal-case tracking-normal text-white">
+                                  <span className="shrink-0 whitespace-nowrap rounded-full bg-white/15 px-2 py-0.5 text-[10px] normal-case tracking-normal text-white">
                                     {t("Last watched")}
                                   </span>
                                 )}

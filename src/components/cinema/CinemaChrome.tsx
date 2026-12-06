@@ -100,11 +100,14 @@ export function CinemaBell() {
 /** Section title row: "Continue Watching ........ See All >". */
 export function CinemaSectionHeading({ title, action }: { title: string; action?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between px-5">
-      <h2 className="text-[26px] font-semibold leading-tight tracking-tight text-white/60 desk:text-[28px]">
+    <div className="flex items-center justify-between gap-3 px-5">
+      <h2
+        title={title}
+        className="min-w-0 truncate text-[26px] font-semibold leading-tight tracking-tight text-white/60 desk:text-[28px]"
+      >
         {title}
       </h2>
-      {action}
+      {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
     </div>
   );
 }
@@ -174,7 +177,7 @@ export function CinemaSeeAll({
       to={rail ? "/explore" : to}
       {...(rail ? { search: { rail } } : {})}
       onClick={() => triggerHaptic("light")}
-      className="flex items-center gap-1 text-[17px] font-semibold text-white transition active:opacity-60"
+      className="flex items-center gap-1 whitespace-nowrap text-[17px] font-semibold text-white transition active:opacity-60"
     >
       {t("See All")}
       <ChevronRight className="size-5" strokeWidth={2.4} />

@@ -390,10 +390,10 @@ export function CinemaTitle({
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col justify-center">
                           <span className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wide text-white/55">
-                              {label}
+                            <span className="flex min-w-0 items-center gap-2 text-[12px] font-bold uppercase tracking-wide text-white/55">
+                              <span className="truncate">{label}</span>
                               {lastWatchedEpisode === episode.episode_number && (
-                                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal text-black">
+                                <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal text-black">
                                   {t("Last watched")}
                                 </span>
                               )}
