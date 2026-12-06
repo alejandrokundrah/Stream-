@@ -143,7 +143,6 @@ function AddonRail({
   const {
     data = [],
     isLoading,
-    error,
   } = useQuery({
     queryKey: ["addon-catalog", key],
     queryFn: () => fetchAddonCatalog(source),
@@ -151,19 +150,14 @@ function AddonRail({
     retry: 0,
   });
   const items = data.slice(0, 20);
-  const title = `${catalogTitle(source)}${source.addon.name ? ` · ${source.addon.name}` : ""}`;
+  const base = catalogTitle(source);
+  const title =
+    source.addon.name && !base.toLowerCase().includes(source.addon.name.toLowerCase())
+      ? `${base} · ${source.addon.name}`
+      : base;
   if (isLoading) return null;
-  if (items.length === 0)
-    return (
-      <p role="status" className="px-5 text-[13px] text-white/45">
-        {title}:{" "}
-        {error
-          ? /^\d+$/.test((error as Error).message)
-            ? `add-on answered ${(error as Error).message}`
-            : "could not be reached (offline, blocked, or the add-on does not allow browsers)"
-          : "returned nothing"}
-      </p>
-    );
+  // A catalog that fails or is empty simply does not show; no error text between the rails.
+  if (items.length === 0) return null;
 
   return (
     <section aria-label={title}>
