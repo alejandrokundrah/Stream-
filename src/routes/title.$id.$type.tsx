@@ -222,6 +222,7 @@ function TitleDetailsPage() {
   const [addonPicker, setAddonPicker] = useState<{
     episode?: number;
     autoplayAddonId?: string;
+    resume?: boolean;
   } | null>(null);
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
@@ -432,7 +433,9 @@ function TitleDetailsPage() {
     autoPlayed.current = true;
     // "Use my own add-ons": Continue Watching opens the add-on source picker, not a regular server.
     if (nativePlayerOn) {
-      setAddonPicker(mediaType === "tv" ? { episode: selectedEpisode } : {});
+      setAddonPicker(
+        mediaType === "tv" ? { episode: selectedEpisode, resume: true } : { resume: true },
+      );
       return;
     }
     setActivePlayer({
@@ -796,6 +799,7 @@ function TitleDetailsPage() {
                   : undefined
               }
               autoplayAddonId={addonPicker.autoplayAddonId}
+              resume={addonPicker.resume === true}
               posterPath={data.poster_path}
               onClose={() => setAddonPicker(null)}
               onFallback={() => {

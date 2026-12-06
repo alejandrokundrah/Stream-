@@ -19,6 +19,7 @@ import {
 import { isNativePlayerAvailable, openInExternalPlayer, playNative } from "../../lib/native-player";
 import { isDownloadsAvailable, startDownload } from "../../lib/downloads";
 import { fetchSkipSegments, usePlayerPrefs, type SkipSegment } from "../../lib/skip-segments";
+import { loadLastSource, saveLastSource } from "../../lib/last-source";
 import { WebAddonPlayer } from "./WebAddonPlayer";
 import { CinemaSheet } from "./CinemaCollections";
 
@@ -41,6 +42,7 @@ export function CinemaAddonStreams({
   posterPath,
   streamRef,
   hideFallback,
+  resume,
 }: {
   tmdbId?: string;
   mediaType?: "movie" | "tv";
@@ -62,6 +64,8 @@ export function CinemaAddonStreams({
   /** A live channel or event: look streams up by the add-on item's own type and id (no TMDB title). */
   streamRef?: { type: string; id: string } | undefined;
   hideFallback?: boolean;
+  /** Continue watching: start the source this title was last played from, without asking. */
+  resume?: boolean;
 }) {
   const { t } = useTranslation();
   const addons = useAddons();
@@ -153,6 +157,24 @@ export function CinemaAddonStreams({
     }
     const key = stream.url;
     setStarting(key);
+    const remembered =
+      tmdbId && mediaType && !streamRef ? loadLastSource(tmdbId, mediaType, season, episode) : null;
+    const startAt =
+      resume && remembered && remembered.url === stream.url && remembered.position > 30
+        ? remembered.position
+        : 0;
+    const remember = (position: number, duration: number) => {
+      if (!tmdbId || !mediaType || streamRef) return;
+      const finished = duration > 0 && position / duration > 0.95;
+      saveLastSource(tmdbId, mediaType, season, episode, {
+        addonId: stream.addonId,
+        url: stream.url,
+        title: stream.title,
+        ...(stream.detail ? { detail: stream.detail } : {}),
+        position: finished ? 0 : Math.floor(position),
+      });
+    };
+    remember(startAt, 0);
     let torrentHash: string | null = null;
     try {
       let playUrl = stream.url;
@@ -169,8 +191,10 @@ export function CinemaAddonStreams({
         subtitles: withSubs.subtitles,
         segments,
         autoSkip: prefs.autoSkip,
+        ...(startAt > 0 ? { startSeconds: startAt } : {}),
         ...(next ? { nextLabel: next } : {}),
       });
+      remember(result.positionSeconds ?? 0, result.durationSeconds ?? 0);
       if (result.error) {
         setError(t("Playback failed. Try another source."));
       } else {
@@ -202,6 +226,26 @@ export function CinemaAddonStreams({
     void play(match);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lookup, autoplayAddonId]);
+
+  // Continue watching: start the source this title was last played from, without asking.
+  useEffect(() => {
+    if (!resume || autoplayAddonId || autoStarted.current || !lookup || !tmdbId || !mediaType) return;
+    const saved = loadLastSource(tmdbId, mediaType, season, episode);
+    if (!saved) return;
+    const exact =
+      lookup.streams.find((s) => s.addonId === saved.addonId && s.url === saved.url) ??
+      lookup.streams.find(
+        (s) =>
+          s.addonId === saved.addonId && s.title === saved.title && (s.detail ?? "") === (saved.detail ?? ""),
+      );
+    // Links can change between visits; once every add-on has answered, settle for the same add-on.
+    const match =
+      exact ?? (lookup.pending === 0 ? lookup.streams.find((s) => s.addonId === saved.addonId) : undefined);
+    if (!match) return;
+    autoStarted.current = true;
+    void play(match);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookup, resume]);
 
   const download = async (stream: AddonStream) => {
     triggerHaptic("medium");
