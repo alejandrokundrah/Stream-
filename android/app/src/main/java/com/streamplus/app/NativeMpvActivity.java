@@ -780,6 +780,7 @@ public class NativeMpvActivity extends Activity
         seekBar = new SeekBar(this);
         seekBar.setMax(1000);
         seekBar.setFocusable(true);
+        PlayerControls.style(this, seekBar);
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
@@ -800,7 +801,7 @@ public class NativeMpvActivity extends Activity
             }
         });
         seekRow.addView(timeText);
-        seekRow.addView(seekBar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        seekRow.addView(seekBar, new LinearLayout.LayoutParams(0, dp(28), 1f));
         seekRow.addView(durationText);
         bottom.addView(seekRow);
 
@@ -868,9 +869,9 @@ public class NativeMpvActivity extends Activity
     private TextView label(String text) {
         TextView view = new TextView(this);
         view.setText(text);
-        view.setTextColor(Color.WHITE);
-        view.setTextSize(13);
-        view.setMinWidth(dp(48));
+        view.setTextColor(0xCCFFFFFF);
+        view.setTextSize(12);
+        view.setMinWidth(dp(44));
         view.setGravity(Gravity.CENTER);
         return view;
     }

@@ -137,9 +137,7 @@ final class PlayerControls {
         seekBar = new SeekBar(context);
         seekBar.setMax(1000);
         seekBar.setFocusable(true);
-        seekBar.setProgressTintList(ColorStateList.valueOf(Color.WHITE));
-        seekBar.setThumbTintList(ColorStateList.valueOf(Color.WHITE));
-        seekBar.setProgressBackgroundTintList(ColorStateList.valueOf(0x40FFFFFF));
+        style(context, seekBar);
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
@@ -160,7 +158,7 @@ final class PlayerControls {
             }
         });
         seekRow.addView(timeText);
-        seekRow.addView(seekBar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        seekRow.addView(seekBar, new LinearLayout.LayoutParams(0, dp(28), 1f));
         seekRow.addView(durationText);
         bottom.addView(seekRow);
 
@@ -206,6 +204,41 @@ final class PlayerControls {
         tapLayer.setOnTouchListener((v, event) -> gestures.onTouchEvent(event));
         update();
         setVisible(true);
+    }
+
+    /** A slim rounded track with a small round thumb, instead of the stock chunky seek bar. */
+    static void style(Context context, SeekBar bar) {
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int track = Math.round(3 * density);
+        final int height = Math.round(28 * density);
+        final int inset = (height - track) / 2;
+
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(0x40FFFFFF);
+        background.setCornerRadius(track);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(Color.WHITE);
+        fill.setCornerRadius(track);
+        android.graphics.drawable.ClipDrawable clip = new android.graphics.drawable.ClipDrawable(
+                fill, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL);
+        android.graphics.drawable.LayerDrawable layers =
+                new android.graphics.drawable.LayerDrawable(new Drawable[] {background, clip});
+        layers.setId(0, android.R.id.background);
+        layers.setId(1, android.R.id.progress);
+        layers.setLayerInset(0, 0, inset, 0, inset);
+        layers.setLayerInset(1, 0, inset, 0, inset);
+        bar.setProgressDrawable(layers);
+
+        GradientDrawable thumb = new GradientDrawable();
+        thumb.setShape(GradientDrawable.OVAL);
+        thumb.setColor(Color.WHITE);
+        int size = Math.round(12 * density);
+        thumb.setSize(size, size);
+        bar.setThumb(thumb);
+        bar.setThumbOffset(0);
+        bar.setSplitTrack(false);
+        bar.setPadding(Math.round(8 * density), 0, Math.round(8 * density), 0);
+        bar.setMinimumHeight(height);
     }
 
     boolean isShown() {
@@ -358,9 +391,9 @@ final class PlayerControls {
     private TextView label(String text) {
         TextView view = new TextView(context);
         view.setText(text);
-        view.setTextColor(Color.WHITE);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        view.setMinWidth(dp(48));
+        view.setTextColor(0xCCFFFFFF);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        view.setMinWidth(dp(44));
         view.setGravity(Gravity.CENTER);
         return view;
     }
