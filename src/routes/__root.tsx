@@ -166,6 +166,7 @@ import { MusicPlayerBar } from "../components/MusicPlayerBar";
 import { PwaStatus } from "../components/PwaStatus";
 import { LaunchProfileGate } from "../components/LaunchProfileGate";
 import { AddonSync } from "../components/AddonSync";
+import { OfflineGate } from "../components/OfflineGate";
 import { EpisodeAlerts } from "../components/EpisodeAlerts";
 import { installUiFeedback } from "../lib/ui-feedback";
 import { CinemaConfirmHost } from "../components/cinema/CinemaConfirmHost";
@@ -221,6 +222,7 @@ function RootComponent() {
         <PwaStatus />
         <DeviceHeartbeat />
         <LaunchProfileGate />
+        <OfflineGate />
         <EpisodeAlerts />
         <AddonSync />
         <CinemaConfirmHost />
