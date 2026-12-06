@@ -668,7 +668,7 @@ public class NativeMpvActivity extends Activity
         if (oval) {
             drawable.setShape(GradientDrawable.OVAL);
         } else {
-            drawable.setCornerRadius(dp(22));
+            drawable.setCornerRadius(dp(40));
         }
         return drawable;
     }
@@ -676,9 +676,17 @@ public class NativeMpvActivity extends Activity
     /** Dim by default, brighter when pressed or focused (a TV remote's focus shows on it). */
     private Drawable buttonBackground(boolean oval) {
         StateListDrawable states = new StateListDrawable();
-        states.addState(new int[] {android.R.attr.state_focused}, shape(0x88FFFFFF, oval));
+        states.addState(new int[] {android.R.attr.state_focused}, shape(0xFFFFFFFF, oval));
         states.addState(new int[] {android.R.attr.state_pressed}, shape(0x66FFFFFF, oval));
-        states.addState(new int[] {}, shape(0x33FFFFFF, oval));
+        states.addState(new int[] {}, shape(0x2EFFFFFF, oval));
+        return states;
+    }
+
+    /** The play button is white with a black glyph, like the app's own. */
+    private Drawable playBackground() {
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_pressed}, shape(0xCCFFFFFF, true));
+        states.addState(new int[] {}, shape(0xFFFFFFFF, true));
         return states;
     }
 
@@ -710,7 +718,7 @@ public class NativeMpvActivity extends Activity
         root.addView(spinner, new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER));
 
         FrameLayout overlay = new FrameLayout(this);
-        overlay.setBackgroundColor(0x66000000);
+        overlay.setBackgroundColor(0x80000000);
         controls = overlay;
         root.addView(overlay, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -741,6 +749,8 @@ public class NativeMpvActivity extends Activity
         middle.setGravity(Gravity.CENTER);
         TextView back = button("−10", 16, true, v -> seekByMs(-10_000));
         playButton = button("▶", 26, true, v -> togglePause());
+        playButton.setTextColor(Color.BLACK);
+        playButton.setBackground(playBackground());
         TextView forward = button("+10", 16, true, v -> seekByMs(10_000));
         LinearLayout.LayoutParams small = new LinearLayout.LayoutParams(dp(56), dp(56));
         LinearLayout.LayoutParams big = new LinearLayout.LayoutParams(dp(72), dp(72));

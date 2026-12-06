@@ -1,6 +1,7 @@
 package com.streamplus.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -8,11 +9,10 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -24,6 +24,8 @@ import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.PlaybackParameters;
+import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
@@ -37,6 +39,7 @@ import androidx.media3.ui.PlayerView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Full-screen ExoPlayer (Media3) used by the Cinema skin's "native player" option. It plays a
@@ -57,6 +60,9 @@ public class NativePlayerActivity extends Activity {
     private DefaultHttpDataSource.Factory dataSourceFactory;
     private MediaItem mediaItem;
     private SkipOverlay skipOverlay;
+    private PlayerControls controls;
+    private int speedIndex = 2;
+    private int fitIndex = 0;
     private SharedPreferences prefs;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String errorMessage;
@@ -65,10 +71,19 @@ public class NativePlayerActivity extends Activity {
     private boolean userAgentRetried = false;
     private boolean finishing = false;
 
+    private static final float[] SPEEDS = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f};
+    private static final String[] FIT_LABELS = {"Fit", "Fill", "Zoom"};
+    private static final int[] FIT_MODES = {
+        androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT,
+        androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+        androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
+    };
+
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
             if (skipOverlay != null) skipOverlay.tick();
+            if (controls != null) controls.update();
             handler.postDelayed(this, 500);
         }
     };
@@ -147,34 +162,20 @@ public class NativePlayerActivity extends Activity {
             @Override
             public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_ENDED) finishWithResult();
+                if (controls != null) controls.update();
             }
         });
 
         playerView = new PlayerView(this);
         playerView.setPlayer(player);
-        playerView.setShowSubtitleButton(true);
+        // The app's own controls (PlayerControls) replace the stock ones.
+        playerView.setUseController(false);
         playerView.setKeepScreenOn(true);
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         root.addView(playerView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-        TextView close = new TextView(this);
-        close.setText("✕");
-        close.setTextColor(Color.WHITE);
-        close.setTextSize(20);
-        close.setGravity(Gravity.CENTER);
-        close.setBackgroundColor(0x66000000);
-        close.setOnClickListener(v -> finishWithResult());
-        int size = (int) (48 * getResources().getDisplayMetrics().density);
-        FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.START);
-        int margin = (int) (16 * getResources().getDisplayMetrics().density);
-        closeParams.setMargins(margin, margin, 0, 0);
-        root.addView(close, closeParams);
-        // The close button follows the controller: visible only while the controls are.
-        playerView.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) visibility ->
-                close.setVisibility(visibility == View.VISIBLE ? View.VISIBLE : View.GONE));
 
         skipOverlay = new SkipOverlay(this, root, args, new SkipOverlay.Host() {
             @Override
@@ -196,6 +197,68 @@ public class NativePlayerActivity extends Activity {
             public void onPlayNext() {
                 playNext = true;
                 finishWithResult();
+            }
+        });
+
+        controls = new PlayerControls(this, root, args.title, new PlayerControls.Host() {
+            @Override
+            public boolean isPlaying() {
+                return player != null && player.getPlayWhenReady()
+                        && player.getPlaybackState() != Player.STATE_ENDED;
+            }
+
+            @Override
+            public boolean isLoading() {
+                return player != null && player.getPlayWhenReady()
+                        && (player.getPlaybackState() == Player.STATE_BUFFERING
+                                || player.getPlaybackState() == Player.STATE_IDLE);
+            }
+
+            @Override
+            public long positionMs() {
+                return player == null ? 0L : Math.max(0L, player.getCurrentPosition());
+            }
+
+            @Override
+            public long durationMs() {
+                long duration = player == null ? 0L : player.getDuration();
+                return duration < 0 ? 0L : duration;
+            }
+
+            @Override
+            public void togglePause() {
+                if (player == null) return;
+                player.setPlayWhenReady(!player.getPlayWhenReady());
+                controls.update();
+            }
+
+            @Override
+            public void seekToMs(long positionMs) {
+                if (player != null) player.seekTo(positionMs);
+            }
+
+            @Override
+            public void close() {
+                finishWithResult();
+            }
+
+            @Override
+            public void chooseTracks(boolean subtitles) {
+                showTrackDialog(subtitles);
+            }
+
+            @Override
+            public String cycleSpeed() {
+                speedIndex = (speedIndex + 1) % SPEEDS.length;
+                if (player != null) player.setPlaybackParameters(new PlaybackParameters(SPEEDS[speedIndex]));
+                return SPEEDS[speedIndex] + "×";
+            }
+
+            @Override
+            public String cycleFit() {
+                fitIndex = (fitIndex + 1) % FIT_MODES.length;
+                playerView.setResizeMode(FIT_MODES[fitIndex]);
+                return FIT_LABELS[fitIndex];
             }
         });
 
@@ -271,6 +334,73 @@ public class NativePlayerActivity extends Activity {
             cause = cause.getCause();
         }
         return -1;
+    }
+
+    private void showTrackDialog(final boolean subtitles) {
+        if (player == null) return;
+        final int type = subtitles ? C.TRACK_TYPE_TEXT : C.TRACK_TYPE_AUDIO;
+        final List<Tracks.Group> groups = new ArrayList<>();
+        final List<Integer> indexes = new ArrayList<>();
+        final List<String> labels = new ArrayList<>();
+        boolean textOff = player.getTrackSelectionParameters().disabledTrackTypes.contains(C.TRACK_TYPE_TEXT);
+        int checked = subtitles && !textOff ? -1 : 0;
+        if (subtitles) {
+            groups.add(null);
+            indexes.add(-1);
+            labels.add("Off");
+        }
+        for (Tracks.Group group : player.getCurrentTracks().getGroups()) {
+            if (group.getType() != type) continue;
+            for (int i = 0; i < group.length; i++) {
+                if (!group.isTrackSupported(i)) continue;
+                androidx.media3.common.Format format = group.getTrackFormat(i);
+                String name = format.label;
+                if (name == null || name.isEmpty()) {
+                    if (format.language != null && !"und".equals(format.language)) {
+                        name = new Locale(format.language).getDisplayLanguage();
+                    }
+                }
+                if (name == null || name.isEmpty()) name = (subtitles ? "Subtitles " : "Audio ") + (labels.size() + 1);
+                if (!subtitles && format.channelCount > 2) name += " · " + format.channelCount + " ch";
+                if (group.isTrackSelected(i) && !(subtitles && textOff)) checked = labels.size();
+                groups.add(group);
+                indexes.add(i);
+                labels.add(name);
+            }
+        }
+        if (labels.isEmpty() || (labels.size() == 1 && subtitles)) {
+            labels.clear();
+            labels.add(subtitles ? "No subtitles in this video" : "No other audio");
+            checked = -1;
+        }
+        controls.hold();
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(subtitles ? "Subtitles" : "Audio")
+                .setSingleChoiceItems(labels.toArray(new String[0]), checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which >= groups.size() || player == null) return;
+                    TrackSelectionParameters.Builder builder = player.getTrackSelectionParameters().buildUpon();
+                    Tracks.Group group = groups.get(which);
+                    if (group == null) {
+                        builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true);
+                    } else {
+                        builder.setTrackTypeDisabled(type, false)
+                                .setOverrideForType(new TrackSelectionOverride(
+                                        group.getMediaTrackGroup(), indexes.get(which)));
+                    }
+                    player.setTrackSelectionParameters(builder.build());
+                })
+                .setOnDismissListener(dialog -> {
+                    if (controls != null) controls.scheduleHide();
+                    hideSystemBars();
+                })
+                .show();
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (controls != null && controls.onKey(event)) return true;
+        return super.dispatchKeyEvent(event);
     }
 
     private void rememberTracks(Tracks tracks) {
