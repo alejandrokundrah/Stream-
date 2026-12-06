@@ -60,7 +60,21 @@ public class NativePlayerPlugin extends Plugin {
             return;
         }
         Intent view = new Intent(Intent.ACTION_VIEW);
-        view.setDataAndType(android.net.Uri.parse(url), "video/*");
+        android.net.Uri uri = android.net.Uri.parse(url);
+        if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
+            // Another app cannot open a private file path; give it a shared link to the file.
+            try {
+                uri = androidx.core.content.FileProvider.getUriForFile(
+                        getContext(), getContext().getPackageName() + ".fileprovider",
+                        new java.io.File(uri.getPath()));
+            } catch (Exception error) {
+                call.reject("Could not share this file");
+                return;
+            }
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            view.setClipData(android.content.ClipData.newRawUri("video", uri));
+        }
+        view.setDataAndType(uri, "video/*");
         String title = call.getString("title");
         if (title != null) view.putExtra("title", title);
         Intent chooser = Intent.createChooser(view, title == null ? "Open with" : title);

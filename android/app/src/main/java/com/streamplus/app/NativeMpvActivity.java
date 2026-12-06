@@ -714,6 +714,11 @@ public class NativeMpvActivity extends Activity
         root.addView(surfaceView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
+        final View tapLayer = new View(this);
+        tapLayer.setClickable(true);
+        root.addView(tapLayer, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
         spinner = new ProgressBar(this);
         root.addView(spinner, new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER));
 
@@ -857,7 +862,7 @@ public class NativeMpvActivity extends Activity
                 return true;
             }
         });
-        root.setOnTouchListener((v, event) -> gestures.onTouchEvent(event));
+        tapLayer.setOnTouchListener((v, event) -> gestures.onTouchEvent(event));
     }
 
     private TextView label(String text) {

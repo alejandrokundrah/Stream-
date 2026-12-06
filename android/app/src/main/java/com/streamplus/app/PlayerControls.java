@@ -73,6 +73,12 @@ final class PlayerControls {
         this.context = context;
         this.host = host;
 
+        // A full-screen layer under the controls that catches every tap on the picture.
+        final View tapLayer = new View(context);
+        tapLayer.setClickable(true);
+        root.addView(tapLayer, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
         spinner = new ProgressBar(context);
         spinner.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
         root.addView(spinner, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER));
@@ -197,7 +203,7 @@ final class PlayerControls {
                 return true;
             }
         });
-        root.setOnTouchListener((v, event) -> gestures.onTouchEvent(event));
+        tapLayer.setOnTouchListener((v, event) -> gestures.onTouchEvent(event));
         update();
         setVisible(true);
     }

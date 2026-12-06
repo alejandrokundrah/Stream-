@@ -262,6 +262,7 @@ public class NativePlayerActivity extends Activity {
             }
         });
 
+        if (skipOverlay != null) skipOverlay.bringToFront();
         setContentView(root);
         hideSystemBars();
 

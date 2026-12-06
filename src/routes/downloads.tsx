@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Download, Loader2, Play, RotateCcw, Trash2 } from "lucide-react";
+import { Download, ExternalLink, Loader2, Play, RotateCcw, Trash2 } from "lucide-react";
 import { CinemaAppBar, CinemaMessage } from "../components/cinema/CinemaChrome";
 import { confirmAction } from "../lib/confirm";
 import { triggerHaptic } from "../lib/haptics";
@@ -15,7 +15,7 @@ import {
   useDownloadRecords,
   type DownloadRecord,
 } from "../lib/downloads";
-import { playNative } from "../lib/native-player";
+import { openInExternalPlayer, playNative } from "../lib/native-player";
 
 export const Route = createFileRoute("/downloads")({
   head: () => ({
@@ -46,6 +46,18 @@ function DownloadsPage() {
       });
     } catch {
       setError(t("Could not play this download."));
+    }
+  };
+
+  const openElsewhere = async (record: DownloadRecord) => {
+    const item = live.get(record.dmId);
+    if (!item?.uri) return;
+    triggerHaptic("light");
+    setError("");
+    try {
+      await openInExternalPlayer(item.uri, record.title);
+    } catch {
+      setError(t("No video app found to open this."));
     }
   };
 
@@ -142,7 +154,18 @@ function DownloadsPage() {
                       >
                         <Play className="size-5 fill-current" />
                       </button>
-                    ) : state === "failed" || state === "missing" ? (
+                    ) : null}
+                    {done ? (
+                      <button
+                        type="button"
+                        aria-label={t("Open in another app")}
+                        onClick={() => void openElsewhere(record)}
+                        className="flex size-11 items-center justify-center rounded-full bg-white/[0.1] active:scale-90"
+                      >
+                        <ExternalLink className="size-5" />
+                      </button>
+                    ) : null}
+                    {done ? null : state === "failed" || state === "missing" ? (
                       <button
                         type="button"
                         aria-label={t("Try again")}

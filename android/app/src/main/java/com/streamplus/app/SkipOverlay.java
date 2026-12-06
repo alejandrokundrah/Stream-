@@ -49,6 +49,12 @@ final class SkipOverlay {
         root.addView(nextButton, params(context, 160));
     }
 
+    /** Keeps the buttons above any layer added after them. */
+    void bringToFront() {
+        skipButton.bringToFront();
+        nextButton.bringToFront();
+    }
+
     /** Call a couple of times a second. */
     void tick() {
         long positionMs = host.positionMs();
