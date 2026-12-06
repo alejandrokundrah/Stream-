@@ -42,7 +42,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: not-used-in-the-app-bundle
           # The deployed web site the app reads Videos, Music and live scores from.
           # Set it in GitHub: Settings > Secrets and variables > Actions > Variables > SITE_ORIGIN.
-          VITE_API_ORIGIN: ${{ vars.SITE_ORIGIN }}
+          VITE_API_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://www.streammas.fun' }}
         run: |
           npm run build
           node scripts/prepare-mobile.mjs
