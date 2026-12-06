@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
+import { apiOrigin } from "./api-origin";
 
 const FALLBACK = "frembed.uno";
 const STORAGE_KEY = "frembed-domain";
@@ -13,9 +14,7 @@ function stored(): string {
 }
 
 function apiBase(): string | null {
-  if (!Capacitor.isNativePlatform()) return "";
-  const origin = import.meta.env["VITE_MUSIC_API_ORIGIN"] as string | undefined;
-  return origin ? origin.replace(/\/$/, "") : null;
+  return apiOrigin();
 }
 
 /** Frembed's current domain: last known value at once, refreshed from the server in the background. */

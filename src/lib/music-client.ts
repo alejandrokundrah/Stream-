@@ -9,15 +9,14 @@ import type {
   MusicSearchResult,
   MusicTop,
 } from "./music-types";
+import { apiOrigin } from "./api-origin";
 
 /**
  * The Android app ships as static files, so it has no /api routes of its own.
  * Point it at a deployed STREAM+ site with VITE_MUSIC_API_ORIGIN to enable Music there.
  */
 function apiBase(): string | null {
-  if (!Capacitor.isNativePlatform()) return "";
-  const origin = import.meta.env["VITE_MUSIC_API_ORIGIN"] as string | undefined;
-  return origin ? origin.replace(/\/$/, "") : null;
+  return apiOrigin();
 }
 
 export class MusicUnavailableError extends Error {}

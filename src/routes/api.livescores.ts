@@ -90,8 +90,20 @@ async function fromSportmonks(token: string): Promise<LiveScoreMatch[]> {
 export const Route = createFileRoute("/api/livescores")({
   server: {
     handlers: {
+      OPTIONS: async () =>
+        new Response(null, {
+          status: 204,
+          headers: {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type",
+          },
+        }),
       GET: async () => {
-        const headers = { "Cache-Control": "public, max-age=20, stale-while-revalidate=40" };
+        const headers = {
+          "Cache-Control": "public, max-age=20, stale-while-revalidate=40",
+          "Access-Control-Allow-Origin": "*",
+        };
         if (cache && Date.now() - cache.at < CACHE_MS)
           return Response.json({ matches: cache.matches, source: cache.source }, { headers });
 

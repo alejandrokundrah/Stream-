@@ -15,7 +15,10 @@ export const Route = createFileRoute("/api/frembed-domain")({
   server: {
     handlers: {
       GET: async () => {
-        const headers = { "Cache-Control": "public, max-age=600, stale-while-revalidate=3600" };
+        const headers = {
+          "Cache-Control": "public, max-age=600, stale-while-revalidate=3600",
+          "Access-Control-Allow-Origin": "*",
+        };
         if (cache && Date.now() - cache.at < CACHE_MS)
           return Response.json({ domain: cache.domain }, { headers });
         try {

@@ -1,16 +1,16 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Capacitor } from "@capacitor/core";
 import type { LiveScoreMatch } from "./livescores";
+import { apiOrigin } from "./api-origin";
 
 /** The last non-empty list, so a blank or failed refresh never wipes the scores people are watching. */
 let lastGood: { at: number; matches: LiveScoreMatch[] } | null = null;
 const KEEP_MS = 5 * 60_000;
 
 function scoresUrl(): string | null {
-  if (!Capacitor.isNativePlatform()) return "/api/livescores";
   // The Android app has no server routes of its own: it reads them from the deployed site.
-  const origin = import.meta.env["VITE_MUSIC_API_ORIGIN"] as string | undefined;
-  return origin ? `${origin.replace(/\/$/, "")}/api/livescores` : null;
+  const base = apiOrigin();
+  return base === null ? null : `${base}/api/livescores`;
 }
 
 async function fetchLiveScores(): Promise<LiveScoreMatch[]> {

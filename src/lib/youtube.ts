@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { isRegularVideo } from "./youtube-shorts";
+import { apiOrigin } from "./api-origin";
 
 /* ----------------------------- Types ----------------------------- */
 
@@ -72,7 +73,7 @@ async function ytFetch<T>(resource: string, params: Record<string, string | numb
   const query = new URLSearchParams({ resource });
   for (const [key, value] of Object.entries(params)) query.set(key, String(value));
 
-  const base = Capacitor.isNativePlatform() ? ORIGIN : ORIGIN || "";
+  const base = apiOrigin() ?? ORIGIN;
   let response: Response;
   try {
     response = await fetch(`${base}/api/youtube?${query.toString()}`);

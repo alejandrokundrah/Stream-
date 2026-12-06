@@ -9,7 +9,9 @@ function corsHeaders(request: Request): HeadersInit | null {
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
-  if (!allowedOrigins.includes(origin)) return null;
+  // The Android app's WebView origins are always allowed; others must be listed.
+  const app = ["https://localhost", "http://localhost", "capacitor://localhost"];
+  if (!allowedOrigins.includes(origin) && !app.includes(origin)) return null;
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, OPTIONS",

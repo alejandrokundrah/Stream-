@@ -88,6 +88,7 @@ npm run dev
 | `RESEND_API_KEY`                 | server | Resend key for security emails                               |
 | `RESEND_FROM_EMAIL`              | server | Verified sender address for security emails                  |
 | `SECURITY_ALERT_ALLOWED_ORIGINS` | server | Origins allowed to call the security alert endpoint          |
+| `VITE_API_ORIGIN`               | client | Deployed web origin the Android app reads Videos, Music and live scores from |
 | `VITE_SECURITY_API_ORIGIN`       | client | Deployed web origin, for native builds without server routes |
 
 Anything prefixed with `VITE_` is bundled into the client, so only put public values there.
