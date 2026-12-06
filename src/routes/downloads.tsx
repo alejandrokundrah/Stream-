@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Download, Loader2, Play, Trash2 } from "lucide-react";
+import { Download, Loader2, Play, RotateCcw, Trash2 } from "lucide-react";
 import { CinemaAppBar, CinemaMessage } from "../components/cinema/CinemaChrome";
 import { confirmAction } from "../lib/confirm";
 import { triggerHaptic } from "../lib/haptics";
@@ -9,6 +9,7 @@ import {
   formatBytes,
   isDownloadsAvailable,
   removeDownload,
+  retryDownload,
   subtitleFiles,
   useDownloadProgress,
   useDownloadRecords,
@@ -45,6 +46,16 @@ function DownloadsPage() {
       });
     } catch {
       setError(t("Could not play this download."));
+    }
+  };
+
+  const retry = async (record: DownloadRecord) => {
+    triggerHaptic("light");
+    setError("");
+    try {
+      await retryDownload(record);
+    } catch (cause) {
+      setError(cause instanceof Error ? t(cause.message) : t("Could not start the download."));
     }
   };
 
@@ -131,7 +142,16 @@ function DownloadsPage() {
                       >
                         <Play className="size-5 fill-current" />
                       </button>
-                    ) : state === "failed" || state === "missing" ? null : (
+                    ) : state === "failed" || state === "missing" ? (
+                      <button
+                        type="button"
+                        aria-label={t("Try again")}
+                        onClick={() => void retry(record)}
+                        className="flex size-11 items-center justify-center rounded-full bg-white text-black active:scale-90"
+                      >
+                        <RotateCcw className="size-5" />
+                      </button>
+                    ) : (
                       <Loader2 className="size-5 animate-spin text-white/60" />
                     )}
                     <button

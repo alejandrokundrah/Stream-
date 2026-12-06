@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, Loader2, Play, X } from "lucide-react";
 import { releaseTorrent, resolveTorrentStream, useTorrentStreamingReady } from "../../lib/torrent";
@@ -66,6 +67,7 @@ export function CinemaAddonStreams({
   const addons = useAddons();
   const [lookup, setLookup] = useState<StreamLookup | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [starting, setStarting] = useState<string | null>(null);
   const [webStream, setWebStream] = useState<AddonStream | null>(null);
   const [segments, setSegments] = useState<SkipSegment[]>([]);
@@ -213,9 +215,11 @@ export function CinemaAddonStreams({
         episode,
         posterPath,
       });
-      setError(t("Download started. Find it in Settings > Downloads."));
+      setError("");
+      setNotice(t("Download started."));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("Could not start the download."));
+      setNotice("");
+      setError(cause instanceof Error ? t(cause.message) : t("Could not start the download."));
     }
   };
 
@@ -282,6 +286,17 @@ export function CinemaAddonStreams({
           </p>
         )}
         {error && <p className="py-2 text-[15px] text-white/70">{error}</p>}
+        {notice && (
+          <p className="flex items-center justify-between gap-3 py-2 text-[15px] text-white/70">
+            {notice}
+            <Link
+              to="/downloads"
+              className="shrink-0 rounded-full bg-white px-4 py-2 text-[14px] font-semibold text-black active:scale-95"
+            >
+              {t("View downloads")}
+            </Link>
+          </p>
+        )}
         {lookup && lookup.pending === 0 && lookup.streams.length === 0 && !error && (
           <p className="py-4 text-[15px] leading-relaxed text-white/60">
             {lookup.addonsAsked === 0

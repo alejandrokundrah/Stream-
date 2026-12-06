@@ -43,6 +43,10 @@ export type DownloadRecord = {
   poster?: string;
   subtitles: { dmId: number; lang?: string }[];
   addedAt: number;
+  /** Kept so a failed download can be started again. */
+  url?: string;
+  headers?: Record<string, string>;
+  fileName?: string;
 };
 
 const KEY = "streamplus:downloads";
@@ -123,6 +127,12 @@ function extensionOf(url: string, fallback: string) {
   return match?.[1]?.toLowerCase() ?? fallback;
 }
 
+const starting = new Set<string>();
+
+function patchRecord(key: string, patch: Partial<DownloadRecord>) {
+  save(load().map((record) => (record.key === key ? { ...record, ...patch } : record)));
+}
+
 export async function startDownload(input: {
   stream: AddonStream;
   title: string;
@@ -137,44 +147,82 @@ export async function startDownload(input: {
     throw new Error("This source is a live-style stream (HLS) and cannot be saved offline.");
   }
   const key = recordKey(input.mediaType, input.mediaId, input.season, input.episode);
-  if (hasDownload(key)) throw new Error("Already downloaded or downloading.");
-  const stamp = Date.now();
-  const base = `${fileSafe(input.title)}${input.season != null ? `-s${input.season}e${input.episode ?? 0}` : ""}-${stamp}`;
-  const { id } = await Downloads.start({
-    url: stream.url,
-    fileName: `${base}.${extensionOf(stream.url, "mp4")}`,
-    title: input.title,
-    ...(stream.headers ? { headers: stream.headers } : {}),
-  });
-  const subtitles: DownloadRecord["subtitles"] = [];
-  for (const [index, sub] of stream.subtitles.slice(0, 3).entries()) {
-    try {
-      const started = await Downloads.start({
-        url: sub.url,
-        fileName: `${base}-sub${index}.${extensionOf(sub.url, "srt")}`,
-        title: `${input.title} (subtitles)`,
-      });
-      subtitles.push({ dmId: started.id, ...(sub.lang ? { lang: sub.lang } : {}) });
-    } catch {
-      // Subtitles are a bonus; the video download carries on.
+  if (starting.has(key)) throw new Error("Already downloading. Find it in Downloads.");
+  starting.add(key);
+  try {
+    const existing = load().find((record) => record.key === key);
+    if (existing) {
+      const { items } = await Downloads.status({ ids: [existing.dmId] }).catch(() => ({
+        items: [] as NativeStatus[],
+      }));
+      const state = items[0]?.state ?? "missing";
+      if (state === "complete") throw new Error("Already downloaded. Find it in Downloads.");
+      if (state === "running" || state === "pending" || state === "paused") {
+        throw new Error("Already downloading. Find it in Downloads.");
+      }
+      // A stopped or lost download: clear it and start again.
+      await removeDownload(existing);
     }
-  }
-  const poster = await posterDataUrl(input.posterPath);
-  save([
-    {
-      key,
-      dmId: id,
+    const stamp = Date.now();
+    const base = `${fileSafe(input.title)}${input.season != null ? `-s${input.season}e${input.episode ?? 0}` : ""}-${stamp}`;
+    const fileName = `${base}.${extensionOf(stream.url, "mp4")}`;
+    const { id } = await Downloads.start({
+      url: stream.url,
+      fileName,
       title: input.title,
-      mediaId: input.mediaId,
-      mediaType: input.mediaType,
-      ...(input.season != null ? { season: input.season } : {}),
-      ...(input.episode != null ? { episode: input.episode } : {}),
-      ...(poster ? { poster } : {}),
-      subtitles,
-      addedAt: stamp,
-    },
-    ...load(),
-  ]);
+      ...(stream.headers ? { headers: stream.headers } : {}),
+    });
+    // Listed straight away, so it shows with its progress while the extras are fetched.
+    save([
+      {
+        key,
+        dmId: id,
+        title: input.title,
+        mediaId: input.mediaId,
+        mediaType: input.mediaType,
+        ...(input.season != null ? { season: input.season } : {}),
+        ...(input.episode != null ? { episode: input.episode } : {}),
+        subtitles: [],
+        addedAt: stamp,
+        url: stream.url,
+        fileName,
+        ...(stream.headers ? { headers: stream.headers } : {}),
+      },
+      ...load(),
+    ]);
+    const subtitles: DownloadRecord["subtitles"] = [];
+    for (const [index, sub] of stream.subtitles.slice(0, 3).entries()) {
+      try {
+        const started = await Downloads.start({
+          url: sub.url,
+          fileName: `${base}-sub${index}.${extensionOf(sub.url, "srt")}`,
+          title: `${input.title} (subtitles)`,
+        });
+        subtitles.push({ dmId: started.id, ...(sub.lang ? { lang: sub.lang } : {}) });
+      } catch {
+        // Subtitles are a bonus; the video download carries on.
+      }
+    }
+    patchRecord(key, { subtitles });
+    void posterDataUrl(input.posterPath).then((poster) => {
+      if (poster) patchRecord(key, { poster });
+    });
+  } finally {
+    starting.delete(key);
+  }
+}
+
+/** Starts a failed download again from the same link. */
+export async function retryDownload(record: DownloadRecord): Promise<void> {
+  if (!record.url) throw new Error("This download cannot be restarted. Delete it and try again.");
+  await Downloads.remove({ ids: [record.dmId] }).catch(() => undefined);
+  const { id } = await Downloads.start({
+    url: record.url,
+    fileName: record.fileName ?? `${fileSafe(record.title)}-${Date.now()}.mp4`,
+    title: record.title,
+    ...(record.headers ? { headers: record.headers } : {}),
+  });
+  patchRecord(record.key, { dmId: id });
 }
 
 export async function removeDownload(record: DownloadRecord) {

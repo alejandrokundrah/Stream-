@@ -1494,9 +1494,12 @@ function SectionContent({
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-foreground/10">
                 <div className="h-full w-0 rounded-full bg-primary" />
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">
-                {t("Downloads and cache will appear here when offline playback is enabled.")}
-              </p>
+              <Link
+                to="/downloads"
+                className="mt-3 flex h-11 items-center justify-center rounded-full bg-foreground/10 text-sm font-semibold active:scale-95"
+              >
+                {t("Open downloads")}
+              </Link>
             </div>
           </Group>
           <Group title={t("Download preferences")}>

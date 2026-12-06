@@ -15,6 +15,8 @@ import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import { ProfileAvatar } from "../ProfileAvatar";
 import { CinemaBell, CinemaScreen } from "./CinemaChrome";
+import { DownloadsPreview } from "../DownloadsPreview";
+import { useDownloadRecords } from "../../lib/downloads";
 
 type Tab = "activity" | "favorites" | "watchlist" | "downloads";
 
@@ -54,14 +56,14 @@ export function CinemaProfile() {
 
   const name = settings?.display_name || activeProfile?.name || t("Guest");
   const handle = `@${name.replace(/\s+/g, "").toLowerCase()}`;
+  const downloadCount = useDownloadRecords().length;
   const savedCount = watchlist.status === "ready" ? watchlist.items.length : 0;
 
   const stats = [
     { value: history.filter((item) => item.mediaType === "movie").length, label: "Movies Watched" },
     { value: history.filter((item) => item.mediaType === "tv").length, label: "TV Series" },
     { value: savedCount, label: "Collection" },
-    // The app has no offline downloads yet (Settings → Downloads & Storage shows 0 MB).
-    { value: 0, label: "Downloads" },
+    { value: downloadCount, label: "Downloads" },
   ];
 
   return (
@@ -169,9 +171,7 @@ export function CinemaProfile() {
           />
         )}
         {tab === "favorites" && <FavoriteChannels items={favorites} />}
-        {tab === "downloads" && (
-          <Empty icon={Download} text={t("Downloads and cache will appear here when offline playback is enabled.")} />
-        )}
+        {tab === "downloads" && <DownloadsPreview />}
       </div>
     </CinemaScreen>
   );
