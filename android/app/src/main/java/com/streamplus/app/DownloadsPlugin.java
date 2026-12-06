@@ -26,6 +26,12 @@ import java.util.Iterator;
 @CapacitorPlugin(name = "Downloads")
 public class DownloadsPlugin extends Plugin {
 
+    @Override
+    public void load() {
+        // Downloads that were running when the app closed carry on.
+        DownloadEngine.init(getContext());
+    }
+
     private DownloadManager manager() {
         return (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
     }
@@ -39,21 +45,17 @@ public class DownloadsPlugin extends Plugin {
             return;
         }
         try {
-            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-            request.setTitle(call.getString("title", fileName));
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setAllowedOverMetered(true);
-            request.setAllowedOverRoaming(true);
-            request.setDestinationInExternalFilesDir(getContext(), Environment.DIRECTORY_MOVIES, "StreamPlus/" + fileName);
+            java.util.Map<String, String> headerMap = new java.util.LinkedHashMap<>();
             JSObject headers = call.getObject("headers");
             if (headers != null) {
                 Iterator<String> keys = headers.keys();
                 while (keys.hasNext()) {
                     String key = keys.next();
-                    request.addRequestHeader(key, headers.optString(key));
+                    headerMap.put(key, headers.optString(key));
                 }
             }
-            long id = manager().enqueue(request);
+            String safe = fileName.replaceAll("[\\\\/:*?\"<>|]", "_");
+            long id = DownloadEngine.enqueue(getContext(), url, safe, call.getString("title", safe), headerMap);
             JSObject out = new JSObject();
             out.put("id", id);
             call.resolve(out);
@@ -76,6 +78,15 @@ public class DownloadsPlugin extends Plugin {
                 long downloaded = 0;
                 long total = 0;
                 String uri = null;
+                DownloadEngine.Job job = DownloadEngine.get(id);
+                if (job != null) {
+                    item.put("state", job.state);
+                    item.put("downloaded", job.downloaded());
+                    item.put("total", Math.max(job.total, 0));
+                    if (DownloadEngine.STATE_COMPLETE.equals(job.state)) item.put("uri", DownloadEngine.fileUri(job));
+                    results.put(item);
+                    continue;
+                }
                 try (Cursor cursor = manager().query(new DownloadManager.Query().setFilterById(id))) {
                     if (cursor != null && cursor.moveToFirst()) {
                         int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
@@ -111,7 +122,9 @@ public class DownloadsPlugin extends Plugin {
         if (ids != null) {
             for (int i = 0; i < ids.length(); i++) {
                 long id = ids.optLong(i, -1);
-                if (id >= 0) manager().remove(id);
+                if (id < 0) continue;
+                if (DownloadEngine.owns(id)) DownloadEngine.remove(getContext(), id);
+                else manager().remove(id);
             }
         }
         call.resolve();
