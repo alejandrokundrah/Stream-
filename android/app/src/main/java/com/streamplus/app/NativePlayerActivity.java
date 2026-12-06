@@ -32,6 +32,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
@@ -122,13 +123,15 @@ public class NativePlayerActivity extends Activity {
         // A longer buffer rides out slow hosts; keeping some played video lets small seeks
         // backwards stay instant.
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(30_000, 60_000, 2_500, 5_000)
+                .setBufferDurationsMs(30_000, 90_000, 3_000, 8_000)
                 .setBackBuffer(30_000, true)
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build();
 
         player = new ExoPlayer.Builder(this, renderers)
-                .setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory))
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory)
+                        // Live channels hiccup: ask again more often before giving up on a segment.
+                        .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(8)))
                 .setLoadControl(loadControl)
                 .setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(C.USAGE_MEDIA)
@@ -284,6 +287,15 @@ public class NativePlayerActivity extends Activity {
         } else if (lower.contains(".ism")) {
             item.setMimeType(MimeTypes.APPLICATION_SS);
         }
+        // Live channels: stay a little further behind the live edge and never speed up to catch
+        // it, which is what makes a shaky channel buffer over and over.
+        item.setLiveConfiguration(new MediaItem.LiveConfiguration.Builder()
+                .setTargetOffsetMs(15_000)
+                .setMinOffsetMs(8_000)
+                .setMaxOffsetMs(45_000)
+                .setMinPlaybackSpeed(1f)
+                .setMaxPlaybackSpeed(1f)
+                .build());
         if (args.title != null) {
             item.setMediaMetadata(new MediaMetadata.Builder().setTitle(args.title).build());
         }
@@ -308,7 +320,28 @@ public class NativePlayerActivity extends Activity {
         return item.build();
     }
 
+    private int liveRetries = 0;
+
     private void handlePlayerError(PlaybackException error) {
+        // Fell too far behind a live stream: jump back to its live edge.
+        if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+            player.seekToDefaultPosition();
+            player.prepare();
+            return;
+        }
+        // A dropped connection on a channel is usually brief: try again a few times first.
+        boolean network = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+                || error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT;
+        if (network && liveRetries < 3) {
+            liveRetries++;
+            handler.postDelayed(() -> {
+                if (player == null) return;
+                player.setMediaItem(mediaItem, Math.max(0L, args.startMs));
+                player.prepare();
+                player.setPlayWhenReady(true);
+            }, 1500L * liveRetries);
+            return;
+        }
         int status = httpStatus(error);
         // A host that turns away the browser user agent often accepts a plain player one.
         if (!userAgentRetried && args.customUserAgent() == null && NativePlayerArgs.isUserAgentRejection(status)) {

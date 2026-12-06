@@ -210,6 +210,12 @@ public class NativeMpvActivity extends Activity
         int cacheBytes = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 ? 64 * 1024 * 1024 : 32 * 1024 * 1024;
         mpv.setOptionString("demuxer-max-bytes", String.valueOf(cacheBytes));
         mpv.setOptionString("demuxer-max-back-bytes", String.valueOf(cacheBytes));
+        // Live channels: read well ahead and reconnect by itself when the host drops the link.
+        mpv.setOptionString("cache", "yes");
+        mpv.setOptionString("cache-secs", "60");
+        mpv.setOptionString("demuxer-readahead-secs", "30");
+        mpv.setOptionString("network-timeout", "30");
+        mpv.setOptionString("stream-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5");
         mpv.setOptionString("volume-max", "100");
         mpv.setOptionString("vd-lavc-film-grain", "cpu");
         mpv.setOptionString("sub-ass-override", "no");
