@@ -273,13 +273,18 @@ function toCatalogs(manifest: RawManifest): CatalogDecl[] {
  * tries a direct request first and falls back to the site's own proxy, since most add-ons do not
  * send CORS headers.
  */
-async function addonFetch(url: string, init: { signal?: AbortSignal } = {}): Promise<Response> {
+/** Ids go in the path as Stremio writes them: series ids keep their colons (tt123:1:2). */
+function idPath(id: string): string {
+  return encodeURIComponent(id).replace(/%3A/gi, ":");
+}
+
+async function addonFetchOnce(url: string, init: { signal?: AbortSignal } = {}): Promise<Response> {
   if (Capacitor.isNativePlatform()) {
     const result = await CapacitorHttp.get({
       url,
       headers: { Accept: "application/json" },
-      connectTimeout: 12000,
-      readTimeout: 15000,
+      connectTimeout: 15000,
+      readTimeout: 30000,
     });
     const body = typeof result.data === "string" ? result.data : JSON.stringify(result.data);
     return new Response(body, { status: result.status });
@@ -292,10 +297,22 @@ async function addonFetch(url: string, init: { signal?: AbortSignal } = {}): Pro
   }
 }
 
+/** One more try when an add-on is briefly down or slow; Stremio does the same. */
+async function addonFetch(url: string, init: { signal?: AbortSignal } = {}): Promise<Response> {
+  try {
+    const response = await addonFetchOnce(url, init);
+    if (response.status < 500 || init.signal?.aborted) return response;
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  return addonFetchOnce(url, init);
+}
+
 async function readManifest(base: string): Promise<Addon> {
   let response: Response;
   try {
-    response = await addonFetch(`${base}/manifest.json`, { signal: AbortSignal.timeout(12000) });
+    response = await addonFetch(`${base}/manifest.json`, { signal: AbortSignal.timeout(20000) });
   } catch {
     throw new Error("Could not reach that add-on. Check the link and your connection.");
   }
@@ -501,7 +518,7 @@ export async function fetchAddonStreams(
   includeTorrents = false,
 ): Promise<StreamLookup> {
   const { type, id } = streamId(imdbId, mediaType, season, episode);
-  return fetchStreamsFor(type, id, onUpdate);
+  return fetchStreamsFor(type, id, onUpdate, includeTorrents);
 }
 
 /** Streams for any add-on item (a live channel, a sports event...) by its own type and id. */
@@ -509,6 +526,7 @@ export async function fetchStreamsFor(
   type: string,
   id: string,
   onUpdate?: (lookup: StreamLookup) => void,
+  includeTorrents = false,
 ): Promise<StreamLookup> {
   const addons = load().filter((a) => addonSupports(a, "stream", type, id));
   const slots: AddonStream[][] = addons.map(() => []);
@@ -525,9 +543,9 @@ export async function fetchStreamsFor(
     addons.map(async (addon, index) => {
       try {
         const response = await addonFetch(
-          `${addon.base}/stream/${type}/${encodeURIComponent(id)}.json`,
+          `${addon.base}/stream/${type}/${idPath(id)}.json`,
           {
-            signal: AbortSignal.timeout(15000),
+            signal: AbortSignal.timeout(35000),
           },
         );
         if (!response.ok) throw new Error(String(response.status));
@@ -564,6 +582,8 @@ export async function fetchStreamsFor(
               torrent.fileIdx !== undefined ? `&idx=${torrent.fileIdx}` : ""
             }`;
           }
+          if (url && url.startsWith("//")) url = `https:${url}`;
+          else if (url && url.startsWith("/")) url = `${addon.base}${url}`;
           if (!url || (!torrent && !/^https?:\/\//i.test(url))) {
             if (raw.infoHash) state.torrentsSkipped += 1;
             continue;
@@ -621,8 +641,8 @@ export async function fetchAddonSubtitles(
     addons.map(async (addon): Promise<AddonSubtitle[]> => {
       try {
         const response = await addonFetch(
-          `${addon.base}/subtitles/${type}/${encodeURIComponent(id)}${extra}.json`,
-          { signal: AbortSignal.timeout(12000) },
+          `${addon.base}/subtitles/${type}/${idPath(id)}${extra}.json`,
+          { signal: AbortSignal.timeout(20000) },
         );
         if (!response.ok) return [];
         const body = (await response.json()) as { subtitles?: RawSubtitle[] };
@@ -830,8 +850,8 @@ export async function fetchAddonCatalog(
   }
   const extraPath = extras.length ? `/${extras.join("&")}` : extra;
   const response = await addonFetch(
-    `${addon.base}/catalog/${catalog.type}/${encodeURIComponent(catalog.id)}${extraPath}.json`,
-    { signal: AbortSignal.timeout(15000) },
+    `${addon.base}/catalog/${catalog.type}/${idPath(catalog.id)}${extraPath}.json`,
+    { signal: AbortSignal.timeout(35000) },
   );
   if (!response.ok) throw new Error(String(response.status));
   const body = (await response.json()) as { metas?: RawMeta[] };
