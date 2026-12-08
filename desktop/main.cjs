@@ -1,7 +1,9 @@
 // STREAM+ for Windows: the same app as the website, in its own window. The pages are bundled
 // inside the program, so it opens without the website; the few things that need a server (Music,
 // Videos, live scores, the add-on proxy) are read from the deployed site.
-const { app, BrowserWindow, protocol, net, shell, session } = require("electron");
+const { app, BrowserWindow, protocol, net, shell, session, ipcMain } = require("electron");
+const player = require("./player.cjs");
+const downloads = require("./downloads.cjs");
 const path = require("node:path");
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
@@ -44,7 +46,7 @@ function createWindow() {
     autoHideMenuBar: true,
     title: "STREAM+",
     icon: path.join(__dirname, "build", "icon.png"),
-    webPreferences: { contextIsolation: true, sandbox: true, autoplayPolicy: "no-user-gesture-required" },
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, autoplayPolicy: "no-user-gesture-required" },
   });
   win.loadURL("app://stream/");
   // Links to other sites open in the browser, not inside the app window.
@@ -60,8 +62,19 @@ function createWindow() {
   });
 }
 
+const plugins = {
+  NativePlayer: { play: player.play, openExternal: player.openExternal },
+  Downloads: downloads,
+};
+
 app.whenReady().then(() => {
   protocol.handle("app", serve);
+  downloads.init();
+  ipcMain.handle("desktop:call", async (_event, plugin, method, args) => {
+    const target = plugins[plugin];
+    if (!target || typeof target[method] !== "function") throw new Error(`${plugin}.${method} is not available`);
+    return target[method](args || {});
+  });
 
   // Streams, add-ons and metadata come from many hosts that do not send CORS headers; a desktop
   // app is not bound by a website's cross-origin rules, the way the Android app is not.

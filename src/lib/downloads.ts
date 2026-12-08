@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AddonStream } from "./addons";
+import { desktopPlugin, isDesktopApp } from "./desktop";
 
 /**
  * Offline downloads (Android app). The file transfer is done by Android's DownloadManager, so it
@@ -26,10 +27,12 @@ export type NativeStatus = {
   uri?: string;
 };
 
-const Downloads = registerPlugin<DownloadsPlugin>("Downloads");
+const Downloads = registerPlugin<DownloadsPlugin>("Downloads", {
+  web: () => Promise.resolve(desktopPlugin<DownloadsPlugin>("Downloads", ["start", "status", "remove"])),
+});
 
 export const isDownloadsAvailable = () =>
-  Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+  (Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android") || isDesktopApp();
 
 export type DownloadRecord = {
   key: string;

@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { useSyncExternalStore } from "react";
+import { desktopPlugin, isDesktopApp } from "./desktop";
 
 /** "auto" starts in ExoPlayer and switches to mpv by itself if ExoPlayer cannot play the stream. */
 export type NativeEngine = "auto" | "exoplayer" | "mpv";
@@ -30,11 +31,13 @@ type NativePlayerPlugin = {
   openExternal: (options: { url: string; title?: string }) => Promise<void>;
 };
 
-const NativePlayer = registerPlugin<NativePlayerPlugin>("NativePlayer");
+const NativePlayer = registerPlugin<NativePlayerPlugin>("NativePlayer", {
+  web: () => Promise.resolve(desktopPlugin<NativePlayerPlugin>("NativePlayer", ["play", "openExternal"])),
+});
 
-/** True only inside the Android app, where the plugin exists. */
+/** True inside the Android app and the Windows app, where the player exists. */
 export function isNativePlayerAvailable(): boolean {
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+  return (Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android") || isDesktopApp();
 }
 
 /** Hands a stream to any installed video app (VLC, MX Player...). Android app only. */
