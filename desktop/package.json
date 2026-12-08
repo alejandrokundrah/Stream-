@@ -53,6 +53,12 @@
     },
     "portable": {
       "artifactName": "STREAM-Plus-Portable-${version}.${ext}"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "mpv",
+        "to": "mpv"
+      }
+    ]
   }
 }

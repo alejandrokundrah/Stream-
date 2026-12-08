@@ -37,6 +37,19 @@ jobs:
           mkdir -p desktop/app
           cp -r .output/public/. desktop/app/
 
+      - name: Add the mpv video player
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(gh api repos/shinchiro/mpv-winbuild-cmake/releases/latest --jq '[.assets[] | select(.name | test("^mpv-x86_64-[0-9]{8}-git-[0-9a-f]+\\.7z$"))][0].browser_download_url')
+          echo "mpv build: $url"
+          test -n "$url"
+          curl -fsSL "$url" -o mpv.7z
+          mkdir -p desktop/mpv
+          7z x mpv.7z -odesktop/mpv -y > /dev/null
+          test -f desktop/mpv/mpv.exe
+
       - name: Package the Windows app
         shell: bash
         working-directory: desktop
