@@ -1,0 +1,95 @@
+// STREAM+ for Windows: the same app as the website, in its own window. The pages are bundled
+// inside the program, so it opens without the website; the few things that need a server (Music,
+// Videos, live scores, the add-on proxy) are read from the deployed site.
+const { app, BrowserWindow, protocol, net, shell, session } = require("electron");
+const path = require("node:path");
+const fs = require("node:fs");
+const { pathToFileURL } = require("node:url");
+
+const SITE = process.env.STREAM_SITE_ORIGIN || "https://www.streammas.fun";
+const APP_DIR = path.join(__dirname, "app");
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "app",
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
+  },
+]);
+
+function serve(request) {
+  const url = new URL(request.url);
+  // Server routes live on the website.
+  if (url.pathname.startsWith("/api/")) {
+    const init = { method: request.method, headers: request.headers, redirect: "follow" };
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      init.body = request.body;
+      init.duplex = "half";
+    }
+    return net.fetch(SITE + url.pathname + url.search, init);
+  }
+  const relative = decodeURIComponent(url.pathname).replace(/^\/+/, "");
+  const file = path.normalize(path.join(APP_DIR, relative));
+  if (!file.startsWith(APP_DIR)) return new Response("Not found", { status: 404 });
+  const target = relative && fs.existsSync(file) && fs.statSync(file).isFile() ? file : path.join(APP_DIR, "index.html");
+  return net.fetch(pathToFileURL(target).toString());
+}
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1360,
+    height: 860,
+    minWidth: 900,
+    minHeight: 600,
+    backgroundColor: "#090a0f",
+    autoHideMenuBar: true,
+    title: "STREAM+",
+    icon: path.join(__dirname, "build", "icon.png"),
+    webPreferences: { contextIsolation: true, sandbox: true, autoplayPolicy: "no-user-gesture-required" },
+  });
+  win.loadURL("app://stream/");
+  // Links to other sites open in the browser, not inside the app window.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  win.webContents.on("will-navigate", (event, url) => {
+    if (!url.startsWith("app://")) {
+      event.preventDefault();
+      if (/^https?:/i.test(url)) shell.openExternal(url);
+    }
+  });
+}
+
+app.whenReady().then(() => {
+  protocol.handle("app", serve);
+
+  // Streams, add-ons and metadata come from many hosts that do not send CORS headers; a desktop
+  // app is not bound by a website's cross-origin rules, the way the Android app is not.
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    const headers = { ...details.responseHeaders };
+    if (!details.url.startsWith("app://")) {
+      for (const key of Object.keys(headers)) {
+        if (key.toLowerCase().startsWith("access-control-allow-")) delete headers[key];
+      }
+      headers["Access-Control-Allow-Origin"] = ["*"];
+      headers["Access-Control-Allow-Headers"] = ["*"];
+      headers["Access-Control-Allow-Methods"] = ["GET, POST, PUT, DELETE, OPTIONS, HEAD"];
+    }
+    callback({ responseHeaders: headers });
+  });
+  // Embedded players check where they are shown; present the website as the page.
+  session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
+    const headers = details.requestHeaders;
+    if (details.resourceType === "subFrame") headers["Referer"] = SITE + "/";
+    callback({ requestHeaders: headers });
+  });
+
+  createWindow();
+  app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});

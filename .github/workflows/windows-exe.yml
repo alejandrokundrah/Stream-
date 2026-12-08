@@ -1,0 +1,61 @@
+name: Build Windows EXE
+
+# Builds the Windows installer and a portable .exe of STREAM+ (Electron) and publishes them as
+#  - a workflow artifact (Actions -> the run -> "stream-plus-windows")
+#  - the "windows-latest" pre-release, so they can be downloaded straight on a PC.
+# Run it by hand from the Actions tab ("Run workflow"), or push a tag like v1.0.1.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the web app
+        shell: bash
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: not-used-in-the-app-bundle
+        run: |
+          npm run build
+          node scripts/prepare-mobile.mjs
+          mkdir -p desktop/app
+          cp -r .output/public/. desktop/app/
+
+      - name: Package the Windows app
+        shell: bash
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --publish never
+
+      - name: Keep the files
+        uses: actions/upload-artifact@v4
+        with:
+          name: stream-plus-windows
+          path: |
+            desktop/dist/*.exe
+          if-no-files-found: error
+
+      - name: Publish the windows-latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: STREAM+ for Windows (latest)
+          prerelease: true
+          files: desktop/dist/*.exe
