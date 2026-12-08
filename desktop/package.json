@@ -58,6 +58,10 @@
       {
         "from": "mpv",
         "to": "mpv"
+      },
+      {
+        "from": "player-ui",
+        "to": "player-ui"
       }
     ]
   }

@@ -31,6 +31,12 @@ function connect(pipe, attempts = 40) {
   });
 }
 
+function uiScript() {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, "player-ui", "stream-ui.lua")
+    : path.join(__dirname, "player-ui", "stream-ui.lua");
+}
+
 let current = null;
 
 async function play(options) {
@@ -53,6 +59,11 @@ async function play(options) {
     "--network-timeout=30",
     "--stream-lavf-o=reconnect=1,reconnect_streamed=1,reconnect_delay_max=5",
     "--osd-font-size=32",
+    "--osc=no",
+    "--osd-bar=no",
+    "--cursor-autohide=2000",
+    `--force-media-title=${options.title || "STREAM+"}`,
+    `--script=${uiScript()}`,
   ];
   if (options.startSeconds > 0) args.push(`--start=${Math.floor(options.startSeconds)}`);
   for (const [key, value] of Object.entries(headers)) {
