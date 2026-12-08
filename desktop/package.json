@@ -16,20 +16,40 @@
   "build": {
     "appId": "com.streamplus.desktop",
     "productName": "STREAM+",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.cjs", "app/**/*", "package.json"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "app/**/*",
+      "package.json"
+    ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "icon": "build/icon.png",
-      "artifactName": "STREAM-Plus-${version}-${arch}.${ext}"
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "artifactName": "STREAM-Plus-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "STREAM-Plus-Portable-${version}.${ext}"
     }
   }
 }
