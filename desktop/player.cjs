@@ -69,7 +69,6 @@ async function play(options) {
   for (const [key, value] of Object.entries(headers)) {
     if (key !== agent) args.push(`--http-header-fields-append=${key}: ${value}`);
   }
-  for (const sub of options.subtitles || []) args.push(`--sub-files-append=${sub.url}`);
   args.push("--", options.url);
 
   return new Promise((resolve, reject) => {
@@ -148,6 +147,11 @@ async function play(options) {
         send(["observe_property", 1, "time-pos"]);
         send(["observe_property", 2, "duration"]);
         send(["keybind", "s", "script-message stream-skip"]);
+        // Add-on subtitles join the list with a readable name.
+        (options.subtitles || []).forEach((sub, index) => {
+          const name = sub.label || sub.lang || `Subtitles ${index + 1}`;
+          send(["sub-add", sub.url, index === 0 ? "auto" : "auto", name, sub.lang || "und"]);
+        });
       })
       .catch(() => undefined);
   });

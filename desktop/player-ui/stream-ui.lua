@@ -8,6 +8,8 @@ local state = {
   last_move = mp.get_time(),
   dragging = false,
   fit = 1,
+  menu = nil,
+  offset = 0,
   buttons = {},
   seek = nil,
 }
@@ -154,6 +156,61 @@ local function render()
     right = right - pw - gap
   end
 
+  if state.menu then
+    local kind = state.menu
+    local rows = {}
+    if kind == "sub" then
+      local none = mp.get_property("sid") == "no" or mp.get_property("sid") == nil
+      rows[#rows + 1] = { id = "no", name = "Off", detail = "", selected = none }
+    end
+    for _, t in ipairs(mp.get_property_native("track-list") or {}) do
+      if t.type == (kind == "audio" and "audio" or "sub") then
+        local name = t.title or t.lang or ("Track " .. tostring(t.id))
+        local detail = {}
+        if t.title and t.lang then detail[#detail + 1] = t.lang end
+        if kind == "audio" then
+          if t.codec then detail[#detail + 1] = t.codec end
+          if t["demux-channel-count"] then detail[#detail + 1] = t["demux-channel-count"] .. " ch" end
+        elseif t.external then
+          detail[#detail + 1] = "add-on"
+        end
+        rows[#rows + 1] = { id = tostring(t.id), name = name, detail = table.concat(detail, " · "), selected = t.selected }
+      end
+    end
+    if #rows == 0 or (kind == "sub" and #rows == 1) then
+      rows[#rows + 1] = { id = "none", name = kind == "audio" and "No other audio" or "No subtitles in this video", detail = "", selected = false }
+    end
+    local row_h, panel_w, head_h = 46 * u, 360 * u, 52 * u
+    local avail = h - 2 * pad - ph - 24 * u - head_h - 40 * u
+    local visible_rows = math.max(1, math.min(#rows, math.floor(avail / row_h)))
+    state.offset = math.max(0, math.min(state.offset, #rows - visible_rows))
+    local panel_h = head_h + visible_rows * row_h + 12 * u
+    local px = w - pad - panel_w
+    local py = h - pad - ph - 14 * u - panel_h
+    lines[#lines + 1] = shape(rrect(px, py, panel_w, panel_h, 26 * u), "1A1A1A", "08")
+    lines[#lines + 1] = text(px + 24 * u, py + head_h / 2 + 2 * u, kind == "audio" and "Audio" or "Subtitles", 20 * u, 4, true)
+    for i = 1, visible_rows do
+      local row = rows[i + state.offset]
+      local ry = py + head_h + (i - 1) * row_h
+      if row.selected then
+        lines[#lines + 1] = shape(rrect(px + 10 * u, ry + 2 * u, panel_w - 20 * u, row_h - 4 * u, (row_h - 4 * u) / 2), WHITE, SOFT)
+        lines[#lines + 1] = shape(rrect(px + 24 * u, ry + row_h / 2 - 4 * u, 8 * u, 8 * u, 4 * u), WHITE, "00")
+      end
+      local fits = row.detail ~= "" and 22 or 36
+      lines[#lines + 1] = text(px + 44 * u, ry + row_h / 2, string.sub(row.name, 1, 30), 16 * u, 4, true, row.id == "none" and "60" or "00")
+      if row.detail ~= "" then
+        lines[#lines + 1] = text(px + panel_w - 24 * u, ry + row_h / 2, string.sub(row.detail, 1, 22), 13 * u, 6, false, "60")
+      end
+      if row.id ~= "none" then
+        state.buttons[#state.buttons + 1] = { x = px + 10 * u, y = ry, w = panel_w - 20 * u, h = row_h, id = "row:" .. kind .. ":" .. row.id }
+      end
+    end
+    state.panel = { x = px, y = py, w = panel_w, h = panel_h }
+    state.row_count, state.visible_rows = #rows, visible_rows
+  else
+    state.panel = nil
+  end
+
   overlay.res_x, overlay.res_y = w, h
   overlay.data = table.concat(lines, "\n")
   overlay:update()
@@ -202,14 +259,8 @@ local actions = {
   back = function() mp.commandv("seek", "-10") end,
   fwd = function() mp.commandv("seek", "10") end,
   play = function() mp.commandv("cycle", "pause") end,
-  audio = function()
-    mp.commandv("cycle", "audio")
-    msg("Audio: " .. track_name("audio"))
-  end,
-  sub = function()
-    mp.commandv("cycle", "sub")
-    msg("Subtitles: " .. track_name("sub"))
-  end,
+  audio = function() state.menu = state.menu == "audio" and nil or "audio"; state.offset = 0 end,
+  sub = function() state.menu = state.menu == "sub" and nil or "sub"; state.offset = 0 end,
   speed = function()
     local current = mp.get_property_number("speed", 1)
     local next_speed = SPEEDS[1]
@@ -248,7 +299,16 @@ mp.add_forced_key_binding("MBTN_LEFT", "stream_ui_click", function(event)
     end
     local b = hit(mx, my)
     if b and state.visible then
-      actions[b.id]()
+      local kind, id = b.id:match("^row:(%a+):(.+)$")
+      if kind then
+        mp.set_property(kind == "audio" and "aid" or "sid", id)
+        state.menu = nil
+      else
+        actions[b.id]()
+      end
+      redraw(true)
+    elseif state.menu then
+      state.menu = nil
       redraw(true)
     else
       mp.commandv("cycle", "pause")
@@ -268,10 +328,20 @@ end
 
 mp.add_periodic_timer(0.25, function()
   local paused = mp.get_property_bool("pause", false)
-  if state.visible and not paused and not state.dragging and mp.get_time() - state.last_move > 4 then
+  if state.visible and not paused and not state.dragging and not state.menu and mp.get_time() - state.last_move > 4 then
     state.visible = false
     redraw(true)
   end
+end)
+
+mp.add_forced_key_binding("WHEEL_DOWN", "stream_ui_wheel_down", function()
+  if state.menu then state.offset = state.offset + 1; redraw(true) else mp.commandv("add", "volume", "-2") end
+end)
+mp.add_forced_key_binding("WHEEL_UP", "stream_ui_wheel_up", function()
+  if state.menu then state.offset = math.max(0, state.offset - 1); redraw(true) else mp.commandv("add", "volume", "2") end
+end)
+mp.add_forced_key_binding("ESC", "stream_ui_esc", function()
+  if state.menu then state.menu = nil; redraw(true) else mp.commandv("set", "fullscreen", "no") end
 end)
 
 mp.register_event("file-loaded", function() show(); redraw(true) end)
