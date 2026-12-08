@@ -105,7 +105,8 @@ export function ProfilePinSheet({
       onSuccess(pin);
     } catch (error) {
       console.error("Could not save or verify PIN:", error);
-      setError(t("Could not save or verify the PIN. Please try again."));
+      const reason = error instanceof Error && error.message ? ` (${error.message.slice(0, 80)})` : "";
+      setError(`${t("Could not save or verify the PIN. Please try again.")}${reason}`);
     } finally {
       busyRef.current = false;
       setBusy(false);

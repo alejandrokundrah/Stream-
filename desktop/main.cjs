@@ -78,25 +78,37 @@ app.whenReady().then(() => {
 
   // Streams, add-ons and metadata come from many hosts that do not send CORS headers; a desktop
   // app is not bound by a website's cross-origin rules, the way the Android app is not.
-  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
-    const headers = { ...details.responseHeaders };
-    if (!details.url.startsWith("app://")) {
-      for (const key of Object.keys(headers)) {
-        if (key.toLowerCase().startsWith("access-control-allow-")) delete headers[key];
-      }
-      headers["Access-Control-Allow-Origin"] = ["*"];
-      headers["Access-Control-Allow-Headers"] = ["*"];
-      headers["Access-Control-Allow-Methods"] = ["GET, POST, PUT, DELETE, OPTIONS, HEAD"];
-    }
-    callback({ responseHeaders: headers });
-  });
-  // Embedded players check where they are shown; present the website as the page.
+  // The browser asks permission first (a preflight) for requests that carry headers such as
+  // Authorization; "*" does not cover that header, so answer with exactly what was asked.
+  const asked = new Map();
   session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
     const headers = details.requestHeaders;
     if (details.resourceType === "subFrame") headers["Referer"] = SITE + "/";
+    const origin = headers["Origin"];
+    const wanted = headers["Access-Control-Request-Headers"];
+    if (origin) asked.set(details.id, { origin, wanted });
     callback({ requestHeaders: headers });
   });
-
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    const info = asked.get(details.id);
+    asked.delete(details.id);
+    const headers = { ...details.responseHeaders };
+    if (!details.url.startsWith("app://")) {
+      for (const key of Object.keys(headers)) {
+        if (key.toLowerCase().startsWith("access-control-")) delete headers[key];
+      }
+      headers["Access-Control-Allow-Origin"] = [info ? info.origin : "*"];
+      headers["Access-Control-Allow-Credentials"] = ["true"];
+      headers["Access-Control-Allow-Headers"] = [info && info.wanted ? info.wanted : "*"];
+      headers["Access-Control-Allow-Methods"] = ["GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD"];
+      headers["Access-Control-Expose-Headers"] = ["*"];
+      if (details.method === "OPTIONS") {
+        callback({ responseHeaders: headers, statusLine: "HTTP/1.1 204 No Content" });
+        return;
+      }
+    }
+    callback({ responseHeaders: headers });
+  });
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
