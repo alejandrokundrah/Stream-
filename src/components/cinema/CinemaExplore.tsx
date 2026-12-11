@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Search, SlidersHorizontal } from "lucide-react";
 import { useAllowMature } from "../../lib/mature";
 import { useProfiles } from "../../lib/profiles-supabase";
 import { EXPLORE_RAILS, EXPLORE_STALE } from "../../lib/explore-rails";
@@ -12,6 +12,7 @@ import {
   type BrowseTitle,
 } from "../../lib/tmdb-browse";
 import { triggerHaptic } from "../../lib/haptics";
+import { useDesktopLayout } from "../../lib/skin";
 import { useTranslation } from "../../lib/i18n";
 import { CinemaChip, CinemaRail, CinemaScreen } from "./CinemaChrome";
 import { BlobDefs } from "./CinemaCollection";
@@ -28,6 +29,7 @@ export function CinemaExplore() {
   const allowMature = useAllowMature();
   const { activeProfile } = useProfiles();
   const kidsOnly = activeProfile?.isKids === true;
+  const desktop = useDesktopLayout();
   const [genre, setGenre] = useState<number | null>(null);
   const filters = useMemo<Filters>(() => ({ allowMature, kidsOnly }), [allowMature, kidsOnly]);
 
@@ -49,7 +51,7 @@ export function CinemaExplore() {
   return (
     <CinemaScreen>
       <BlobDefs />
-      <header className="flex items-center gap-3 px-5 pb-5 pt-2">
+      <header className="flex items-center gap-3 px-5 pb-5 pt-2 desk:hidden">
         <Link
           to="/search"
           onClick={() => triggerHaptic("light")}
@@ -69,11 +71,28 @@ export function CinemaExplore() {
         </Link>
       </header>
 
+      <div className="hidden items-end justify-between gap-8 px-10 pb-6 pt-4 desk:flex">
+        <h1 className="text-[44px] leading-[1.05] tracking-tight">
+          <span className="font-extrabold">{t("Discover")}</span>{" "}
+          <span className="font-light text-white/85">{t("Your Next")}</span>{" "}
+          <span className="font-extrabold">{t("Favorite")}</span>
+        </h1>
+        <Link
+          to="/search"
+          onClick={() => triggerHaptic("light")}
+          aria-label={t("Search")}
+          className="tv-lift flex h-14 w-full max-w-md items-center gap-3 rounded-full px-6 text-white/55 ring-1 ring-white/25"
+        >
+          <Search className="size-6 shrink-0 text-white/85" strokeWidth={1.9} />
+          <span className="truncate text-[18px] font-medium">{t("Search movie")}</span>
+        </Link>
+      </div>
+
       {!kidsOnly && (
         <div
           role="group"
           aria-label={t("Categories")}
-          className="no-scrollbar flex gap-2.5 overflow-x-auto px-5 pb-5 [scrollbar-width:none]"
+          className="no-scrollbar flex gap-2.5 overflow-x-auto px-5 pb-5 [scrollbar-width:none] desk:flex-wrap desk:overflow-visible desk:px-10 desk:pb-8"
         >
           <CinemaChip active={genre === null} onClick={() => setGenre(null)}>
             {t("All")}
@@ -90,7 +109,7 @@ export function CinemaExplore() {
         </div>
       )}
 
-      <div className="px-5 pb-5">
+      <div className="px-5 pb-5 desk:hidden">
         <h1 className="text-[30px] leading-[1.1] tracking-tight">
           <span className="font-extrabold">{t("Discover")}</span>{" "}
           <span className="font-light text-white/85">{t("Your Next")}</span>
@@ -99,14 +118,18 @@ export function CinemaExplore() {
         </h1>
       </div>
 
-      <div className="space-y-8 px-3.5">
+      <div className="space-y-8 px-3.5 desk:space-y-12 desk:px-10">
         <Panel title={t("Top movies")} to="/movies" tinted>
           {popular.isLoading ? (
             <div className="aspect-[0.9] animate-pulse rounded-[32px] bg-white/[0.07]" />
           ) : popular.isError ? (
             <Note>{t("This category is temporarily unavailable.")}</Note>
           ) : popularTitles.length > 0 ? (
-            <StackedCarousel titles={popularTitles.slice(0, 8)} />
+            desktop ? (
+              <DesktopHero titles={popularTitles.slice(0, 8)} />
+            ) : (
+              <StackedCarousel titles={popularTitles.slice(0, 8)} />
+            )
           ) : (
             <Note>{t("Nothing to show here yet.")}</Note>
           )}
@@ -137,11 +160,13 @@ function Panel({
   return (
     <section
       className={`pb-1 pt-1 ${
-        tinted ? "overflow-hidden rounded-[36px] bg-gradient-to-b from-[#3a1216] to-black pt-5 pb-5" : ""
+        tinted
+          ? "overflow-hidden rounded-[36px] bg-gradient-to-b from-[#3a1216] to-black pt-5 pb-5 desk:pb-8 desk:pt-8"
+          : ""
       }`}
     >
-      <div className="mb-4 flex items-center justify-between gap-3 px-2.5">
-        <h2 className="min-w-0 truncate text-[24px] tracking-tight">
+      <div className="mb-4 flex items-center justify-between gap-3 px-2.5 desk:mb-6 desk:px-4">
+        <h2 className="min-w-0 truncate text-[24px] tracking-tight desk:text-[32px]">
           <span className="font-extrabold">{first}</span>
           {rest.length > 0 && <span className="font-light text-white/85"> {rest.join(" ")}</span>}
         </h2>
@@ -234,7 +259,11 @@ function StackedCarousel({ titles }: { titles: BrowseTitle[] }) {
         >
           {active.name}
         </Link>
-        <div className="flex shrink-0 items-center gap-1.5" role="tablist" aria-label={t("Featured titles")}>
+        <div
+          className="flex shrink-0 items-center gap-1.5"
+          role="tablist"
+          aria-label={t("Featured titles")}
+        >
           {titles.map((title, position) => (
             <button
               key={`${title.type}-${title.id}`}
@@ -288,14 +317,9 @@ function RailSkeleton({ large = false }: { large?: boolean }) {
 }
 
 /** One genre rail of small posters, like Animations on Home. */
-function GenreRail({
-  rail,
-  filters,
-}: {
-  rail: (typeof EXPLORE_RAILS)[number];
-  filters: Filters;
-}) {
+function GenreRail({ rail, filters }: { rail: (typeof EXPLORE_RAILS)[number]; filters: Filters }) {
   const { t } = useTranslation();
+  const desktop = useDesktopLayout();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["explore", rail.key, filters.kidsOnly],
     queryFn: () => discoverTitles(rail.media, rail.params, filters.kidsOnly),
@@ -321,20 +345,22 @@ function GenreRail({
               params={{ id: String(title.id), type: title.type }}
               aria-label={title.name}
               onClick={() => triggerHaptic("light")}
-              className="flex w-[30vw] min-w-[108px] max-w-[150px] shrink-0 flex-col items-center transition active:scale-95 desk:w-40 desk:max-w-none"
+              className="tv-lift flex w-[30vw] min-w-[108px] max-w-[150px] shrink-0 flex-col items-center transition active:scale-95 desk:w-[11.5rem] desk:max-w-none desk:items-start"
             >
               <span
-                style={{ clipPath: "url(#cinema-blob)" }}
-                className="block aspect-square w-full bg-white/[0.08]"
+                {...(desktop ? {} : { style: { clipPath: "url(#cinema-blob)" } })}
+                className={`block w-full bg-white/[0.08] ${
+                  desktop ? "aspect-[2/3] overflow-hidden rounded-2xl" : "aspect-square"
+                }`}
               >
                 <img
                   src={title.poster ?? ""}
                   alt=""
                   loading="lazy"
-                  className="size-full scale-110 object-cover object-top"
+                  className={`size-full object-cover object-top ${desktop ? "" : "scale-110"}`}
                 />
               </span>
-              <span className="mt-2 w-full truncate text-center text-[14px] font-medium">
+              <span className="mt-2 w-full truncate text-center text-[14px] font-medium desk:text-left desk:text-[16px]">
                 {title.name}
               </span>
             </Link>
@@ -342,5 +368,99 @@ function GenreRail({
         </CinemaRail>
       )}
     </Panel>
+  );
+}
+
+/** Laptops and TVs: a wide banner of the featured title with the next ones as thumbnails. */
+function DesktopHero({ titles }: { titles: BrowseTitle[] }) {
+  const { t } = useTranslation();
+  const [index, setIndex] = useState(0);
+  const active = titles[Math.min(index, titles.length - 1)]!;
+  const go = (next: number) => {
+    triggerHaptic("selection");
+    setIndex((next + titles.length) % titles.length);
+  };
+  const image = active.backdrop ?? active.poster ?? "";
+
+  return (
+    <div className="px-4">
+      <div className="relative h-[min(46vw,560px)] overflow-hidden rounded-[32px] bg-[#1a1a1a]">
+        <img
+          key={image}
+          src={image}
+          alt=""
+          className="absolute inset-0 size-full object-cover object-top fade-up"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/35 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+        <div className="absolute bottom-0 left-0 max-w-[46rem] space-y-4 p-10">
+          <div className="flex flex-wrap items-center gap-2">
+            {active.rating && (
+              <span className="rounded-xl bg-[#f5c518] px-3 py-1.5 text-[14px] font-extrabold text-black">
+                IMDB {active.rating}
+              </span>
+            )}
+            {active.year && <span className="text-[15px] text-white/75">{active.year}</span>}
+            {active.genres.slice(0, 3).map((genre) => (
+              <span
+                key={genre}
+                className="rounded-full px-4 py-1.5 text-[14px] font-medium ring-1 ring-white/30"
+              >
+                {t(genre)}
+              </span>
+            ))}
+          </div>
+          <h3 className="text-[48px] font-extrabold leading-[1.05] tracking-tight">
+            {active.name}
+          </h3>
+          <Link
+            to="/title/$id/$type"
+            params={{ id: String(active.id), type: active.type }}
+            onClick={() => triggerHaptic("light")}
+            className="tv-lift inline-flex h-14 items-center gap-2.5 rounded-full bg-white px-8 text-[17px] font-bold text-black"
+          >
+            <Play className="size-5 fill-current" /> {t("Watch")}
+          </Link>
+        </div>
+        <button
+          type="button"
+          aria-label={t("Previous")}
+          onClick={() => go(index - 1)}
+          className="tv-lift absolute left-4 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 backdrop-blur"
+        >
+          <ChevronLeft className="size-6" />
+        </button>
+        <button
+          type="button"
+          aria-label={t("Next")}
+          onClick={() => go(index + 1)}
+          className="tv-lift absolute right-4 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 backdrop-blur"
+        >
+          <ChevronRight className="size-6" />
+        </button>
+      </div>
+      <div className="mt-4 grid grid-cols-8 gap-3" role="tablist" aria-label={t("Featured titles")}>
+        {titles.map((title, position) => (
+          <button
+            key={`${title.type}-${title.id}`}
+            type="button"
+            role="tab"
+            aria-selected={position === index}
+            aria-label={title.name}
+            onClick={() => go(position)}
+            className={`tv-lift aspect-video overflow-hidden rounded-xl bg-white/[0.08] transition ${
+              position === index ? "ring-2 ring-white" : "opacity-60 hover:opacity-100"
+            }`}
+          >
+            <img
+              src={title.backdrop ?? title.poster ?? ""}
+              alt=""
+              loading="lazy"
+              className="size-full object-cover"
+            />
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
