@@ -18,6 +18,7 @@ import {
 } from "../../lib/addons";
 import { isNativePlayerAvailable, openInExternalPlayer, playNative } from "../../lib/native-player";
 import { isDownloadsAvailable, startDownload } from "../../lib/downloads";
+import { webDownload } from "../../lib/web-download";
 import { fetchSkipSegments, usePlayerPrefs, type SkipSegment } from "../../lib/skip-segments";
 import { loadLastSource, saveLastSource } from "../../lib/last-source";
 import { WebAddonPlayer } from "./WebAddonPlayer";
@@ -249,6 +250,30 @@ export function CinemaAddonStreams({
 
   const download = async (stream: AddonStream) => {
     triggerHaptic("medium");
+    if (!isDownloadsAvailable()) {
+      // Website: the browser saves the file.
+      try {
+        setError("");
+        setNotice(t("Starting download…"));
+        const suffix = season != null ? `-s${season}e${episode ?? 0}` : "";
+        const result = await webDownload(
+          stream,
+          title,
+          (percent) =>
+            setNotice(percent === null ? t("Downloading…") : t("Downloading {percent}%", { percent })),
+          suffix,
+        );
+        setNotice(
+          result === "saved"
+            ? t("Download finished.")
+            : t("Opened the file in a new tab. Use your browser's Save option if it plays."),
+        );
+      } catch (cause) {
+        setNotice("");
+        setError(cause instanceof Error ? t(cause.message) : t("Could not start the download."));
+      }
+      return;
+    }
     try {
       await startDownload({
         stream,
@@ -382,7 +407,7 @@ export function CinemaAddonStreams({
                 <span className="block truncate text-[12px] text-white/35">{stream.addonName}</span>
               </span>
             </button>
-            {isDownloadsAvailable() && !stream.external && !stream.torrent && !streamRef && (
+            {!stream.external && !stream.torrent && !streamRef && (
               <button
                 type="button"
                 onClick={() => void download(stream)}
