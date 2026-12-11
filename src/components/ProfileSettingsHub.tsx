@@ -1,3 +1,4 @@
+import { isDesktopApp } from "../lib/desktop";
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { setPlayerPrefs, usePlayerPrefs } from "../lib/skip-segments";
 import { AddonManager } from "./cinema/AddonManager";
@@ -425,11 +426,18 @@ function NativePlayerFields() {
           <SelectField
             label={t("Player engine")}
             value={engine}
-            options={[
-              { value: "auto", label: "Automatic" },
-              { value: "exoplayer", label: "ExoPlayer" },
-              { value: "mpv", label: "mpv" },
-            ]}
+            options={
+              isDesktopApp()
+                ? [
+                    { value: "auto", label: "VLC" },
+                    { value: "mpv", label: "mpv" },
+                  ]
+                : [
+                    { value: "auto", label: "Automatic" },
+                    { value: "exoplayer", label: "ExoPlayer" },
+                    { value: "mpv", label: "mpv" },
+                  ]
+            }
             onChange={(value) => setNativeEngine(value as NativeEngine)}
           />
           <Toggle
@@ -443,15 +451,19 @@ function NativePlayerFields() {
           {torrents && (
             <Toggle
               label={t("Share while streaming")}
-              description={t("Upload pieces to other peers. Turning it off can make torrents slower")}
+              description={t(
+                "Upload pieces to other peers. Turning it off can make torrents slower",
+              )}
               checked={upload}
               onChange={setTorrentUpload}
             />
           )}
           <p className="px-4 pb-3 text-xs text-muted-foreground">
-            {t(
-              "Automatic starts in ExoPlayer and switches to mpv if a stream will not play. mpv handles more audio formats, containers and subtitles.",
-            )}
+            {isDesktopApp()
+              ? t("The Windows app plays add-on streams in VLC, which is built in.")
+              : t(
+                  "Automatic starts in ExoPlayer and switches to mpv if a stream will not play. mpv handles more audio formats, containers and subtitles.",
+                )}
           </p>
         </>
       )}
