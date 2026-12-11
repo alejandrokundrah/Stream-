@@ -12,9 +12,12 @@ const OPTIONS = [
   { value: "Portuguese", label: "Português", hint: "Continuar em português" },
 ] as const;
 
+export const LANGUAGE_ASKED_EVENT = "streamplus:language-asked";
+export const languageAsked = (profileId: string) => alreadyAskedFor(profileId);
+
 const key = (profileId: string) => `streamplus:language-asked:${profileId}`;
 
-function alreadyAsked(profileId: string) {
+function alreadyAskedFor(profileId: string) {
   try {
     return localStorage.getItem(key(profileId)) === "1";
   } catch {
@@ -42,7 +45,7 @@ export function LanguagePrompt({
 
   useEffect(() => {
     if (!profileId || !ready || isProfileFlowPath(pathname)) return;
-    if (alreadyAsked(profileId)) return;
+    if (alreadyAskedFor(profileId)) return;
     setSelected(current ?? "English");
     setOpen(true);
   }, [profileId, ready, pathname, current]);
@@ -57,6 +60,7 @@ export function LanguagePrompt({
       /* private mode: the prompt may reappear */
     }
     setOpen(false);
+    window.dispatchEvent(new Event(LANGUAGE_ASKED_EVENT));
     if (language && language !== current) {
       await updateProfileSettings(profileId, {
         interface_language: language as never,
