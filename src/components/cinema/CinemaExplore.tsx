@@ -14,6 +14,7 @@ import {
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
 import { CinemaChip, CinemaRail, CinemaScreen } from "./CinemaChrome";
+import { BlobDefs } from "./CinemaCollection";
 
 type Filters = { allowMature: boolean; kidsOnly: boolean };
 
@@ -47,12 +48,13 @@ export function CinemaExplore() {
 
   return (
     <CinemaScreen>
+      <BlobDefs />
       <header className="flex items-center gap-3 px-5 pb-5 pt-2">
         <Link
           to="/search"
           onClick={() => triggerHaptic("light")}
           aria-label={t("Search")}
-          className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full bg-white/[0.09] px-5 text-white/55 transition active:scale-[0.98]"
+          className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full ring-1 ring-white/25 px-5 text-white/55 transition active:scale-[0.98]"
         >
           <Search className="size-6 shrink-0 text-white/85" strokeWidth={1.9} />
           <span className="truncate text-[18px] font-medium">{t("Search movie")}</span>
@@ -61,7 +63,7 @@ export function CinemaExplore() {
           to="/search"
           onClick={() => triggerHaptic("light")}
           aria-label={t("Filter results")}
-          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-white text-black transition active:scale-90"
+          className="flex size-14 shrink-0 items-center justify-center rounded-full ring-1 ring-white/25 transition active:scale-90"
         >
           <SlidersHorizontal className="size-6" strokeWidth={2} />
         </Link>
@@ -88,7 +90,16 @@ export function CinemaExplore() {
         </div>
       )}
 
-      <div className="space-y-5 px-3.5">
+      <div className="px-5 pb-5">
+        <h1 className="text-[30px] leading-[1.1] tracking-tight">
+          <span className="font-extrabold">{t("Discover")}</span>{" "}
+          <span className="font-light text-white/85">{t("Your Next")}</span>
+          <br />
+          <span className="font-extrabold">{t("Favorite")}</span>
+        </h1>
+      </div>
+
+      <div className="space-y-8 px-3.5">
         <Panel title={t("Top movies")} to="/movies" tinted>
           {popular.isLoading ? (
             <div className="aspect-[0.9] animate-pulse rounded-[32px] bg-white/[0.07]" />
@@ -109,7 +120,7 @@ export function CinemaExplore() {
   );
 }
 
-/** A big rounded dark card with an uppercase heading and a "See all" pill. */
+/** Section with a two-weight heading and an outlined "See all" pill; `tinted` adds the red glow. */
 function Panel({
   title,
   to,
@@ -122,20 +133,22 @@ function Panel({
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
+  const [first, ...rest] = title.split(" ");
   return (
     <section
-      className={`overflow-hidden rounded-[36px] pb-5 pt-5 ${
-        tinted ? "bg-gradient-to-b from-[#3a1216] to-[#14090a]" : "bg-[#121212]"
+      className={`pb-1 pt-1 ${
+        tinted ? "overflow-hidden rounded-[36px] bg-gradient-to-b from-[#3a1216] to-black pt-5 pb-5" : ""
       }`}
     >
-      <div className="mb-4 flex items-center justify-between gap-3 px-5">
-        <h2 className="min-w-0 truncate text-[22px] font-extrabold uppercase tracking-tight">
-          {title}
+      <div className="mb-4 flex items-center justify-between gap-3 px-2.5">
+        <h2 className="min-w-0 truncate text-[24px] tracking-tight">
+          <span className="font-extrabold">{first}</span>
+          {rest.length > 0 && <span className="font-light text-white/85"> {rest.join(" ")}</span>}
         </h2>
         <Link
           to={to}
           onClick={() => triggerHaptic("light")}
-          className="shrink-0 rounded-full bg-black px-5 py-2.5 text-[15px] font-semibold ring-1 ring-white/10 transition active:scale-95"
+          className="shrink-0 rounded-full px-5 py-2.5 text-[15px] font-semibold ring-1 ring-white/25 transition active:scale-95"
         >
           {t("See all")}
         </Link>
@@ -300,7 +313,7 @@ function GenreRail({
       {isLoading ? (
         <RailSkeleton />
       ) : (
-        <CinemaRail className="gap-3">
+        <CinemaRail className="items-start gap-3">
           {titles.map((title) => (
             <Link
               key={`${title.type}-${title.id}`}
@@ -308,14 +321,22 @@ function GenreRail({
               params={{ id: String(title.id), type: title.type }}
               aria-label={title.name}
               onClick={() => triggerHaptic("light")}
-              className="block aspect-[0.78] w-[26vw] min-w-[100px] max-w-[140px] shrink-0 desk:w-40 desk:max-w-none overflow-hidden rounded-[22px] bg-white/[0.08] transition active:scale-95"
+              className="flex w-[30vw] min-w-[108px] max-w-[150px] shrink-0 flex-col items-center transition active:scale-95 desk:w-40 desk:max-w-none"
             >
-              <img
-                src={title.poster ?? ""}
-                alt=""
-                loading="lazy"
-                className="size-full object-cover"
-              />
+              <span
+                style={{ clipPath: "url(#cinema-blob)" }}
+                className="block aspect-square w-full bg-white/[0.08]"
+              >
+                <img
+                  src={title.poster ?? ""}
+                  alt=""
+                  loading="lazy"
+                  className="size-full scale-110 object-cover object-top"
+                />
+              </span>
+              <span className="mt-2 w-full truncate text-center text-[14px] font-medium">
+                {title.name}
+              </span>
             </Link>
           ))}
         </CinemaRail>
