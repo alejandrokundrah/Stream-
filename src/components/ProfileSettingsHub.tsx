@@ -218,7 +218,7 @@ function SettingsRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`card-soft group flex ${cinema ? "min-h-[76px] gap-4 px-4" : "min-h-16 gap-4 px-5"} w-full items-center py-3 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60 desk:min-h-[4.5rem] desk:rounded-2xl desk:hover:bg-foreground/[0.07]`}
+      className={`card-soft group flex ${cinema ? "min-h-[76px] gap-4 px-4" : "min-h-[72px] gap-4 rounded-[26px] px-4"} w-full items-center py-3 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60 desk:min-h-[4.5rem] desk:rounded-2xl desk:hover:bg-foreground/[0.07]`}
     >
       {cinema ? (
         <span
@@ -230,10 +230,14 @@ function SettingsRow({
           />
         </span>
       ) : (
-        <Icon
-          className={`size-6 shrink-0 ${danger ? "text-destructive" : "text-foreground"}`}
-          strokeWidth={1.7}
-        />
+        <span
+          className={`flex size-11 shrink-0 items-center justify-center rounded-full ${danger ? "bg-destructive/15" : "bg-foreground/[0.08]"}`}
+        >
+          <Icon
+            className={`size-5 ${danger ? "text-destructive" : "text-foreground"}`}
+            strokeWidth={1.8}
+          />
+        </span>
       )}
       <span
         className={`min-w-0 flex-1 truncate text-[17px] font-medium ${danger ? "text-destructive" : "text-foreground"}`}
@@ -268,18 +272,18 @@ function Toggle({
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={`flex w-full items-center text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-        cinema ? "min-h-[72px] gap-4 px-5 py-3.5" : "min-h-14 gap-3 px-4 py-3"
+        cinema ? "min-h-[72px] gap-4 px-5 py-3.5" : "min-h-16 gap-3 px-5 py-3.5"
       }`}
     >
       <span className="min-w-0 flex-1">
         <span
-          className={`block font-semibold text-foreground ${cinema ? "text-[17px]" : "text-sm"}`}
+          className={`block font-semibold text-foreground ${cinema ? "text-[17px]" : "text-base"}`}
         >
           {t(label)}
         </span>
         {description && (
           <span
-            className={`mt-0.5 block text-muted-foreground ${cinema ? "text-[13px]" : "text-[11px]"}`}
+            className={`mt-0.5 block text-muted-foreground ${cinema ? "text-[13px]" : "text-xs"}`}
           >
             {t(description)}
           </span>
@@ -296,10 +300,10 @@ function Toggle({
         </span>
       ) : (
         <span
-          className={`relative h-6 w-11 shrink-0 rounded-full p-1 transition ${checked ? "bg-primary" : "bg-foreground/15"}`}
+          className={`relative h-8 w-[54px] shrink-0 rounded-full p-1 transition ${checked ? "bg-primary" : "bg-foreground/15"}`}
         >
           <span
-            className={`block size-4 rounded-full bg-white shadow transition ${checked ? "translate-x-5" : "translate-x-0"}`}
+            className={`block size-6 rounded-full bg-white shadow transition ${checked ? "translate-x-[22px]" : "translate-x-0"}`}
           />
         </span>
       )}
@@ -328,7 +332,7 @@ function Choice<T extends string | number>({
           className={`transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
             cinema
               ? `min-h-12 rounded-full px-4 text-[15px] font-semibold active:scale-95 ${value === option.value ? "bg-white text-black" : "bg-white/[0.09] text-white/75"}`
-              : `min-h-11 rounded-xl border px-3 text-xs font-bold ${value === option.value ? "border-primary bg-primary/15 text-foreground" : "border-foreground/10 bg-foreground/[0.03] text-muted-foreground hover:text-foreground"}`
+              : `min-h-12 rounded-full px-4 text-sm font-semibold active:scale-95 ${value === option.value ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30" : "bg-foreground/[0.06] text-foreground/70 hover:text-foreground"}`
           }`}
         >
           {t(option.label)}
@@ -553,14 +557,14 @@ function Group({ title, children }: { title?: string; children: React.ReactNode 
     );
   }
   return (
-    <div className="card-soft mb-5 overflow-hidden rounded-3xl">
+    <section className="mb-6">
       {title && (
-        <h3 className="border-b border-border px-5 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-          {t(title)}
-        </h3>
+        <h3 className="mb-3 px-1 font-display text-lg font-bold text-foreground">{t(title)}</h3>
       )}
-      {children}
-    </div>
+      <div className="card-soft divide-y divide-border overflow-hidden rounded-[28px]">
+        {children}
+      </div>
+    </section>
   );
 }
 
@@ -1093,11 +1097,11 @@ export function ProfileSettingsHub() {
               </div>
             ) : (
               <div
-                className={`card-soft items-center gap-4 p-4 desk:rounded-[1.75rem] desk:p-5 ${section === "hub" ? "flex" : "hidden desk:flex"}`}
+                className={`card-soft items-center gap-4 rounded-[28px] p-4 desk:rounded-[1.75rem] desk:p-5 ${section === "hub" ? "flex" : "hidden desk:flex"}`}
               >
                 <ProfileAvatar
                   profile={profile}
-                  className="size-14 rounded-full text-xl desk:size-16"
+                  className="size-16 rounded-full text-xl ring-2 ring-foreground/10 desk:size-16"
                 />
                 <div className="min-w-0">
                   <p className="truncate font-display text-lg font-bold">
@@ -1208,7 +1212,7 @@ function HubContent({
   const cinema = useCinemaSkin();
   const headingClass = cinema
     ? "mb-3 px-1 text-[26px] font-semibold leading-tight tracking-tight text-white/60"
-    : "mb-3 font-display text-xl font-bold desk:text-2xl";
+    : "mb-3 px-1 font-display text-xl font-bold desk:text-2xl";
   const renderRows = (rows: SettingsRowData[]) =>
     rows.map((row) => (
       <SettingsRow
