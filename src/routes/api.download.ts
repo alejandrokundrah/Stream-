@@ -44,7 +44,10 @@ export const Route = createFileRoute("/api/download")({
       GET: async ({ request }) => {
         const params = new URL(request.url).searchParams;
         if (!process.env["GITHUB_TOKEN"])
-          return Response.json({ error: "not configured" }, { status: 503 });
+          return Response.json(
+            { error: "not configured" },
+            { status: 503, headers: { "Access-Control-Allow-Origin": "*" } },
+          );
 
         if (params.get("info")) {
           const result: Record<string, { size: number; updated: string; build: number } | null> = {};
@@ -55,8 +58,12 @@ export const Route = createFileRoute("/api/download")({
             const build = Number(/build=(\d+)/.exec(cache.get(file.tag)?.body ?? "")?.[1] ?? 0);
             result[key] = asset ? { size: asset.size, updated: asset.updated_at, build } : null;
           }
+          // The apps read this from another origin (Android's https://localhost, Windows' app://).
           return Response.json(result, {
-            headers: { "Cache-Control": "public, max-age=300, s-maxage=300" },
+            headers: {
+              "Cache-Control": "public, max-age=300, s-maxage=300",
+              "Access-Control-Allow-Origin": "*",
+            },
           });
         }
 
