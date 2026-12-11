@@ -19,6 +19,7 @@ import {
 import { isNativePlayerAvailable, openInExternalPlayer, playNative } from "../../lib/native-player";
 import { isDownloadsAvailable, startDownload } from "../../lib/downloads";
 import { webDownload } from "../../lib/web-download";
+import { openInVlc } from "../../lib/open-in-vlc";
 import { fetchSkipSegments, usePlayerPrefs, type SkipSegment } from "../../lib/skip-segments";
 import { loadLastSource, saveLastSource } from "../../lib/last-source";
 import { WebAddonPlayer } from "./WebAddonPlayer";
@@ -157,6 +158,8 @@ export function CinemaAddonStreams({
         } catch {
           /* clipboard blocked: the link button next to the source still copies it */
         }
+        // Hand it to VLC straight away; if it isn't installed the link is already on the clipboard.
+        openInVlc(stream.url);
         setError(
           copied
             ? t("This source can't play in the browser. Link copied: open it in MX Player, VLC or any compatible player.")
@@ -312,6 +315,7 @@ export function CinemaAddonStreams({
         setError(t("No video app found to open this."));
       }
     } else {
+      openInVlc(stream.url);
       try {
         await navigator.clipboard.writeText(stream.url);
         setError(t("Link copied. Paste it into a video app such as VLC."));
