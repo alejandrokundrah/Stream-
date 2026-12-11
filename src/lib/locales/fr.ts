@@ -1086,6 +1086,10 @@ const fr: Record<string, string> = {
   "Movies, series, shows...": "Films, séries, émissions...",
   "Welcome back": "Bon retour",
   "Filters": "Filtres",
+  "Play with VLC": "Lire avec VLC",
+  "Videos from add-ons play in VLC. If it didn't open, install VLC (it's free), then tap the source again. The link is also copied, so you can paste it into any player.": "Les vidéos des modules se lisent dans VLC. S'il ne s'est pas ouvert, installez VLC (c'est gratuit), puis touchez à nouveau la source. Le lien est aussi copié : vous pouvez le coller dans n'importe quel lecteur.",
+  "Install VLC": "Installer VLC",
+  "Try opening VLC again": "Réessayer d'ouvrir VLC",
 };
 
 export default fr;

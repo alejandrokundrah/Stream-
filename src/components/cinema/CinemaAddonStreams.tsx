@@ -76,6 +76,8 @@ export function CinemaAddonStreams({
   const [notice, setNotice] = useState("");
   const [starting, setStarting] = useState<string | null>(null);
   const [webStream, setWebStream] = useState<AddonStream | null>(null);
+  // Website only: set when VLC did not seem to open, so the viewer can install it.
+  const [vlcMissing, setVlcMissing] = useState<AddonStream | null>(null);
   const [segments, setSegments] = useState<SkipSegment[]>([]);
   const [addonSubs, setAddonSubs] = useState<AddonSubtitle[]>([]);
   const prefs = usePlayerPrefs();
@@ -149,6 +151,16 @@ export function CinemaAddonStreams({
       ...stream,
       subtitles: arrangeSubtitles(stream.subtitles, addonSubs, prefs.subtitleLang),
     };
+    if (!isNativePlayerAvailable()) {
+      // Website: sources are never played in the browser. Open VLC; if the page keeps focus,
+      // nothing took over, so offer to install it.
+      void navigator.clipboard?.writeText(stream.url).catch(() => undefined);
+      openInVlc(stream.url);
+      window.setTimeout(() => {
+        if (document.visibilityState === "visible" && document.hasFocus()) setVlcMissing(stream);
+      }, 2200);
+      return;
+    }
     if (!isNativePlayerAvailable()) {
       if (stream.notWebReady) {
         let copied = false;
@@ -344,6 +356,7 @@ export function CinemaAddonStreams({
     );
 
   return (
+    <>
     <CinemaSheet label={t("Choose a source")} onClose={onClose}>
       <div className="flex items-center justify-between">
         <h2 className="text-[26px] font-bold tracking-tight">{t("Choose a source")}</h2>
@@ -458,5 +471,50 @@ export function CinemaAddonStreams({
         </button>
       )}
     </CinemaSheet>
+    {vlcMissing && (
+      <div className="fixed inset-0 z-[320] flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="w-full max-w-sm rounded-[32px] bg-[#161616] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white shadow-2xl ring-1 ring-white/10"
+        >
+          <h2 className="text-[24px] font-extrabold">{t("Play with VLC")}</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-white/65">
+            {t("Videos from add-ons play in VLC. If it didn't open, install VLC (it's free), then tap the source again. The link is also copied, so you can paste it into any player.")}
+          </p>
+          <a
+            href={
+              /android/i.test(navigator.userAgent)
+                ? "https://play.google.com/store/apps/details?id=org.videolan.vlc"
+                : /iphone|ipad|ipod/i.test(navigator.userAgent)
+                  ? "https://apps.apple.com/app/vlc-for-mobile/id650377962"
+                  : "https://www.videolan.org/vlc/"
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-5 flex h-14 w-full items-center justify-center rounded-full bg-white text-[17px] font-bold text-black active:scale-[0.98]"
+          >
+            {t("Install VLC")}
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              openInVlc(vlcMissing.url);
+            }}
+            className="mt-3 flex h-12 w-full items-center justify-center rounded-full bg-white/[0.12] text-[16px] font-semibold active:scale-[0.98]"
+          >
+            {t("Try opening VLC again")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setVlcMissing(null)}
+            className="mt-3 flex h-12 w-full items-center justify-center rounded-full text-[16px] font-semibold text-white/70 active:scale-[0.98]"
+          >
+            {t("Close")}
+          </button>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
