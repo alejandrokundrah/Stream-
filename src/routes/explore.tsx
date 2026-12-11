@@ -97,7 +97,7 @@ function ExplorePage() {
   );
 
   const chip =
-    "shrink-0 rounded-xl px-5 py-2.5 text-[15px] font-semibold transition active:scale-95 desk:rounded-full desk:px-6 desk:text-base";
+    "shrink-0 rounded-full px-6 py-3 text-[15px] font-semibold shadow-[0_0_0_1px_var(--border)] transition active:scale-95 desk:rounded-full desk:px-6 desk:text-base";
 
   return (
     <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12">

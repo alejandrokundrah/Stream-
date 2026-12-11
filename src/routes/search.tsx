@@ -147,7 +147,7 @@ function SearchPage() {
                   type="button"
                   aria-pressed={typeFilter === option.value}
                   onClick={() => setTypeFilter(option.value)}
-                  className={`rounded-xl px-4 py-2 text-sm font-semibold transition active:scale-95 ${
+                  className={`rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-95 ${
                     typeFilter === option.value
                       ? "bg-primary text-primary-foreground"
                       : "bg-foreground/[0.06] text-foreground/80"
@@ -175,7 +175,7 @@ function SearchPage() {
                 {t("Search is temporarily unavailable.")}
               </p>
             ) : results.length ? (
-              <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+              <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                 {results.map((title) => (
                   <Link
                     key={`${title.type}-${title.id}`}
@@ -186,7 +186,7 @@ function SearchPage() {
                     }}
                     className="group min-w-0 transition-transform active:scale-95"
                   >
-                    <div className="poster-card aspect-[2/3] bg-surface">
+                    <div className="poster-card aspect-[5/6] rounded-[26px] bg-surface ring-1 ring-foreground/10 desk:aspect-[2/3] desk:rounded-2xl">
                       {title.poster && (
                         <img
                           src={title.poster}
@@ -196,7 +196,7 @@ function SearchPage() {
                         />
                       )}
                     </div>
-                    <p className="mt-2 truncate text-sm font-bold">{title.name}</p>
+                    <p className="mt-3 truncate text-base font-bold">{title.name}</p>
                     <p className="truncate text-xs text-muted-foreground">{genreLine(title)}</p>
                   </Link>
                 ))}
@@ -223,7 +223,7 @@ function SearchPage() {
                   {recent.items.map((term) => (
                     <li
                       key={term}
-                      className="flex items-center gap-2 rounded-xl border border-foreground/20 py-2 pl-4 pr-2.5"
+                      className="flex items-center gap-2 rounded-full bg-surface py-2.5 pl-5 pr-3 shadow-[0_0_0_1px_var(--border)]"
                     >
                       <button
                         type="button"

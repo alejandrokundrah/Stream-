@@ -156,7 +156,7 @@ export function ChipRow({
 }
 
 const GRID =
-  "grid grid-cols-3 gap-3 px-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 desk:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] desk:gap-5";
+  "grid grid-cols-2 gap-x-3.5 gap-y-5 px-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 desk:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] desk:gap-5";
 
 const CINEMA_GRID =
   "grid grid-cols-2 gap-3.5 px-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 desk:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] desk:gap-5";
@@ -174,7 +174,7 @@ export function GridSkeleton({ count = 12 }: { count?: number }) {
         <div key={index} className="space-y-2">
           <div
             className={`animate-pulse bg-foreground/5 desk:aspect-[3/4] desk:rounded-[1.75rem] ${
-              cinema ? "aspect-[0.8] rounded-[26px]" : "aspect-[2/3] rounded-2xl"
+              cinema ? "aspect-[0.8] rounded-[26px]" : "aspect-[5/6] rounded-[26px]"
             }`}
           />
           <div className="h-3 w-4/5 animate-pulse rounded bg-foreground/5" />
@@ -216,7 +216,7 @@ export function PosterTile({
       >
         <div
           className={`poster-card bg-surface desk:aspect-[3/4] desk:rounded-[1.75rem] ${
-            cinema ? "aspect-[0.8] rounded-[26px]!" : "aspect-[2/3]"
+            cinema ? "aspect-[0.8] rounded-[26px]!" : "aspect-[5/6] rounded-[26px] ring-1 ring-foreground/10"
           }`}
         >
           {image ? (
@@ -252,7 +252,7 @@ export function PosterTile({
               className={`absolute flex items-center rounded-full bg-black/60 font-bold text-white backdrop-blur-md desk:right-3.5 desk:top-3.5 ${
                 cinema
                   ? "right-3 top-3 gap-1 px-3 py-1.5 text-[14px]"
-                  : "right-1.5 top-1.5 gap-0.5 px-2 py-0.5 text-[10px]"
+                  : "right-2.5 top-2.5 gap-1 px-2.5 py-1 text-xs"
               }`}
             >
               {badge}
@@ -261,7 +261,7 @@ export function PosterTile({
         </div>
         <p
           className={`truncate desk:hidden ${
-            cinema ? "mt-3 text-[17px] font-semibold" : "mt-2 text-sm font-bold"
+            cinema ? "mt-3 text-[17px] font-semibold" : "mt-3 text-base font-bold"
           }`}
         >
           {name}

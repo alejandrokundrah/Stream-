@@ -45,7 +45,7 @@ function WatchlistPage() {
       <div className="px-5 pt-2">
         <Link
           to="/calendar"
-          className="inline-flex h-11 items-center gap-2 rounded-full border border-foreground/15 px-5 text-sm font-semibold transition active:scale-95"
+          className="inline-flex h-12 items-center gap-2 rounded-full bg-surface px-6 shadow-[0_0_0_1px_var(--border)] text-sm font-semibold transition active:scale-95"
         >
           <CalendarDays className="size-4" />
           {t("Watch calendar")}
