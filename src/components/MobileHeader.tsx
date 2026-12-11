@@ -205,7 +205,6 @@ export function MobileHeader({ onOpenSearch, variant }: MobileHeaderProps) {
             </div>
           </div>
         ) : (
-        {/* Mobile: greeting */}
         <div className="flex items-center gap-3 px-5 pb-3 pt-2 desk:hidden">
           <Link
             to="/profiles"
