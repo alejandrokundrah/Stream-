@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { useLocation } from "@tanstack/react-router";
 import { triggerHaptic } from "../lib/haptics";
 import { isProfileFlowPath } from "../lib/profiles-supabase";
-import { setSkin, useCinemaDesktop, type Skin } from "../lib/skin";
+import { setSkin, useDesktopLayout, type Skin } from "../lib/skin";
 import { LANGUAGE_ASKED_EVENT, languageAsked } from "./LanguagePrompt";
 import { useTranslation } from "../lib/i18n";
 
@@ -46,7 +46,7 @@ function Preview({ skin }: { skin: Skin }) {
 export function SkinPrompt({ profileId }: { profileId: string | undefined }) {
   const { t } = useTranslation();
   const pathname = useLocation().pathname;
-  const desktop = useCinemaDesktop();
+  const desktop = useDesktopLayout();
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Skin>("classic");
 

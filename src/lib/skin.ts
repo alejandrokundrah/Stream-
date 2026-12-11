@@ -106,3 +106,8 @@ export function useCinemaDesktop(): boolean {
   const desktop = useSyncExternalStore(subscribeDesktop, readDesktop, () => false);
   return skin === "cinema" && desktop;
 }
+
+/** True on laptops, big screens and TVs (the `desk:` layout), whatever skin is selected. */
+export function useDesktopLayout(): boolean {
+  return useSyncExternalStore(subscribeDesktop, readDesktop, () => false);
+}
