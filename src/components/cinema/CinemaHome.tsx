@@ -72,7 +72,6 @@ export function CinemaHome() {
 
   return (
     <CinemaScreen>
-      <BlobDefs />
       <header className="flex items-center gap-3 px-5 pb-5 pt-2">
         <CategoryMenu />
         <Link
@@ -115,6 +114,7 @@ export function CinemaHomeSections({
 }) {
   return (
     <div className="space-y-9 desk:space-y-12">
+      <BlobDefs />
       {!isKids && <ContinueWatching />}
       <CinemaKidsRails filters={filters} />
       {!isKids && <CinemaAddonRails />}
