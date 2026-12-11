@@ -23,14 +23,17 @@ import { ProfileAvatar } from "./ProfileAvatar";
 import { useNotifications } from "../lib/use-notifications";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { useTranslation } from "../lib/i18n";
+import { SlidersHorizontal } from "lucide-react";
 
 type MobileHeaderProps = {
   onOpenSearch?: () => void;
   activeFilter?: string;
   onSelectFilter?: (filter: string) => void;
+  /** The redesigned phone Home: welcome row, search bar and rounded section chips. */
+  variant?: "home";
 };
 
-export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
+export function MobileHeader({ onOpenSearch, variant }: MobileHeaderProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const pathname = location.pathname;
@@ -157,6 +160,51 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
           scrolled ? "scrolled" : ""
         }`}
       >
+        {variant === "home" ? (
+          <div className="px-5 pb-3 pt-2 desk:hidden">
+            <div className="flex items-center gap-3">
+              <Link
+                to="/profiles"
+                aria-label={t("Switch profile")}
+                onClick={() => triggerHaptic("light")}
+                className="shrink-0 rounded-full ring-2 ring-foreground/10 transition active:scale-90"
+              >
+                <ProfileAvatar profile={activeProfile} className="size-[52px] rounded-full text-lg" />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] text-muted-foreground">
+                  {isKids ? t("Let's watch something fun") : t("Welcome back")}
+                </p>
+                <p className="truncate font-display text-lg font-bold leading-tight text-foreground">
+                  {isKids
+                    ? t("Hi, superstar")
+                    : profileSettings.settings?.display_name || activeProfile?.name || t("Hi there")}
+                </p>
+              </div>
+              <div className="rounded-full bg-surface shadow-[0_0_0_1px_var(--border)]">{bellButton}</div>
+            </div>
+            <div className="mt-4 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleSearchClick}
+                className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full bg-surface px-5 text-left shadow-[0_0_0_1px_var(--border)] transition active:scale-[0.98]"
+              >
+                <Search className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.8} />
+                <span className="truncate text-[15px] text-muted-foreground">
+                  {t("Movies, series, shows...")}
+                </span>
+              </button>
+              <Link
+                to="/explore"
+                aria-label={t("Filters")}
+                onClick={() => triggerHaptic("light")}
+                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-surface text-foreground shadow-[0_0_0_1px_var(--border)] transition active:scale-90"
+              >
+                <SlidersHorizontal className="size-5" strokeWidth={1.8} />
+              </Link>
+            </div>
+          </div>
+        ) : (
         {/* Mobile: greeting */}
         <div className="flex items-center gap-3 px-5 pb-3 pt-2 desk:hidden">
           <Link
@@ -186,6 +234,7 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
             {bellButton}
           </div>
         </div>
+        )}
 
         {/* Desktop and TV: section pills, search, alerts and profile (the logo lives in the sidebar) */}
         <DesktopTopBar
@@ -211,10 +260,12 @@ export function MobileHeader({ onOpenSearch }: MobileHeaderProps) {
                 key={cat.label}
                 to={cat.href}
                 onClick={() => triggerHaptic("selection")}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition-all active:scale-95 ${
+                className={`shrink-0 rounded-full font-semibold transition-all active:scale-95 ${
+                  variant === "home" ? "px-6 py-3 text-[15px]" : "px-4 py-1.5 text-sm"
+                } ${
                   isSelected
                     ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30"
-                    : "bg-surface text-foreground/60 shadow-[0_0_0_1px_var(--border)] hover:text-foreground"
+                    : "bg-surface text-foreground/70 shadow-[0_0_0_1px_var(--border)] hover:text-foreground"
                 }`}
               >
                 {cat.label}

@@ -44,7 +44,7 @@ const tabs = [
   },
 ];
 
-/** Icon-only bottom tab bar: the active tab is violet with a short underline. */
+/** Floating pill tab bar: round icon buttons, the active one filled. */
 export function MobileNavBar() {
   const pathname = useLocation().pathname;
   const { isKids } = useProfiles();
@@ -61,30 +61,26 @@ export function MobileNavBar() {
   return (
     <nav
       aria-label={t("Bottom Navigation")}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgba(20,20,43,0.25)] backdrop-blur-xl desk:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-6 pb-[max(1rem,env(safe-area-inset-bottom))] desk:hidden"
     >
-      <ul className="mx-auto flex max-w-md items-center justify-around px-1 pt-2">
+      <ul className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-surface/95 p-2 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.45)] ring-1 ring-foreground/10 backdrop-blur-xl">
         {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const active = tab.match(pathname);
           return (
-            <li key={tab.label} className="flex min-w-0 flex-1 justify-center">
+            <li key={tab.label}>
               <Link
                 to={tab.href}
                 aria-label={t(tab.label)}
                 aria-current={active ? "page" : undefined}
                 onClick={() => triggerHaptic("selection")}
-                className={`group relative flex h-12 w-full max-w-16 items-center justify-center rounded-2xl transition-colors active:scale-90 ${
-                  active ? "text-primary" : "text-foreground/45 hover:text-foreground/70"
+                className={`flex size-12 items-center justify-center rounded-full transition-all active:scale-90 ${
+                  active
+                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/40"
+                    : "text-foreground/55 hover:text-foreground"
                 }`}
               >
-                <Icon className="size-[26px]" strokeWidth={active ? 2.1 : 1.7} />
-                <span
-                  aria-hidden="true"
-                  className={`absolute bottom-0 h-[3px] w-7 rounded-full bg-primary transition-all duration-200 ${
-                    active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
-                  }`}
-                />
+                <Icon className="size-[22px]" strokeWidth={active ? 2.1 : 1.7} />
               </Link>
             </li>
           );

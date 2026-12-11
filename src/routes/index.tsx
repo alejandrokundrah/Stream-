@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, CirclePlay, Play, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CirclePlay, Play, Star, X } from "lucide-react";
 import { WatchlistIcon as WatchlistIconComp } from "@/components/WatchlistIcon";
 
 import { Button } from "@/components/ui/button";
@@ -519,8 +519,8 @@ function StreamApp() {
   }
 
   return (
-    <div className="app-canvas min-h-screen pb-28 text-foreground desk:pb-12 fade-up">
-      <MobileHeader />
+    <div className="app-canvas min-h-screen pb-32 text-foreground desk:pb-12 fade-up">
+      <MobileHeader variant="home" />
 
       <main id="top" className="mx-auto max-w-7xl desk:max-w-none desk:px-3">
         <DesktopHero
@@ -732,72 +732,96 @@ function HeroBanner({
   onWatch: (title: Title) => void;
 }) {
   const { t } = useTranslation();
-  const touchStartX = useRef<number | null>(null);
-  const hero = titles[index] ?? titles[0];
-  if (!hero) return null;
+  const track = useRef<HTMLDivElement>(null);
+  const settling = useRef(false);
 
-  const heroHeading =
-    hero.mediaType === "tv" ? t("Watch popular series") : t("Watch popular movies");
-  const go = (delta: number) => {
-    if (titles.length < 2) return;
-    triggerHaptic("selection");
-    onSelect((index + delta + titles.length) % titles.length);
+  // Dots and swipes stay in step: choosing a dot scrolls the track, and scrolling picks the dot.
+  useEffect(() => {
+    const element = track.current;
+    const slide = element?.children[index] as HTMLElement | undefined;
+    if (!element || !slide) return;
+    const target = slide.offsetLeft - (element.clientWidth - slide.clientWidth) / 2;
+    if (Math.abs(element.scrollLeft - target) > 4) {
+      settling.current = true;
+      element.scrollTo({ left: target, behavior: "smooth" });
+      window.setTimeout(() => (settling.current = false), 450);
+    }
+  }, [index, titles.length]);
+
+  if (titles.length === 0) return null;
+
+  const onScroll = () => {
+    const element = track.current;
+    if (!element || settling.current) return;
+    const center = element.scrollLeft + element.clientWidth / 2;
+    let best = 0;
+    let distance = Infinity;
+    Array.from(element.children).forEach((child, idx) => {
+      const slide = child as HTMLElement;
+      const gap = Math.abs(slide.offsetLeft + slide.clientWidth / 2 - center);
+      if (gap < distance) {
+        distance = gap;
+        best = idx;
+      }
+    });
+    if (best !== index) onSelect(best);
   };
 
   return (
-    <section aria-label={t("Featured titles")} className="px-5 desk:hidden">
+    <section aria-label={t("Featured titles")} className="desk:hidden">
       <div
-        className="relative isolate h-[188px] overflow-hidden rounded-[28px] bg-primary text-primary-foreground shadow-[0_18px_40px_-20px_var(--primary)] sm:h-[260px] md:h-[340px]"
-        onTouchStart={(event) => {
-          touchStartX.current = event.touches[0]?.clientX ?? null;
-        }}
-        onTouchEnd={(event) => {
-          const start = touchStartX.current;
-          touchStartX.current = null;
-          const end = event.changedTouches[0]?.clientX;
-          if (start === null || end === undefined) return;
-          if (Math.abs(end - start) > 40) go(end < start ? 1 : -1);
-        }}
+        ref={track}
+        onScroll={onScroll}
+        className="touch-rail no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7vw] [scrollbar-width:none]"
       >
-        <img
-          key={hero.id}
-          src={hero.backdrop ?? hero.image}
-          alt=""
-          className="absolute inset-y-0 right-0 h-full w-[64%] animate-in fade-in object-cover object-center duration-500 [mask-image:linear-gradient(to_right,transparent,black_48%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-24 right-[16%] size-48 rounded-full border-2 border-white/80 sm:size-64"
-        />
-
-        <Link
-          to="/title/$id/$type"
-          params={{ id: String(hero.id), type: hero.mediaType === "tv" ? "tv" : "movie" }}
-          onClick={() => triggerHaptic("light")}
-          aria-label={t("View details for {name}", { name: hero.name })}
-          className="absolute inset-0 z-10"
-        />
-
-        <div className="pointer-events-none relative z-20 flex h-full max-w-[62%] flex-col justify-center gap-2.5 p-5 sm:gap-4 sm:p-8 md:p-12">
-          <h1 className="font-display text-[22px] font-bold leading-tight sm:text-4xl md:text-5xl">
-            {heroHeading}
-            <span className="mt-0.5 line-clamp-2 block">{hero.name}</span>
-          </h1>
-          <p className="line-clamp-2 text-xs text-primary-foreground/75 sm:text-base">
-            {hero.detail}
-          </p>
-          <button
-            type="button"
-            onClick={() => onWatch(hero)}
-            className="pointer-events-auto mt-1 w-fit rounded-full bg-white px-5 py-2 text-sm font-semibold text-primary shadow-sm transition active:scale-95 sm:px-8 sm:py-3 sm:text-base"
+        {titles.map((hero, idx) => (
+          <div
+            key={hero.id}
+            className={`relative aspect-[16/10] w-[86vw] max-w-[620px] shrink-0 snap-center overflow-hidden rounded-[28px] bg-surface shadow-[var(--shadow-card)] ring-1 ring-foreground/10 transition-opacity duration-300 ${
+              idx === index ? "opacity-100" : "opacity-60"
+            }`}
           >
-            {t("Watch Now")}
-          </button>
-        </div>
+            <img
+              src={hero.backdrop ?? hero.image}
+              alt=""
+              loading={idx === index ? "eager" : "lazy"}
+              className="size-full object-cover"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"
+            />
+            <Link
+              to="/title/$id/$type"
+              params={{ id: String(hero.id), type: hero.mediaType === "tv" ? "tv" : "movie" }}
+              onClick={() => triggerHaptic("light")}
+              aria-label={t("View details for {name}", { name: hero.name })}
+              className="absolute inset-0 z-10"
+            />
+            <div className="force-dark pointer-events-none absolute inset-x-4 bottom-4 z-20 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="line-clamp-1 font-display text-xl font-bold leading-tight text-white">
+                  {hero.name}
+                </h1>
+                <p className="mt-0.5 truncate text-xs text-white/70">
+                  {[hero.year, hero.genres[0] ? t(hero.genres[0]) : null].filter(Boolean).join("  •  ")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onWatch(hero)}
+                aria-label={t("Watch Now")}
+                className="pointer-events-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black shadow-sm transition active:scale-90"
+              >
+                <Play className="size-4 fill-current" />
+              </button>
+            </div>
+          </div>
+        ))}
       </div>
 
       <div
-        className="flex items-center justify-center"
+        className="mt-3 flex items-center justify-center"
         role="tablist"
         aria-label={t("Choose a featured title")}
       >
@@ -815,8 +839,8 @@ function HeroBanner({
             className="flex items-center justify-center px-1"
           >
             <span
-              className={`block h-1.5 rounded-full transition-all duration-300 ${
-                idx === index ? "w-6 bg-primary" : "w-1.5 bg-foreground/20"
+              className={`block size-1.5 rounded-full transition-all duration-300 ${
+                idx === index ? "scale-125 bg-foreground" : "bg-foreground/25"
               }`}
             />
           </button>
@@ -852,7 +876,7 @@ function SectionHeading({
             {...(seeMoreRail
               ? { to: "/explore", search: { rail: seeMoreRail } }
               : { to: seeMoreHref ?? "/" })}
-            className="text-sm font-medium text-primary transition hover:opacity-80 desk:rounded-full desk:bg-foreground/[0.08] desk:px-5 desk:py-2.5 desk:text-foreground desk:hover:bg-foreground/[0.14] desk:hover:opacity-100"
+            className="text-sm font-medium text-muted-foreground transition hover:opacity-80 desk:rounded-full desk:bg-foreground/[0.08] desk:px-5 desk:py-2.5 desk:text-foreground desk:hover:bg-foreground/[0.14] desk:hover:opacity-100"
           >
             {t("See All")}
           </Link>
@@ -946,8 +970,8 @@ function TitleCard({
   const kindLabel = title.mediaType === "tv" ? t("Series") : t("Movie");
 
   return (
-    <div className="stream-title-card group relative w-[34vw] min-w-[120px] max-w-[160px] shrink-0 snap-start text-left sm:w-[170px] sm:max-w-none desk:w-[15rem]! desk:max-w-none">
-      <div className="poster-card relative aspect-[2/3] w-full overflow-hidden bg-surface desk:aspect-[3/4] desk:rounded-[1.75rem]">
+    <div className="stream-title-card group relative w-[44vw] min-w-[150px] max-w-[200px] shrink-0 snap-start text-left sm:w-[190px] sm:max-w-none desk:w-[15rem]! desk:max-w-none">
+      <div className="poster-card relative aspect-[5/6] w-full overflow-hidden rounded-[26px] bg-surface ring-1 ring-foreground/10 desk:aspect-[3/4] desk:rounded-[1.75rem]">
         <Link
           to="/title/$id/$type"
           params={{ id: String(title.id), type: mediaKind }}
@@ -960,6 +984,13 @@ function TitleCard({
             loading="lazy"
             className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
+          {/* Phones: rating pill on the poster */}
+          {title.rating && (
+            <span className="force-dark absolute right-2.5 top-2.5 flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-md desk:hidden">
+              <Star className="size-3.5 fill-yellow-400 text-yellow-400" />
+              {Number(title.rating).toFixed(2)}
+            </span>
+          )}
           {/* Desktop and TV: details sit on the artwork, like the featured card */}
           <div
             aria-hidden="true"
@@ -1013,21 +1044,27 @@ function TitleCard({
         )}
       </div>
 
-      <div className="mt-2.5 desk:hidden">
+      <div className="mt-3 flex items-start justify-between gap-2 desk:hidden">
+        <div className="min-w-0">
+          <Link
+            to="/title/$id/$type"
+            params={{ id: String(title.id), type: mediaKind }}
+            onClick={() => triggerHaptic("light")}
+            className="block truncate text-base font-bold text-foreground transition hover:text-primary"
+          >
+            {title.name}
+          </Link>
+          <p className="mt-0.5 truncate text-sm text-muted-foreground">{title.year || kindLabel}</p>
+        </div>
         <Link
           to="/title/$id/$type"
           params={{ id: String(title.id), type: mediaKind }}
           onClick={() => triggerHaptic("light")}
-          className="block truncate text-[15px] font-bold text-foreground transition hover:text-primary"
+          aria-label={t("View details for {name}", { name: title.name })}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground/[0.1] text-foreground transition active:scale-90"
         >
-          {title.name}
+          <Play className="size-3.5 fill-current" />
         </Link>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {title.genres
-            .slice(0, 2)
-            .map((genre) => t(genre))
-            .join(", ") || `${title.year} • ${kindLabel}`}
-        </p>
       </div>
     </div>
   );
