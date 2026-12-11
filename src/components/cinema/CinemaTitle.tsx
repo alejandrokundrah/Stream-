@@ -140,8 +140,8 @@ export function CinemaTitle({
     <div className="min-h-screen bg-black pb-36 text-white fade-up desk:hidden">
       <div className="mx-auto max-w-xl">
         {/* Hero artwork: a rounded card with the actions on it */}
-        <section className="px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <div className="relative aspect-[0.8] overflow-hidden rounded-[40px] bg-[#1a1a1a]">
+        <section className="px-4">
+          <div className="relative -mx-4 aspect-[0.8] overflow-hidden rounded-b-[44px] bg-[#1a1a1a]">
             {heroPath && (
               <img
                 src={`${imageBase}/w1280${heroPath}`}
@@ -149,14 +149,14 @@ export function CinemaTitle({
                 className="size-full object-cover object-top"
               />
             )}
-            <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/55 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/20 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent" />
 
             <button
               type="button"
               onClick={onBack}
               aria-label={t("Back")}
-              className="absolute left-4 top-4 flex size-12 items-center justify-center rounded-full bg-black/40 backdrop-blur-xl transition active:scale-90"
+              className="absolute left-4 top-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] flex size-12 items-center justify-center rounded-full bg-black/40 backdrop-blur-xl transition active:scale-90"
             >
               <ArrowLeft className="size-6" strokeWidth={2.1} />
             </button>
