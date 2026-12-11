@@ -8,7 +8,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI passes the run number so every build is newer than the one before it.
-        versionCode (project.findProperty("buildNumber") ?: "1").toInteger()
+        versionCode = Integer.parseInt((project.findProperty("buildNumber") ?: "1").toString())
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // The torrent engine and mpv are native code: ship the phone and TV ABIs only, which
