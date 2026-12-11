@@ -15,7 +15,7 @@ import { triggerHaptic } from "../../lib/haptics";
 import { useDesktopLayout } from "../../lib/skin";
 import { useTranslation } from "../../lib/i18n";
 import { CinemaChip, CinemaRail, CinemaScreen } from "./CinemaChrome";
-import { BlobDefs } from "./CinemaCollection";
+import { BUBBLE_WIDTHS, BlobDefs } from "./CinemaCollection";
 
 type Filters = { allowMature: boolean; kidsOnly: boolean };
 
@@ -338,27 +338,32 @@ function GenreRail({ rail, filters }: { rail: (typeof EXPLORE_RAILS)[number]; fi
         <RailSkeleton />
       ) : (
         <CinemaRail className="items-start gap-3">
-          {titles.map((title) => (
+          {titles.map((title, index) => (
             <Link
               key={`${title.type}-${title.id}`}
               to="/title/$id/$type"
               params={{ id: String(title.id), type: title.type }}
               aria-label={title.name}
               onClick={() => triggerHaptic("light")}
-              className="tv-lift flex w-[30vw] min-w-[108px] max-w-[150px] shrink-0 flex-col items-center transition active:scale-95 desk:w-[11.5rem] desk:max-w-none desk:items-start"
+              className={`tv-lift relative flex shrink-0 flex-col items-center transition active:scale-95 desk:w-[11.5rem] desk:max-w-none desk:items-start ${BUBBLE_WIDTHS[index % BUBBLE_WIDTHS.length]}`}
             >
               <span
                 {...(desktop ? {} : { style: { clipPath: "url(#cinema-blob)" } })}
-                className={`block w-full bg-white/[0.08] ${
-                  desktop ? "aspect-[2/3] overflow-hidden rounded-2xl" : "aspect-square"
+                className={`relative block w-full overflow-hidden bg-white/[0.09] ${
+                  desktop ? "aspect-[2/3] rounded-2xl" : "aspect-square"
                 }`}
               >
                 <img
                   src={title.poster ?? ""}
                   alt=""
                   loading="lazy"
-                  className={`size-full object-cover object-top ${desktop ? "" : "scale-110"}`}
+                  className={`absolute inset-0 size-full object-cover object-top ${desktop ? "" : "scale-110"}`}
                 />
+                {!desktop && index === 0 && (
+                  <span className="absolute bottom-[8%] left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full bg-white text-black shadow-lg">
+                    <Play className="size-4 translate-x-px fill-current" />
+                  </span>
+                )}
               </span>
               <span className="mt-2 w-full truncate text-center text-[14px] font-medium desk:text-left desk:text-[16px]">
                 {title.name}
