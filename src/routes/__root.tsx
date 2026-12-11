@@ -167,6 +167,7 @@ import { PwaStatus } from "../components/PwaStatus";
 import { LaunchProfileGate } from "../components/LaunchProfileGate";
 import { LanguagePrompt } from "../components/LanguagePrompt";
 import { SkinPrompt } from "../components/SkinPrompt";
+import { UpdatePrompt } from "../components/UpdatePrompt";
 import { AddonSync } from "../components/AddonSync";
 import { OfflineGate } from "../components/OfflineGate";
 import { EpisodeAlerts } from "../components/EpisodeAlerts";
@@ -225,6 +226,7 @@ function RootComponent() {
         <DeviceHeartbeat />
         <LaunchProfileGate />
         <OfflineGate />
+        <UpdatePrompt />
         <SkinPrompt profileId={activeProfile.id} />
         <LanguagePrompt
           profileId={activeProfile.id}

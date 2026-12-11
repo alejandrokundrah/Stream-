@@ -19,7 +19,7 @@ const FILES = {
 type FileKey = keyof typeof FILES;
 
 type Asset = { id: number; name: string; size: number; updated_at: string };
-type Release = { published_at: string | null; assets: Asset[] };
+type Release = { published_at: string | null; body: string | null; assets: Asset[] };
 
 function github(path: string, accept = "application/vnd.github+json", init: RequestInit = {}) {
   const token = process.env["GITHUB_TOKEN"];
@@ -47,12 +47,13 @@ export const Route = createFileRoute("/api/download")({
           return Response.json({ error: "not configured" }, { status: 503 });
 
         if (params.get("info")) {
-          const result: Record<string, { size: number; updated: string } | null> = {};
+          const result: Record<string, { size: number; updated: string; build: number } | null> = {};
           const cache = new Map<string, Release | null>();
           for (const [key, file] of Object.entries(FILES)) {
             if (!cache.has(file.tag)) cache.set(file.tag, await release(file.tag).catch(() => null));
             const asset = cache.get(file.tag)?.assets.find((a) => file.match.test(a.name));
-            result[key] = asset ? { size: asset.size, updated: asset.updated_at } : null;
+            const build = Number(/build=(\d+)/.exec(cache.get(file.tag)?.body ?? "")?.[1] ?? 0);
+            result[key] = asset ? { size: asset.size, updated: asset.updated_at, build } : null;
           }
           return Response.json(result, {
             headers: { "Cache-Control": "public, max-age=300, s-maxage=300" },

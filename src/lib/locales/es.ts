@@ -1081,6 +1081,10 @@ const es: Record<string, string> = {
   "Videos from add-ons play in VLC. If it didn't open, install VLC (it's free), then tap the source again. The link is also copied, so you can paste it into any player.": "Los vídeos de los complementos se reproducen en VLC. Si no se abrió, instala VLC (es gratis) y vuelve a tocar la fuente. El enlace también se copió, así que puedes pegarlo en cualquier reproductor.",
   "Install VLC": "Instalar VLC",
   "Try opening VLC again": "Intentar abrir VLC de nuevo",
+  "Update available": "Actualización disponible",
+  "A new version of STREAM+ is ready. Download it and open the file to update; your profiles and downloads stay.": "Hay una nueva versión de STREAM+. Descárgala y abre el archivo para actualizar; tus perfiles y descargas se conservan.",
+  "Update now": "Actualizar ahora",
+  "Later": "Más tarde",
 };
 
 export default es;

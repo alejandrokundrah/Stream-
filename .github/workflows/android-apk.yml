@@ -43,6 +43,8 @@ jobs:
           # The deployed web site the app reads Videos, Music and live scores from.
           # Set it in GitHub: Settings > Secrets and variables > Actions > Variables > SITE_ORIGIN.
           VITE_API_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://www.streammas.fun' }}
+          # The app compares this with the newest release to offer updates.
+          VITE_BUILD_ID: ${{ github.run_number }}
         run: |
           npm run build
           node scripts/prepare-mobile.mjs
@@ -79,4 +81,4 @@ jobs:
           name: STREAM+ Android (latest build)
           prerelease: true
           files: stream-plus.apk
-          body: "Debug APK built from ${{ github.sha }}. Open this page on the phone and tap stream-plus.apk to install."
+          body: "build=${{ github.run_number }} - Debug APK built from ${{ github.sha }}. Open this page on the phone and tap stream-plus.apk to install."

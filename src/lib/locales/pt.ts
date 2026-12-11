@@ -1079,6 +1079,10 @@ const pt: Record<string, string> = {
   "Videos from add-ons play in VLC. If it didn't open, install VLC (it's free), then tap the source again. The link is also copied, so you can paste it into any player.": "Os vídeos dos complementos são reproduzidos no VLC. Se ele não abriu, instale o VLC (é grátis) e toque na fonte novamente. O link também foi copiado, então você pode colá-lo em qualquer player.",
   "Install VLC": "Instalar o VLC",
   "Try opening VLC again": "Tentar abrir o VLC novamente",
+  "Update available": "Atualização disponível",
+  "A new version of STREAM+ is ready. Download it and open the file to update; your profiles and downloads stay.": "Uma nova versão do STREAM+ está pronta. Baixe e abra o arquivo para atualizar; seus perfis e downloads são mantidos.",
+  "Update now": "Atualizar agora",
+  "Later": "Mais tarde",
 };
 
 export default pt;
