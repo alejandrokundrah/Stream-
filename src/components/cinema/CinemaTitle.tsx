@@ -7,9 +7,9 @@ import {
   FolderPlus,
   Play,
   Plus,
+  MoreHorizontal,
   Share2,
   Star,
-  Users,
 } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
 import { useTranslation } from "../../lib/i18n";
@@ -111,6 +111,7 @@ export function CinemaTitle({
   const { t } = useTranslation();
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [collecting, setCollecting] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const noteTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(noteTimer.current), []);
@@ -138,76 +139,135 @@ export function CinemaTitle({
   return (
     <div className="min-h-screen bg-black pb-36 text-white fade-up desk:hidden">
       <div className="mx-auto max-w-xl">
-        {/* Hero artwork with the title over it */}
-        <section className="relative aspect-[0.86] overflow-hidden rounded-b-[40px] bg-[#1a1a1a]">
-          {heroPath && (
-            <img
-              src={`${imageBase}/w1280${heroPath}`}
-              alt={name}
-              className="size-full object-cover object-top"
-            />
-          )}
-          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent" />
+        {/* Hero artwork: a rounded card with the actions on it */}
+        <section className="px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <div className="relative aspect-[0.8] overflow-hidden rounded-[40px] bg-[#1a1a1a]">
+            {heroPath && (
+              <img
+                src={`${imageBase}/w1280${heroPath}`}
+                alt={name}
+                className="size-full object-cover object-top"
+              />
+            )}
+            <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/55 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent" />
 
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between px-5 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <button
               type="button"
               onClick={onBack}
               aria-label={t("Back")}
-              className="flex size-[52px] items-center justify-center rounded-full bg-black/45 backdrop-blur-xl transition active:scale-90"
+              className="absolute left-4 top-4 flex size-12 items-center justify-center rounded-full bg-black/40 backdrop-blur-xl transition active:scale-90"
             >
-              <ArrowLeft className="size-7" strokeWidth={2.1} />
+              <ArrowLeft className="size-6" strokeWidth={2.1} />
             </button>
-            <button
-              type="button"
-              onClick={() => void share()}
-              aria-label={t("Share")}
-              className="flex size-[52px] items-center justify-center rounded-full bg-black/45 backdrop-blur-xl transition active:scale-90"
-            >
-              <Share2 className="size-6" strokeWidth={1.9} />
-            </button>
-          </div>
 
-          <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-7">
-            <h1 className="line-clamp-3 text-center font-display text-[36px] font-black uppercase leading-[0.95] tracking-tight drop-shadow-lg">
-              {name}
-            </h1>
-            <div className="mt-4 flex items-center gap-3">
+            <div className="absolute inset-x-4 bottom-4 flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => {
                   triggerHaptic("medium");
                   onPlay();
                 }}
-                aria-label={t("Play title")}
-                className="flex size-10 items-center justify-center rounded-full bg-white/90 text-black transition active:scale-90"
+                className="flex h-14 min-w-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-white/25 px-7 text-[17px] font-semibold text-white ring-1 ring-white/30 backdrop-blur-xl transition active:scale-[0.97]"
               >
-                <Play className="size-[18px] translate-x-px fill-current" />
+                <Play className="size-[18px] fill-current" />
+                <span className="truncate">{playLabel}</span>
               </button>
-              {meta && <span className="text-[19px] font-medium text-white/90">{meta}</span>}
-            </div>
-            <div className="mt-4 flex items-center gap-7 text-[19px] font-medium">
-              {rating && (
-                <span className="flex items-center gap-2">
-                  <Star className="size-7" strokeWidth={1.8} />
-                  {rating}
-                </span>
-              )}
-              {votes && (
-                <span className="flex items-center gap-2">
-                  <Users className="size-7" strokeWidth={1.8} />
-                  {votes}
-                </span>
-              )}
-              {year && <span className="text-white/80">{year}</span>}
-              {maturityRating && (
-                <span className="rounded-md border border-white/40 px-1.5 py-0.5 text-[14px] font-bold text-white/85">
-                  {maturityRating}
-                </span>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("light");
+                  onToggleSaved();
+                }}
+                aria-pressed={saved}
+                aria-label={saved ? t("Remove from my list") : t("Add to my list")}
+                className={`flex size-14 shrink-0 items-center justify-center rounded-full ring-1 ring-white/35 backdrop-blur-xl transition active:scale-90 ${
+                  saved ? "bg-white text-black" : "bg-black/30 text-white"
+                }`}
+              >
+                {saved ? (
+                  <Check className="size-6" strokeWidth={2.4} />
+                ) : (
+                  <Plus className="size-6" strokeWidth={2.1} />
+                )}
+              </button>
+              <div className="relative ml-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    setMenuOpen((open) => !open);
+                  }}
+                  aria-label={t("More")}
+                  aria-expanded={menuOpen}
+                  className="flex size-14 shrink-0 items-center justify-center rounded-full bg-black/40 ring-1 ring-white/20 backdrop-blur-xl transition active:scale-90"
+                >
+                  <MoreHorizontal className="size-6" strokeWidth={2.2} />
+                </button>
+                {menuOpen && (
+                  <div className="absolute bottom-16 right-0 z-20 w-56 overflow-hidden rounded-3xl bg-[#1b1b1b] py-2 shadow-2xl ring-1 ring-white/10">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        void share();
+                      }}
+                      className="flex h-12 w-full items-center gap-3 px-5 text-left text-[15px] font-semibold active:bg-white/10"
+                    >
+                      <Share2 className="size-5" strokeWidth={1.9} />
+                      {t("Share")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setCollecting(true);
+                      }}
+                      className="flex h-12 w-full items-center gap-3 px-5 text-left text-[15px] font-semibold active:bg-white/10"
+                    >
+                      <FolderPlus className="size-5" strokeWidth={1.9} />
+                      {t("Add to collection")}
+                    </button>
+                    {mediaType === "tv" && onPlan && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onPlan();
+                        }}
+                        className="flex h-12 w-full items-center gap-3 px-5 text-left text-[15px] font-semibold active:bg-white/10"
+                      >
+                        <CalendarDays className="size-5" strokeWidth={1.9} />
+                        {t("Plan to watch")}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
+
+          {/* Year, length and quality */}
+          <p className="mt-5 text-center text-[15px] text-white/60">
+            {[year, lengthLabel, maturityRating].filter(Boolean).join("  •  ")}
+          </p>
+
+          <div className="mt-6 flex items-start justify-between gap-3 px-1">
+            <h1 className="min-w-0 font-display text-[32px] font-extrabold leading-[1.05] tracking-tight">
+              {name}
+            </h1>
+            {rating && (
+              <span className="mt-1.5 flex shrink-0 items-center gap-1.5 rounded-md bg-[#f5c518] px-2 py-1 text-[13px] font-extrabold text-black">
+                <Star className="size-3.5 fill-current" strokeWidth={0} />
+                {rating}
+              </span>
+            )}
+          </div>
+          {(meta || votes) && (
+            <p className="mt-1.5 px-1 text-[14px] text-white/50">
+              {[meta, votes ? `${votes} ${t("votes")}` : ""].filter(Boolean).join(" · ")}
+            </p>
+          )}
         </section>
 
         {shareNote && (
@@ -219,66 +279,7 @@ export function CinemaTitle({
           </p>
         )}
 
-        <div className="space-y-6 px-5 pt-6">
-          {/* Actions */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic("medium");
-                  onPlay();
-                }}
-                className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-white px-6 text-[18px] font-bold text-black transition active:scale-[0.98]"
-              >
-                <Play className="size-5 fill-current" />
-                {playLabel}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic("light");
-                  onToggleSaved();
-                }}
-                aria-pressed={saved}
-                aria-label={saved ? t("Remove from my list") : t("Add to my list")}
-                className={`flex size-14 shrink-0 items-center justify-center rounded-full transition active:scale-90 ${
-                  saved ? "bg-white text-black" : "bg-white/[0.09] text-white"
-                }`}
-              >
-                {saved ? (
-                  <Check className="size-6" strokeWidth={2.4} />
-                ) : (
-                  <Plus className="size-6" strokeWidth={2.2} />
-                )}
-              </button>
-              {mediaType === "tv" && onPlan && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic("light");
-                    onPlan();
-                  }}
-                  aria-label={t("Plan when to watch this series")}
-                  className="flex size-14 shrink-0 items-center justify-center rounded-full bg-white/[0.09] transition active:scale-90"
-                >
-                  <CalendarDays className="size-6" strokeWidth={1.9} />
-                </button>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("light");
-                setCollecting(true);
-              }}
-              className="flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-white/[0.09] text-[16px] font-semibold transition active:scale-[0.98]"
-            >
-              <FolderPlus className="size-5" strokeWidth={1.9} />
-              {t("Add to collection")}
-            </button>
-          </div>
-
+        <div className="space-y-6 px-5 pt-4">
           {/* Overview */}
           <div>
             <p
