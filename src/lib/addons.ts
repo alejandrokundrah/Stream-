@@ -412,22 +412,32 @@ export async function refreshAddons(force = false): Promise<void> {
   const updated = await Promise.all(
     stale.map(async (addon) => {
       try {
-        const fresh = await readManifest(addon.base);
-        return {
-          ...fresh,
-          id: addon.id,
-          ...(addon.primary ? { primary: true } : {}),
-          ...(addon.enabled === false ? { enabled: false } : {}),
-        };
+        return await readManifest(addon.base);
       } catch {
         return null;
       }
     }),
   );
-  const byId = new Map<string, Addon>();
-  for (const item of updated) if (item) byId.set(item.id, item);
-  if (byId.size === 0) return;
-  save(load().map((a) => byId.get(a.id) ?? a));
+  // Manifests take seconds to read. Only the manifest fields are taken from them, applied to the
+  // list as it is NOW, so an add-on switched on or off while they loaded keeps the viewer's choice.
+  const byBase = new Map<string, Addon>();
+  for (const item of updated) if (item) byBase.set(item.base, item);
+  if (byBase.size === 0) return;
+  save(
+    load().map((current) => {
+      const fresh = byBase.get(current.base);
+      if (!fresh) return current;
+      const { id: _id, ...manifest } = fresh;
+      return {
+        ...manifest,
+        id: current.id,
+        ...(current.primary ? { primary: true } : {}),
+        ...(current.enabled === false ? { enabled: false } : {}),
+        ...(current.updatedAt ? { updatedAt: current.updatedAt } : {}),
+      } as Addon;
+    }),
+    true,
+  );
 }
 
 /**
