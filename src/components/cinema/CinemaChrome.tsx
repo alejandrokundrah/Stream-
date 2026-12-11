@@ -103,9 +103,12 @@ export function CinemaSectionHeading({ title, action }: { title: string; action?
     <div className="flex items-center justify-between gap-3 px-5">
       <h2
         title={title}
-        className="min-w-0 truncate text-[26px] font-semibold leading-tight tracking-tight text-white/60 desk:text-[28px]"
+        className="min-w-0 truncate text-[26px] leading-tight tracking-tight text-white desk:text-[28px]"
       >
-        {title}
+        <span className="font-extrabold">{title.split(" ")[0]}</span>
+        {title.includes(" ") && (
+          <span className="font-light text-white/85"> {title.split(" ").slice(1).join(" ")}</span>
+        )}
       </h2>
       {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
     </div>
@@ -177,10 +180,9 @@ export function CinemaSeeAll({
       to={rail ? "/explore" : to}
       {...(rail ? { search: { rail } } : {})}
       onClick={() => triggerHaptic("light")}
-      className="flex items-center gap-1 whitespace-nowrap text-[17px] font-semibold text-white transition active:opacity-60"
+      className="flex items-center gap-1 whitespace-nowrap rounded-full px-5 py-2.5 text-[15px] font-semibold text-white ring-1 ring-white/25 transition active:scale-95"
     >
       {t("See All")}
-      <ChevronRight className="size-5" strokeWidth={2.4} />
     </Link>
   );
 }
