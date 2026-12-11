@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Clapperboard, Download, Film, Play, Settings, Tv } from "lucide-react";
+import { Download, Play, Settings, Tv } from "lucide-react";
 import {
   loadHistory,
   loadLiveFavorites,
@@ -17,6 +17,7 @@ import { ProfileAvatar } from "../ProfileAvatar";
 import { CinemaBell, CinemaScreen } from "./CinemaChrome";
 import { DownloadsPreview } from "../DownloadsPreview";
 import { useDownloadRecords } from "../../lib/downloads";
+import { BlobDefs, BUBBLE_WIDTHS } from "./CinemaCollection";
 
 type Tab = "activity" | "favorites" | "watchlist" | "downloads";
 
@@ -68,54 +69,44 @@ export function CinemaProfile() {
 
   return (
     <CinemaScreen>
-      <div className="relative overflow-hidden">
-        {/* Soft blue glow and faint film props behind the avatar */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[360px] bg-[radial-gradient(ellipse_at_50%_38%,rgba(46,98,170,0.38),transparent_62%)]"
-        />
-        <Film
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-10 top-6 size-44 -rotate-12 text-white/[0.06]"
-          strokeWidth={1.2}
-        />
-        <Clapperboard
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-8 top-28 size-36 rotate-12 text-white/[0.06]"
-          strokeWidth={1.2}
-        />
-
-        <header className="relative grid grid-cols-[3.5rem_1fr_3.5rem] items-center px-5 pt-2">
-          <Link
-            to="/profile"
-            search={{ settings: true }}
-            aria-label={t("Settings")}
-            onClick={() => triggerHaptic("light")}
-            className="flex size-[52px] items-center justify-center rounded-full bg-white/[0.09] transition active:scale-90"
-          >
-            <Settings className="size-[26px]" strokeWidth={1.9} />
-          </Link>
-          <h1 className="text-center text-[28px] font-bold tracking-tight">{t("Profile")}</h1>
-          <div className="flex justify-end">
-            <CinemaBell />
-          </div>
-        </header>
-
-        <div className="relative mt-5 flex flex-col items-center px-5">
-          <Link
-            to="/profiles"
-            aria-label={t("Switch profile")}
-            onClick={() => triggerHaptic("light")}
-            className="rounded-full p-1.5 shadow-[0_0_44px_rgba(56,140,255,0.4)] ring-1 ring-sky-300/40 transition active:scale-95"
-          >
-            <ProfileAvatar profile={activeProfile} className="size-[116px] rounded-full text-4xl" />
-          </Link>
-          <h2 className="mt-4 text-[34px] font-bold leading-tight tracking-tight">{name}</h2>
-          <p className="text-[22px] font-medium text-white/50">{handle}</p>
+      <BlobDefs />
+      <header className="grid grid-cols-[3.5rem_1fr_3.5rem] items-center px-5 pb-4 pt-2">
+        <Link
+          to="/profile"
+          search={{ settings: true }}
+          aria-label={t("Settings")}
+          onClick={() => triggerHaptic("light")}
+          className="flex size-[52px] items-center justify-center rounded-full ring-1 ring-white/25 transition active:scale-90"
+        >
+          <Settings className="size-6" strokeWidth={1.9} />
+        </Link>
+        <h1 className="text-center text-[19px] font-medium tracking-tight">{t("Profile")}</h1>
+        <div className="flex justify-end">
+          <CinemaBell />
         </div>
+      </header>
+
+      <div className="mt-2 flex flex-col items-center px-5">
+        <Link
+          to="/profiles"
+          aria-label={t("Switch profile")}
+          onClick={() => triggerHaptic("light")}
+          className="block w-[46vw] max-w-[190px] transition active:scale-95"
+        >
+          <span
+            style={{ clipPath: "url(#cinema-blob)" }}
+            className="block aspect-square w-full overflow-hidden bg-white/[0.09]"
+          >
+            <ProfileAvatar profile={activeProfile} className="size-full scale-110 rounded-none text-5xl" />
+          </span>
+        </Link>
+        <h2 className="mt-3 text-[30px] leading-tight tracking-tight">
+          <span className="font-extrabold">{name}</span>
+        </h2>
+        <p className="text-[17px] font-light text-white/60">{handle}</p>
       </div>
 
-      <dl className="mx-5 mt-8 grid grid-cols-4 divide-x divide-white/15">
+      <dl className="mx-5 mt-7 grid grid-cols-4 divide-x divide-white/15">
         {stats.map((stat) => (
           <div key={stat.label} className="flex flex-col items-center px-1">
             <dt className="order-2 mt-1 text-center text-[15px] font-medium leading-tight text-white/60">
@@ -126,7 +117,7 @@ export function CinemaProfile() {
         ))}
       </dl>
 
-      <div role="tablist" className="no-scrollbar mt-9 flex gap-7 overflow-x-auto px-6 [scrollbar-width:none]">
+      <div role="tablist" className="no-scrollbar mt-8 flex gap-2.5 overflow-x-auto px-5 [scrollbar-width:none]">
         {TABS.map((item) => {
           const active = tab === item.id;
           return (
@@ -139,14 +130,11 @@ export function CinemaProfile() {
                 triggerHaptic("selection");
                 setTab(item.id);
               }}
-              className={`relative shrink-0 pb-3 text-[20px] transition-colors ${
-                active ? "font-semibold text-white" : "font-medium text-white/45"
+              className={`shrink-0 rounded-full px-6 py-3 text-[16px] font-semibold transition active:scale-95 ${
+                active ? "bg-white text-black" : "bg-white/[0.09] text-white/70"
               }`}
             >
               {t(item.label)}
-              {active && (
-                <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-white" />
-              )}
             </button>
           );
         })}
@@ -200,37 +188,52 @@ function PosterGrid({
   if (items.length === 0) return <Empty text={empty} />;
 
   return (
-    <ul className="grid grid-cols-2 gap-3 desk:grid-cols-5 desk:gap-5">
-      {items.map((item) => {
+    <ul className="flex flex-wrap items-start justify-center gap-x-3 gap-y-6">
+      {items.map((item, index) => {
         const image = posterUrl(item.posterPath);
         return (
-          <li key={`${item.mediaType}-${item.mediaId}`}>
+          <li
+            key={`${item.mediaType}-${item.mediaId}`}
+            className={`flex flex-col items-center ${BUBBLE_WIDTHS[index % BUBBLE_WIDTHS.length]}`}
+          >
             <Link
               to="/title/$id/$type"
               params={{ id: item.mediaId, type: item.mediaType === "tv" ? "tv" : "movie" }}
               search={play ? { play: true } : {}}
               aria-label={item.title}
               onClick={() => triggerHaptic("light")}
-              className="relative block aspect-[0.96] overflow-hidden rounded-[26px] border border-white/10 bg-white/[0.07] transition active:scale-[0.97]"
+              className="relative block w-full transition active:scale-95"
             >
-              {image ? (
-                <img src={image} alt="" loading="lazy" className="size-full object-cover object-top" />
-              ) : (
-                <span className="flex size-full items-center justify-center p-4 text-center text-sm font-semibold text-white/70">
-                  {item.title}
+              <span
+                style={{ clipPath: "url(#cinema-blob)" }}
+                className="block aspect-square w-full bg-white/[0.09]"
+              >
+                {image ? (
+                  <img
+                    src={image}
+                    alt=""
+                    loading="lazy"
+                    className="size-full scale-110 object-cover object-top"
+                  />
+                ) : (
+                  <span className="flex size-full items-center justify-center p-4 text-center text-xs font-semibold text-white/70">
+                    {item.title}
+                  </span>
+                )}
+              </span>
+              {play && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-[8%] left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full bg-white text-black shadow-lg"
+                >
+                  <Play className="size-4 translate-x-px fill-current" />
                 </span>
               )}
-              <span className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
-              <span
-                aria-hidden="true"
-                className="absolute bottom-3.5 left-3.5 flex size-[54px] items-center justify-center rounded-full bg-black/65 backdrop-blur-sm"
-              >
-                <Play className="size-6 translate-x-0.5 fill-white text-white" />
-              </span>
               <span className="sr-only">
                 {item.mediaType === "tv" ? t("Series") : t("Movie")}
               </span>
             </Link>
+            <p className="mt-2 w-full truncate text-center text-[14px] font-medium">{item.title}</p>
           </li>
         );
       })}
@@ -251,7 +254,7 @@ function FavoriteChannels({ items }: { items: LiveFavoriteEntry[] }) {
           <Link
             to="/live"
             onClick={() => triggerHaptic("light")}
-            className="flex aspect-[0.96] flex-col items-center justify-center gap-3 rounded-[26px] border border-white/10 bg-white/[0.07] p-4 text-center transition active:scale-[0.97]"
+            className="flex aspect-[0.96] flex-col items-center justify-center gap-3 rounded-[32px] bg-white/[0.07] p-4 text-center transition active:scale-[0.97]"
           >
             {channel.channelLogo ? (
               <img

@@ -23,7 +23,20 @@ const BLOB_PATH = (() => {
 })();
 
 /** Width of each bubble, repeating, so the cloud has big and small ones like a mood board. */
-const BUBBLE_WIDTHS = [
+/** Hidden SVG that defines the `url(#cinema-blob)` clip path. Render once on a page that uses it. */
+export function BlobDefs() {
+  return (
+    <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="cinema-blob" clipPathUnits="objectBoundingBox">
+          <path d={BLOB_PATH} />
+        </clipPath>
+      </defs>
+    </svg>
+  );
+}
+
+export const BUBBLE_WIDTHS = [
   "w-[31vw] max-w-[150px]",
   "w-[31vw] max-w-[150px]",
   "w-[31vw] max-w-[150px]",
@@ -62,13 +75,7 @@ export function CinemaCollection() {
 
   return (
     <CinemaScreen>
-      <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
-        <defs>
-          <clipPath id="cinema-blob" clipPathUnits="objectBoundingBox">
-            <path d={BLOB_PATH} />
-          </clipPath>
-        </defs>
-      </svg>
+      <BlobDefs />
 
       <header className="grid grid-cols-[3.5rem_1fr_3.5rem] items-center px-5 pb-4 pt-2">
         <button
