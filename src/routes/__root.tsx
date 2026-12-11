@@ -165,6 +165,7 @@ import { SignInRequiredHost } from "../lib/auth-gate";
 import { MusicPlayerBar } from "../components/MusicPlayerBar";
 import { PwaStatus } from "../components/PwaStatus";
 import { LaunchProfileGate } from "../components/LaunchProfileGate";
+import { LanguagePrompt } from "../components/LanguagePrompt";
 import { AddonSync } from "../components/AddonSync";
 import { OfflineGate } from "../components/OfflineGate";
 import { EpisodeAlerts } from "../components/EpisodeAlerts";
@@ -223,6 +224,11 @@ function RootComponent() {
         <DeviceHeartbeat />
         <LaunchProfileGate />
         <OfflineGate />
+        <LanguagePrompt
+          profileId={activeProfile.id}
+          ready={profileSettings.settings !== null}
+          current={profileSettings.settings?.interface_language}
+        />
         <EpisodeAlerts />
         <AddonSync />
         <CinemaConfirmHost />
