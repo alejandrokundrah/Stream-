@@ -24,7 +24,6 @@
       "main.cjs",
       "preload.cjs",
       "player.cjs",
-      "player-vlc.cjs",
       "downloads.cjs",
       "app/**/*",
       "package.json"
@@ -56,10 +55,6 @@
       "artifactName": "STREAM-Plus-Portable-${version}.${ext}"
     },
     "extraResources": [
-      {
-        "from": "vlc",
-        "to": "vlc"
-      },
       {
         "from": "mpv",
         "to": "mpv"

@@ -38,15 +38,6 @@ jobs:
           mkdir -p desktop/app
           cp -r .output/public/. desktop/app/
 
-      - name: Add the VLC video player
-        shell: bash
-        run: |
-          curl -fsSL "https://get.videolan.org/vlc/3.0.21/win64/vlc-3.0.21-win64.7z" -o vlc.7z
-          mkdir -p desktop/vlc
-          7z x vlc.7z -o_vlc -y > /dev/null
-          cp -r _vlc/vlc-3.0.21/. desktop/vlc/
-          test -f desktop/vlc/vlc.exe
-
       - name: Add the mpv video player
         shell: bash
         env:

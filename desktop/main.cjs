@@ -3,7 +3,6 @@
 // Videos, live scores, the add-on proxy) are read from the deployed site.
 const { app, BrowserWindow, protocol, net, shell, session, ipcMain } = require("electron");
 const player = require("./player.cjs");
-const vlc = require("./player-vlc.cjs");
 const downloads = require("./downloads.cjs");
 const path = require("node:path");
 const fs = require("node:fs");
@@ -15,13 +14,7 @@ const APP_DIR = path.join(__dirname, "app");
 protocol.registerSchemesAsPrivileged([
   {
     scheme: "app",
-    privileges: {
-      standard: true,
-      secure: true,
-      supportFetchAPI: true,
-      corsEnabled: true,
-      stream: true,
-    },
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
   },
 ]);
 
@@ -39,10 +32,7 @@ function serve(request) {
   const relative = decodeURIComponent(url.pathname).replace(/^\/+/, "");
   const file = path.normalize(path.join(APP_DIR, relative));
   if (!file.startsWith(APP_DIR)) return new Response("Not found", { status: 404 });
-  const target =
-    relative && fs.existsSync(file) && fs.statSync(file).isFile()
-      ? file
-      : path.join(APP_DIR, "index.html");
+  const target = relative && fs.existsSync(file) && fs.statSync(file).isFile() ? file : path.join(APP_DIR, "index.html");
   return net.fetch(pathToFileURL(target).toString());
 }
 
@@ -56,12 +46,7 @@ function createWindow() {
     autoHideMenuBar: true,
     title: "STREAM+",
     icon: path.join(__dirname, "build", "icon.png"),
-    webPreferences: {
-      preload: path.join(__dirname, "preload.cjs"),
-      contextIsolation: true,
-      sandbox: true,
-      autoplayPolicy: "no-user-gesture-required",
-    },
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, autoplayPolicy: "no-user-gesture-required" },
   });
   win.loadURL("app://stream/");
   // Links to other sites open in the browser, not inside the app window.
@@ -78,11 +63,7 @@ function createWindow() {
 }
 
 const plugins = {
-  // VLC is the Windows player; mpv stays only for anyone who chose it explicitly.
-  NativePlayer: {
-    play: (options) => (options.engine === "mpv" ? player.play(options) : vlc.play(options)),
-    openExternal: player.openExternal,
-  },
+  NativePlayer: { play: player.play, openExternal: player.openExternal },
   Downloads: downloads,
 };
 
@@ -91,8 +72,7 @@ app.whenReady().then(() => {
   downloads.init();
   ipcMain.handle("desktop:call", async (_event, plugin, method, args) => {
     const target = plugins[plugin];
-    if (!target || typeof target[method] !== "function")
-      throw new Error(`${plugin}.${method} is not available`);
+    if (!target || typeof target[method] !== "function") throw new Error(`${plugin}.${method} is not available`);
     return target[method](args || {});
   });
 
