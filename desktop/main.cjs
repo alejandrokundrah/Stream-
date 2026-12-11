@@ -48,7 +48,6 @@ function createWindow() {
     icon: path.join(__dirname, "build", "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, autoplayPolicy: "no-user-gesture-required" },
   });
-  player.setWindow(win);
   win.loadURL("app://stream/");
   // Links to other sites open in the browser, not inside the app window.
   win.webContents.setWindowOpenHandler(({ url }) => {

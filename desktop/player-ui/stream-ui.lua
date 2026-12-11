@@ -341,7 +341,7 @@ mp.add_forced_key_binding("WHEEL_UP", "stream_ui_wheel_up", function()
   if state.menu then state.offset = math.max(0, state.offset - 1); redraw(true) else mp.commandv("add", "volume", "2") end
 end)
 mp.add_forced_key_binding("ESC", "stream_ui_esc", function()
-  if state.menu then state.menu = nil; redraw(true) else mp.commandv("quit") end
+  if state.menu then state.menu = nil; redraw(true) else mp.commandv("set", "fullscreen", "no") end
 end)
 
 mp.register_event("file-loaded", function() show(); redraw(true) end)

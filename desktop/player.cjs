@@ -38,30 +38,16 @@ function uiScript() {
 }
 
 let current = null;
-let hostWindow = null;
-
-/** The app window mpv draws into, so the video plays inside STREAM+ instead of a second window. */
-function setWindow(win) {
-  hostWindow = win;
-}
-
-function windowHandle() {
-  if (!hostWindow || hostWindow.isDestroyed()) return null;
-  const buffer = hostWindow.getNativeWindowHandle();
-  return String(buffer.length >= 8 ? buffer.readBigUInt64LE(0) : buffer.readUInt32LE(0));
-}
 
 async function play(options) {
   if (current) current.kill();
   const pipe = `\\\\.\\pipe\\streamplus-mpv-${process.pid}-${Date.now()}`;
   const headers = options.headers || {};
   const agent = Object.keys(headers).find((k) => k.toLowerCase() === "user-agent");
-  const handle = windowHandle();
   const args = [
     `--input-ipc-server=${pipe}`,
     "--force-window=immediate",
-    // Embedded: mpv fills the app window. Without a window it opens full screen on its own.
-    ...(handle ? [`--wid=${handle}`] : ["--fullscreen"]),
+    "--fullscreen",
     `--title=${options.title || "STREAM+"}`,
     `--user-agent=${agent ? headers[agent] : BROWSER_UA}`,
     "--keep-open=no",
@@ -94,8 +80,6 @@ async function play(options) {
       return;
     }
     current = child;
-    const wasFullScreen = handle ? hostWindow.isFullScreen() : false;
-    if (handle) hostWindow.setFullScreen(true);
     let position = 0;
     let duration = 0;
     let socket = null;
@@ -108,10 +92,6 @@ async function play(options) {
     child.once("error", () => reject(new Error("The video player (mpv) was not found.")));
     child.once("exit", (code) => {
       current = null;
-      if (handle && hostWindow && !hostWindow.isDestroyed()) {
-        hostWindow.setFullScreen(wasFullScreen);
-        hostWindow.focus();
-      }
       if (socket) socket.destroy();
       if (position === 0 && code !== 0) {
         resolve({ error: "Playback failed" });
@@ -185,4 +165,4 @@ async function openExternal({ url }) {
   }
 }
 
-module.exports = { play, openExternal, setWindow };
+module.exports = { play, openExternal };
