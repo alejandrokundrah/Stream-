@@ -711,7 +711,7 @@ function PinModal({
         className={`w-full max-w-sm shadow-2xl ${
           cinema
             ? "force-dark rounded-[32px] bg-[#121212] p-6 text-white"
-            : "rounded-3xl border border-foreground/10 bg-surface p-5"
+            : "rounded-[32px] bg-surface p-6 ring-1 ring-foreground/10"
         }`}
       >
         <div className="flex items-start justify-between">
@@ -750,7 +750,7 @@ function PinModal({
             className={`mt-6 h-14 w-full text-center text-2xl tracking-[0.5em] text-white outline-none ${
               cinema
                 ? "h-[58px] rounded-full border border-transparent bg-white/[0.09] focus:border-white/60"
-                : "rounded-2xl border border-white/10 bg-black/20 focus:border-primary"
+                : "h-14 rounded-full border-2 border-transparent bg-foreground/[0.06] focus:border-primary"
             }`}
           />
         )}
@@ -765,7 +765,7 @@ function PinModal({
             className={`mt-3 h-12 w-full px-4 text-center text-sm tracking-[0.35em] text-white outline-none ${
               cinema
                 ? "h-[54px] rounded-full border border-transparent bg-white/[0.09] focus:border-white/60"
-                : "rounded-2xl border border-white/10 bg-black/20 focus:border-primary"
+                : "h-14 rounded-full border-2 border-transparent bg-foreground/[0.06] focus:border-primary"
             }`}
           />
         )}
@@ -781,7 +781,7 @@ function PinModal({
               className={`w-full font-bold ${
                 cinema
                   ? "min-h-[56px] rounded-full bg-white text-[17px] text-black"
-                  : "min-h-12 rounded-xl bg-primary text-sm text-primary-foreground"
+                  : "min-h-14 rounded-full bg-primary text-base text-primary-foreground shadow-md shadow-primary/30"
               }`}
             >
               {t("Change PIN")}
@@ -793,7 +793,7 @@ function PinModal({
               className={`w-full font-bold text-destructive disabled:opacity-50 ${
                 cinema
                   ? "min-h-[56px] rounded-full bg-white/[0.09] text-[17px] text-[#ff6b78]"
-                  : "min-h-12 rounded-xl border border-destructive/40 text-sm"
+                  : "min-h-14 rounded-full bg-destructive/10 text-base text-destructive"
               }`}
             >
               {busy ? t("Removing…") : t("Remove PIN")}
@@ -807,7 +807,7 @@ function PinModal({
             className={`mt-5 w-full font-bold disabled:opacity-50 ${
               cinema
                 ? "min-h-[56px] rounded-full bg-white text-[17px] text-black"
-                : "min-h-12 rounded-xl bg-primary text-sm text-primary-foreground"
+                : "min-h-14 rounded-full bg-primary text-base text-primary-foreground shadow-md shadow-primary/30"
             }`}
           >
             {busy ? t("Please wait…") : step === "set" ? t("Save PIN") : t("Verify PIN")}

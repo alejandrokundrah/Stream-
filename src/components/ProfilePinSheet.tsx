@@ -145,7 +145,7 @@ export function ProfilePinSheet({
         className={`w-full max-w-sm p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl ${
           cinema
             ? "force-dark rounded-[32px] bg-[#121212] p-6 text-white"
-            : "rounded-3xl border border-border bg-surface"
+            : "rounded-[32px] bg-surface p-6 ring-1 ring-foreground/10"
         }`}
       >
         <div className="flex items-start justify-between gap-3">
@@ -153,7 +153,7 @@ export function ProfilePinSheet({
             <p className="eyebrow">{target ? t("Profile PIN") : t("Parental controls")}</p>
             <h2
               id="profile-pin-title"
-              className={`mt-1 font-display font-extrabold ${cinema ? "text-[24px]" : "text-xl"}`}
+              className={`mt-1 font-display font-extrabold ${cinema ? "text-[24px]" : "text-2xl"}`}
             >
               {heading}
             </h2>
@@ -165,14 +165,14 @@ export function ProfilePinSheet({
             className={`flex shrink-0 items-center justify-center rounded-full transition active:scale-90 ${
               cinema
                 ? "size-11 bg-white/[0.12] text-white"
-                : "size-10 bg-foreground/[0.06] text-foreground/70"
+                : "size-11 bg-foreground/[0.08] text-foreground/80"
             }`}
           >
             <X className="size-4" />
           </button>
         </div>
         <p
-          className={`mt-2 leading-relaxed text-muted-foreground ${cinema ? "text-[14px]" : "text-xs"}`}
+          className={`mt-2 leading-relaxed text-muted-foreground ${cinema ? "text-[14px]" : "text-sm"}`}
         >
           {body}
         </p>
@@ -193,7 +193,7 @@ export function ProfilePinSheet({
           className={`mt-5 h-14 w-full text-center text-2xl tracking-[0.5em] text-foreground outline-none ${
             cinema
               ? "h-[58px] rounded-full border border-transparent bg-white/[0.09] focus:border-white/60"
-              : "rounded-2xl border border-border bg-foreground/[0.05] focus:border-primary"
+              : "h-16 rounded-full border-2 border-transparent bg-foreground/[0.06] focus:border-primary"
           }`}
         />
         {mode === "create" && (
@@ -212,7 +212,7 @@ export function ProfilePinSheet({
             className={`mt-3 w-full text-center text-sm tracking-[0.35em] text-foreground outline-none ${
               cinema
                 ? "h-[54px] rounded-full border border-transparent bg-white/[0.09] focus:border-white/60"
-                : "h-12 rounded-2xl border border-border bg-foreground/[0.05] focus:border-primary"
+                : "h-14 rounded-full border-2 border-transparent bg-foreground/[0.06] focus:border-primary"
             }`}
           />
         )}
@@ -228,7 +228,7 @@ export function ProfilePinSheet({
           className={`mt-5 w-full rounded-full font-bold transition active:scale-[0.98] disabled:opacity-50 ${
             cinema
               ? "min-h-[56px] bg-white text-[18px] text-black"
-              : "min-h-12 bg-primary text-sm text-primary-foreground"
+              : "min-h-14 bg-primary text-base text-primary-foreground shadow-md shadow-primary/30"
           }`}
         >
           {busy ? t("Checking…") : mode === "create" ? t("Save PIN") : t("Continue")}
