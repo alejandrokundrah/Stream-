@@ -1094,6 +1094,8 @@ const fr: Record<string, string> = {
   "A new version of STREAM+ is ready. Download it and open the file to update; your profiles and downloads stay.": "Une nouvelle version de STREAM+ est disponible. Téléchargez-la et ouvrez le fichier pour mettre à jour ; vos profils et téléchargements sont conservés.",
   "Update now": "Mettre à jour",
   "Later": "Plus tard",
+  "Colourful, follows your light or dark theme": "Coloré, suit votre thème clair ou sombre",
+  "Always black, outlined buttons, round posters": "Toujours noir, boutons contourés, affiches rondes",
 };
 
 export default fr;

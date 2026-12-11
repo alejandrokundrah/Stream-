@@ -1083,6 +1083,8 @@ const pt: Record<string, string> = {
   "A new version of STREAM+ is ready. Download it and open the file to update; your profiles and downloads stay.": "Uma nova versão do STREAM+ está pronta. Baixe e abra o arquivo para atualizar; seus perfis e downloads são mantidos.",
   "Update now": "Atualizar agora",
   "Later": "Mais tarde",
+  "Colourful, follows your light or dark theme": "Colorido, segue seu tema claro ou escuro",
+  "Always black, outlined buttons, round posters": "Sempre preto, botões com contorno, pôsteres redondos",
 };
 
 export default pt;
