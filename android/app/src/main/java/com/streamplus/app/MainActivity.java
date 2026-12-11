@@ -4,11 +4,29 @@ import android.os.Bundle;
 import android.webkit.CookieManager;
 import android.webkit.WebSettings;
 
+import android.view.View;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+
+    private String insetsJs;
+
+    private void injectInsets() {
+        if (insetsJs == null || getBridge() == null || getBridge().getWebView() == null) return;
+        getBridge().getWebView().evaluateJavascript(insetsJs, null);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        injectInsets();
+    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -22,6 +40,29 @@ public class MainActivity extends BridgeActivity {
         // Draw behind the status and navigation bars so the webview owns the
         // whole display. The player hides those bars for true fullscreen.
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
+        // Tell the page how tall the status bar, navigation bar and cutout are, so the header
+        // and bottom bar sit inside them on every phone (Galaxy S23 Ultra included) instead of
+        // relying on the WebView to report env(safe-area-inset-*).
+        final View root = getWindow().getDecorView();
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            float density = getResources().getDisplayMetrics().density;
+            String js = "(function(){var s=document.documentElement.style;"
+                    + "s.setProperty('--safe-area-inset-top','" + Math.round(bars.top / density) + "px');"
+                    + "s.setProperty('--safe-area-inset-bottom','" + Math.round(bars.bottom / density) + "px');"
+                    + "s.setProperty('--safe-area-inset-left','" + Math.round(bars.left / density) + "px');"
+                    + "s.setProperty('--safe-area-inset-right','" + Math.round(bars.right / density) + "px');})();";
+            insetsJs = js;
+            injectInsets();
+            // The page may still be loading when the first insets arrive; apply again shortly after.
+            for (int delay : new int[] {400, 1500, 4000}) {
+                view.postDelayed(this::injectInsets, delay);
+            }
+            return ViewCompat.onApplyWindowInsets(view, insets);
+        });
+        ViewCompat.requestApplyInsets(root);
 
         // Android WebView drops third-party cookies unless this is turned on. The
         // video embeds run in cross-site iframes that need their own session
