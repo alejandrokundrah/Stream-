@@ -150,7 +150,18 @@ export function CinemaAddonStreams({
     };
     if (!isNativePlayerAvailable()) {
       if (stream.notWebReady) {
-        setError(t("This source only plays in the Android app."));
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(stream.url);
+          copied = true;
+        } catch {
+          /* clipboard blocked: the link button next to the source still copies it */
+        }
+        setError(
+          copied
+            ? t("This source can't play in the browser. Link copied: open it in MX Player, VLC or any compatible player.")
+            : t("This source can't play in the browser. Use the link button to copy it, then open it in MX Player, VLC or any compatible player."),
+        );
         return;
       }
       setWebStream(withSubs);

@@ -219,7 +219,7 @@ export function WebAddonPlayer({
       {silent && !error && (
         <div className="absolute inset-x-4 top-[max(1rem,env(safe-area-inset-top))] ml-14 rounded-[24px] bg-[#121212]/95 p-4 text-[14px] text-white/80">
           {t(
-            "No sound: this file's audio format (Dolby or DTS) is not supported by the browser. Pick another source, or use the Android app.",
+            "No sound: this file's audio format (Dolby or DTS) is not supported by the browser. Pick another source, or copy the link into MX Player, VLC or any compatible player.",
           )}
           <button
             type="button"
