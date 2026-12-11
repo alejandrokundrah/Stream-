@@ -70,22 +70,23 @@ export function LanguagePrompt({
   };
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center">
+    <div className="force-dark fixed inset-0 z-[300] flex items-end justify-center bg-black/80 p-3 backdrop-blur-md sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="language-prompt-title"
-        className="w-full max-w-sm rounded-[32px] bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl ring-1 ring-foreground/10"
+        className="w-full max-w-sm rounded-[36px] bg-[#121212] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white shadow-2xl"
       >
-        <span className="flex size-14 items-center justify-center rounded-full bg-primary/15 text-primary">
+        <span className="flex size-14 items-center justify-center rounded-full ring-1 ring-white/25">
           <Globe className="size-7" strokeWidth={1.8} />
         </span>
-        <h2 id="language-prompt-title" className="mt-4 font-display text-2xl font-extrabold">
-          Choose your language
+        <h2 id="language-prompt-title" className="mt-5 text-[30px] leading-[1.1] tracking-tight">
+          <span className="font-extrabold">Choose</span>{" "}
+          <span className="font-light text-white/85">your</span>
+          <br />
+          <span className="font-extrabold">language</span>
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          You can change it later in Settings.
-        </p>
+        <p className="mt-2 text-[15px] text-white/55">You can change it later in Settings.</p>
         <div className="mt-5 space-y-2.5">
           {OPTIONS.map((option) => {
             const active = selected === option.value;
@@ -99,18 +100,16 @@ export function LanguagePrompt({
                 }}
                 aria-pressed={active}
                 className={`flex min-h-16 w-full items-center gap-3 rounded-full px-6 text-left transition active:scale-[0.98] ${
-                  active
-                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
-                    : "bg-foreground/[0.06]"
+                  active ? "bg-white text-black" : "ring-1 ring-white/25"
                 }`}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-base font-bold">{option.label}</span>
-                  <span className={`block text-xs ${active ? "opacity-80" : "text-muted-foreground"}`}>
+                  <span className="block text-[17px] font-bold">{option.label}</span>
+                  <span className={`block text-[12px] ${active ? "text-black/55" : "text-white/50"}`}>
                     {option.hint}
                   </span>
                 </span>
-                {active && <Check className="size-5 shrink-0" strokeWidth={2.4} />}
+                {active && <Check className="size-5 shrink-0" strokeWidth={2.6} />}
               </button>
             );
           })}
@@ -118,9 +117,13 @@ export function LanguagePrompt({
         <button
           type="button"
           onClick={() => void finish(selected)}
-          className="mt-5 min-h-14 w-full rounded-full bg-primary text-base font-bold text-primary-foreground shadow-md shadow-primary/30 transition active:scale-[0.98]"
+          className="mt-5 min-h-14 w-full rounded-full bg-white text-[17px] font-bold text-black transition active:scale-[0.98]"
         >
-          {selected === "French" ? "Continuer" : selected === "Spanish" ? "Continuar" : selected === "Portuguese" ? "Continuar" : "Continue"}
+          {selected === "French"
+            ? "Continuer"
+            : selected === "Spanish" || selected === "Portuguese"
+              ? "Continuar"
+              : "Continue"}
         </button>
       </div>
     </div>
