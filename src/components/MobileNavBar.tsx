@@ -56,6 +56,8 @@ export function MobileNavBar() {
   if (isProfileFlowPath(pathname)) return null;
   // The Videos page has its own bottom bar.
   if (pathname.startsWith("/videos")) return null;
+  // The download page is a plain landing page.
+  if (pathname === "/download") return null;
   if (cinema) return <CinemaNavBar />;
 
   return (

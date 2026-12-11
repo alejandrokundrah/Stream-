@@ -44,7 +44,7 @@ export function LanguagePrompt({
   const [selected, setSelected] = useState<string>("English");
 
   useEffect(() => {
-    if (!profileId || !ready || isProfileFlowPath(pathname)) return;
+    if (!profileId || !ready || isProfileFlowPath(pathname) || pathname === "/download") return;
     if (alreadyAskedFor(profileId)) return;
     setSelected(current ?? "English");
     setOpen(true);

@@ -8,7 +8,7 @@ import {
 } from "../lib/profiles-supabase";
 
 /** Screens that must stay reachable without picking a profile first. */
-const OPEN_PATHS = ["/reset-password", "/delete-account"];
+const OPEN_PATHS = ["/reset-password", "/delete-account", "/download"];
 
 /**
  * Every time the app is opened (not when it is only switched back to), asks "Who's watching?"

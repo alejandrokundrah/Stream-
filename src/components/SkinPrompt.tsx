@@ -52,7 +52,7 @@ export function SkinPrompt({ profileId }: { profileId: string | undefined }) {
 
   useEffect(() => {
     const check = () => {
-      if (!profileId || desktop || skinAsked() || isProfileFlowPath(pathname)) return;
+      if (!profileId || desktop || skinAsked() || isProfileFlowPath(pathname) || pathname === "/download") return;
       if (!languageAsked(profileId)) return;
       setOpen(true);
     };
