@@ -27,6 +27,8 @@ type SyncedAddon = Pick<Addon, "id" | "name" | "base"> &
 
 const OWNER_KEY = "streamplus:addons-owner";
 let running: Promise<void> | null = null;
+/** True while the account list is being written into the device, which must not start a sync. */
+let applying = false;
 let last = 0;
 const MIN_GAP_MS = 20_000;
 
@@ -34,7 +36,8 @@ const slim = (a: Addon): SyncedAddon => ({
   id: a.id,
   name: a.name,
   base: a.base,
-  ...(a.enabled === false ? { enabled: false } : {}),
+  // Always written, so "on" on one device really turns it on on the others.
+  enabled: a.enabled !== false,
   ...(a.primary ? { primary: true } : {}),
   ...(a.updatedAt ? { updatedAt: a.updatedAt } : {}),
 });
@@ -50,12 +53,19 @@ export function mergeAddons(
     removed[base] = Math.max(removed[base] ?? 0, at);
   }
   const byBase = new Map<string, Addon>();
-  const consider = (candidate: Addon) => {
+  const horizon = Date.now();
+  const on = (a: Addon) => a.enabled !== false;
+  // `fromLocal`: this device's copy. A copy stamped far in the future (a wrong device clock)
+  // counts as oldest, and on a tie this device's own choice stands.
+  const consider = (raw: Addon, fromLocal: boolean) => {
+    const stamp = raw.updatedAt ?? 0;
+    const at = stamp > horizon + 60_000 ? 0 : Math.min(stamp, horizon);
+    const candidate = { ...raw, updatedAt: at, enabled: on(raw) };
     const current = byBase.get(candidate.base);
     if (!current) {
       byBase.set(candidate.base, candidate);
-    } else if ((candidate.updatedAt ?? 0) > (current.updatedAt ?? 0)) {
-      // Keep the richer local manifest data, but take the newer on/off choice.
+    } else if (at > (current.updatedAt ?? 0) || (fromLocal && at === (current.updatedAt ?? 0))) {
+      // Newer wins the on/off choice; manifest data is kept from whichever side has it.
       byBase.set(candidate.base, { ...current, ...candidate });
     } else {
       // Not newer, but it may carry manifest data (catalogs) the account's slim copy lacks.
@@ -66,7 +76,8 @@ export function mergeAddons(
   // Order follows whichever side was changed most recently.
   const remoteNewer = (remote?.updated_at_ms ?? 0) > localChangedAt;
   const ordered = remoteNewer ? [...remoteList, ...local] : [...local, ...remoteList];
-  for (const addon of ordered) consider(addon);
+  for (const addon of remoteNewer ? remoteList : local) consider(addon, !remoteNewer);
+  for (const addon of remoteNewer ? local : remoteList) consider(addon, remoteNewer);
   const order = [...new Set(ordered.map((a) => a.base))];
   const merged = order
     .map((base) => byBase.get(base))
@@ -104,7 +115,12 @@ export function syncAddons(force = false): Promise<void> {
 
       const { merged, removed } = mergeAddons(local, localRemoved, remote, changedAt);
       writeRemovedAddons(removed);
-      applySyncedAddons(merged);
+      applying = true;
+      try {
+        applySyncedAddons(merged);
+      } finally {
+        applying = false;
+      }
       localStorage.setItem(OWNER_KEY, userId);
       // Add-ons that arrived from the account carry no catalogs yet: read their manifests.
       void refreshAddons();
@@ -134,6 +150,7 @@ export function syncAddons(force = false): Promise<void> {
 export function watchAddonSync(): () => void {
   let timer: number | undefined;
   const later = () => {
+    if (applying) return;
     window.clearTimeout(timer);
     timer = window.setTimeout(() => void syncAddons(true), 1500);
   };

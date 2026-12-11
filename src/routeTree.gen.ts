@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as ClipsRouteImport } from './routes/clips'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as DevicesRouteImport } from './routes/devices'
+import { Route as DownloadRouteImport } from './routes/download'
 import { Route as DownloadsRouteImport } from './routes/downloads'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as KidsRouteImport } from './routes/kids'
@@ -22,7 +23,6 @@ import { Route as MatureRouteImport } from './routes/mature'
 import { Route as MoviesRouteImport } from './routes/movies'
 import { Route as MusicRouteImport } from './routes/music'
 import { Route as PlatformsRouteImport } from './routes/platforms'
-import { Route as DownloadRouteImport } from './routes/download'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
@@ -35,8 +35,8 @@ import { Route as VideosRouteImport } from './routes/videos'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as ApiAccountRouteImport } from './routes/api.account'
 import { Route as ApiAddonProxyRouteImport } from './routes/api.addon-proxy'
-import { Route as ApiFrembedDomainRouteImport } from './routes/api.frembed-domain'
 import { Route as ApiDownloadRouteImport } from './routes/api.download'
+import { Route as ApiFrembedDomainRouteImport } from './routes/api.frembed-domain'
 import { Route as ApiHistoryRouteImport } from './routes/api.history'
 import { Route as ApiLivescoresRouteImport } from './routes/api.livescores'
 import { Route as ApiMatureRouteImport } from './routes/api.mature'
@@ -78,6 +78,11 @@ const DevicesRoute = DevicesRouteImport.update({
   path: '/devices',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DownloadRoute = DownloadRouteImport.update({
+  id: '/download',
+  path: '/download',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DownloadsRoute = DownloadsRouteImport.update({
   id: '/downloads',
   path: '/downloads',
@@ -116,11 +121,6 @@ const MusicRoute = MusicRouteImport.update({
 const PlatformsRoute = PlatformsRouteImport.update({
   id: '/platforms',
   path: '/platforms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DownloadRoute = DownloadRouteImport.update({
-  id: '/download',
-  path: '/download',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -183,14 +183,14 @@ const ApiAddonProxyRoute = ApiAddonProxyRouteImport.update({
   path: '/api/addon-proxy',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiFrembedDomainRoute = ApiFrembedDomainRouteImport.update({
-  id: '/api/frembed-domain',
-  path: '/api/frembed-domain',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiDownloadRoute = ApiDownloadRouteImport.update({
   id: '/api/download',
   path: '/api/download',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFrembedDomainRoute = ApiFrembedDomainRouteImport.update({
+  id: '/api/frembed-domain',
+  path: '/api/frembed-domain',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHistoryRoute = ApiHistoryRouteImport.update({
@@ -275,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/clips': typeof ClipsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/devices': typeof DevicesRoute
+  '/download': typeof DownloadRoute
   '/downloads': typeof DownloadsRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
@@ -283,7 +284,6 @@ export interface FileRoutesByFullPath {
   '/movies': typeof MoviesRoute
   '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
-  '/download': typeof DownloadRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -296,8 +296,8 @@ export interface FileRoutesByFullPath {
   '/watchlist': typeof WatchlistRoute
   '/api/account': typeof ApiAccountRoute
   '/api/addon-proxy': typeof ApiAddonProxyRoute
-  '/api/frembed-domain': typeof ApiFrembedDomainRoute
   '/api/download': typeof ApiDownloadRoute
+  '/api/frembed-domain': typeof ApiFrembedDomainRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/livescores': typeof ApiLivescoresRoute
   '/api/mature': typeof ApiMatureRoute
@@ -320,6 +320,7 @@ export interface FileRoutesByTo {
   '/clips': typeof ClipsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/devices': typeof DevicesRoute
+  '/download': typeof DownloadRoute
   '/downloads': typeof DownloadsRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
@@ -328,7 +329,6 @@ export interface FileRoutesByTo {
   '/movies': typeof MoviesRoute
   '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
-  '/download': typeof DownloadRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -341,8 +341,8 @@ export interface FileRoutesByTo {
   '/watchlist': typeof WatchlistRoute
   '/api/account': typeof ApiAccountRoute
   '/api/addon-proxy': typeof ApiAddonProxyRoute
-  '/api/frembed-domain': typeof ApiFrembedDomainRoute
   '/api/download': typeof ApiDownloadRoute
+  '/api/frembed-domain': typeof ApiFrembedDomainRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/livescores': typeof ApiLivescoresRoute
   '/api/mature': typeof ApiMatureRoute
@@ -366,6 +366,7 @@ export interface FileRoutesById {
   '/clips': typeof ClipsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/devices': typeof DevicesRoute
+  '/download': typeof DownloadRoute
   '/downloads': typeof DownloadsRoute
   '/explore': typeof ExploreRoute
   '/kids': typeof KidsRoute
@@ -374,7 +375,6 @@ export interface FileRoutesById {
   '/movies': typeof MoviesRoute
   '/music': typeof MusicRoute
   '/platforms': typeof PlatformsRoute
-  '/download': typeof DownloadRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -387,8 +387,8 @@ export interface FileRoutesById {
   '/watchlist': typeof WatchlistRoute
   '/api/account': typeof ApiAccountRoute
   '/api/addon-proxy': typeof ApiAddonProxyRoute
-  '/api/frembed-domain': typeof ApiFrembedDomainRoute
   '/api/download': typeof ApiDownloadRoute
+  '/api/frembed-domain': typeof ApiFrembedDomainRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/livescores': typeof ApiLivescoresRoute
   '/api/mature': typeof ApiMatureRoute
@@ -413,6 +413,7 @@ export interface FileRouteTypes {
     | '/clips'
     | '/delete-account'
     | '/devices'
+    | '/download'
     | '/downloads'
     | '/explore'
     | '/kids'
@@ -421,7 +422,6 @@ export interface FileRouteTypes {
     | '/movies'
     | '/music'
     | '/platforms'
-    | '/download'
     | '/profile'
     | '/reset-password'
     | '/search'
@@ -434,8 +434,8 @@ export interface FileRouteTypes {
     | '/watchlist'
     | '/api/account'
     | '/api/addon-proxy'
-    | '/api/frembed-domain'
     | '/api/download'
+    | '/api/frembed-domain'
     | '/api/history'
     | '/api/livescores'
     | '/api/mature'
@@ -458,6 +458,7 @@ export interface FileRouteTypes {
     | '/clips'
     | '/delete-account'
     | '/devices'
+    | '/download'
     | '/downloads'
     | '/explore'
     | '/kids'
@@ -466,7 +467,6 @@ export interface FileRouteTypes {
     | '/movies'
     | '/music'
     | '/platforms'
-    | '/download'
     | '/profile'
     | '/reset-password'
     | '/search'
@@ -479,8 +479,8 @@ export interface FileRouteTypes {
     | '/watchlist'
     | '/api/account'
     | '/api/addon-proxy'
-    | '/api/frembed-domain'
     | '/api/download'
+    | '/api/frembed-domain'
     | '/api/history'
     | '/api/livescores'
     | '/api/mature'
@@ -503,6 +503,7 @@ export interface FileRouteTypes {
     | '/clips'
     | '/delete-account'
     | '/devices'
+    | '/download'
     | '/downloads'
     | '/explore'
     | '/kids'
@@ -511,7 +512,6 @@ export interface FileRouteTypes {
     | '/movies'
     | '/music'
     | '/platforms'
-    | '/download'
     | '/profile'
     | '/reset-password'
     | '/search'
@@ -524,8 +524,8 @@ export interface FileRouteTypes {
     | '/watchlist'
     | '/api/account'
     | '/api/addon-proxy'
-    | '/api/frembed-domain'
     | '/api/download'
+    | '/api/frembed-domain'
     | '/api/history'
     | '/api/livescores'
     | '/api/mature'
@@ -549,6 +549,7 @@ export interface RootRouteChildren {
   ClipsRoute: typeof ClipsRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   DevicesRoute: typeof DevicesRoute
+  DownloadRoute: typeof DownloadRoute
   DownloadsRoute: typeof DownloadsRoute
   ExploreRoute: typeof ExploreRoute
   KidsRoute: typeof KidsRoute
@@ -557,7 +558,6 @@ export interface RootRouteChildren {
   MoviesRoute: typeof MoviesRoute
   MusicRoute: typeof MusicRoute
   PlatformsRoute: typeof PlatformsRoute
-  DownloadRoute: typeof DownloadRoute
   ProfileRoute: typeof ProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
@@ -570,8 +570,8 @@ export interface RootRouteChildren {
   WatchlistRoute: typeof WatchlistRoute
   ApiAccountRoute: typeof ApiAccountRoute
   ApiAddonProxyRoute: typeof ApiAddonProxyRoute
-  ApiFrembedDomainRoute: typeof ApiFrembedDomainRoute
   ApiDownloadRoute: typeof ApiDownloadRoute
+  ApiFrembedDomainRoute: typeof ApiFrembedDomainRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiLivescoresRoute: typeof ApiLivescoresRoute
   ApiMatureRoute: typeof ApiMatureRoute
@@ -624,6 +624,13 @@ declare module '@tanstack/react-router' {
       path: '/devices'
       fullPath: '/devices'
       preLoaderRoute: typeof DevicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/download': {
+      id: '/download'
+      path: '/download'
+      fullPath: '/download'
+      preLoaderRoute: typeof DownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/downloads': {
@@ -680,13 +687,6 @@ declare module '@tanstack/react-router' {
       path: '/platforms'
       fullPath: '/platforms'
       preLoaderRoute: typeof PlatformsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/download': {
-      id: '/download'
-      path: '/download'
-      fullPath: '/download'
-      preLoaderRoute: typeof DownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -773,18 +773,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAddonProxyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/frembed-domain': {
-      id: '/api/frembed-domain'
-      path: '/api/frembed-domain'
-      fullPath: '/api/frembed-domain'
-      preLoaderRoute: typeof ApiFrembedDomainRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/download': {
       id: '/api/download'
       path: '/api/download'
       fullPath: '/api/download'
       preLoaderRoute: typeof ApiDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/frembed-domain': {
+      id: '/api/frembed-domain'
+      path: '/api/frembed-domain'
+      fullPath: '/api/frembed-domain'
+      preLoaderRoute: typeof ApiFrembedDomainRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/history': {
@@ -901,6 +901,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClipsRoute: ClipsRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   DevicesRoute: DevicesRoute,
+  DownloadRoute: DownloadRoute,
   DownloadsRoute: DownloadsRoute,
   ExploreRoute: ExploreRoute,
   KidsRoute: KidsRoute,
@@ -909,7 +910,6 @@ const rootRouteChildren: RootRouteChildren = {
   MoviesRoute: MoviesRoute,
   MusicRoute: MusicRoute,
   PlatformsRoute: PlatformsRoute,
-  DownloadRoute: DownloadRoute,
   ProfileRoute: ProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
@@ -922,8 +922,8 @@ const rootRouteChildren: RootRouteChildren = {
   WatchlistRoute: WatchlistRoute,
   ApiAccountRoute: ApiAccountRoute,
   ApiAddonProxyRoute: ApiAddonProxyRoute,
-  ApiFrembedDomainRoute: ApiFrembedDomainRoute,
   ApiDownloadRoute: ApiDownloadRoute,
+  ApiFrembedDomainRoute: ApiFrembedDomainRoute,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiLivescoresRoute: ApiLivescoresRoute,
   ApiMatureRoute: ApiMatureRoute,
