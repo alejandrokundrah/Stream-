@@ -108,10 +108,32 @@ function removeSessionStorage(key: string): void {
   }
 }
 
-export async function hasAdultPin(): Promise<boolean> {
+let pinCheckedAt = 0;
+/** Forget the cached answer (the PIN changed or another account signed in). */
+export function invalidateAdultPinCache() {
+  pinCheckedAt = 0;
+}
+let pinCheck: Promise<boolean> | null = null;
+const PIN_RECHECK_MS = 5 * 60 * 1000;
+
+/** Whether a parental PIN is set. Re-read from the server at most every few minutes. */
+export function hasAdultPin(force = false): Promise<boolean> {
+  if (pinCheck) return pinCheck;
+  if (!force && pinCheckedAt && Date.now() - pinCheckedAt < PIN_RECHECK_MS)
+    return Promise.resolve(cachedAdultPinPresent);
+  pinCheck = readAdultPin().finally(() => {
+    pinCheck = null;
+    pinCheckedAt = Date.now();
+  });
+  return pinCheck;
+}
+
+async function readAdultPin(): Promise<boolean> {
+  // The stored session already knows the user; no round trip to the auth server.
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user;
   if (!user) {
     const changed = cachedAdultPinPresent;
     cachedAdultPinPresent = false;
@@ -144,6 +166,7 @@ export async function setAdultPin(
   const existingPin = await getAdultPin(user.id);
   const hash = await sha256(pin);
   await setAdultPinDb(user.id, hash);
+  invalidateAdultPinCache();
   clearAdultPinAttempts();
   cachedAdultPinPresent = true;
   void sendSecurityAlert(existingPin ? "parental_pin_changed" : "parental_pin_created");
@@ -179,6 +202,7 @@ export async function removeAdultPin(): Promise<boolean> {
   if (!user) return false;
   const existingPin = await getAdultPin(user.id);
   await removeAdultPinDb(user.id);
+  invalidateAdultPinCache();
   clearAdultPinAttempts();
   cachedAdultPinPresent = false;
   if (existingPin) void sendSecurityAlert("parental_pin_removed");
@@ -284,7 +308,12 @@ export function useAdultPinGate() {
     window.addEventListener("streamplus:library-changed", onChange);
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(refresh);
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        invalidateAdultPinCache();
+      }
+      refresh();
+    });
     const iv = window.setInterval(onChange, 30_000);
     return () => {
       active = false;

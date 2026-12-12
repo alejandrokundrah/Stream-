@@ -202,6 +202,7 @@ export function refreshProfiles(userId?: string | null): Promise<void> {
         }
       }
 
+      lastProfilesUser = resolvedUserId;
       const profiles = await getProfiles(resolvedUserId);
       writeProfilesCache(resolvedUserId, profiles);
       const activeId = getLocalActiveProfileId() ?? profiles[0]?.id ?? "";
@@ -214,6 +215,7 @@ export function refreshProfiles(userId?: string | null): Promise<void> {
   return refreshQueue;
 }
 
+let lastProfilesUser: string | null = null;
 let started = false;
 function startProfileSync() {
   if (started || typeof window === "undefined") return;
@@ -225,7 +227,11 @@ function startProfileSync() {
   void refreshProfiles().catch((error: unknown) => {
     console.error("Failed to load profiles:", error);
   });
-  supabase.auth.onAuthStateChange((_event, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
+    // Supabase also fires these when a tab regains focus or the token renews. The list (with the
+    // photos stored in each profile) is large, so it is only re-read when the account changed.
+    const same = session?.user.id !== undefined && session.user.id === lastProfilesUser;
+    if (same && snapshot.loaded && event !== "USER_UPDATED" && event !== "SIGNED_OUT") return;
     void refreshProfiles(session?.user.id ?? null).catch((error: unknown) => {
       console.error("Failed to refresh profiles after authentication changed:", error);
     });
