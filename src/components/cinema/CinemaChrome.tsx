@@ -232,11 +232,11 @@ export function CinemaAppBar({
             if (window.history.length > 1) window.history.back();
             else void navigate({ to: "/" });
           }}
-          className="flex size-[52px] items-center justify-center rounded-full bg-white/[0.09] transition active:scale-90"
+          className="flex size-[52px] items-center justify-center rounded-full ring-1 ring-white/25 transition active:scale-90"
         >
-          <ChevronLeft className="size-7" strokeWidth={2.2} />
+          <ChevronLeft className="size-6" strokeWidth={2} />
         </button>
-        <h1 className="truncate text-center text-[26px] font-bold tracking-tight">{title}</h1>
+        <h1 className="truncate text-center text-[19px] font-medium tracking-tight">{title}</h1>
         <span aria-hidden="true" />
       </div>
     </header>

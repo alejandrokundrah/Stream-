@@ -1085,6 +1085,8 @@ const pt: Record<string, string> = {
   "Later": "Mais tarde",
   "Colourful, follows your light or dark theme": "Colorido, segue seu tema claro ou escuro",
   "Always black, outlined buttons, round posters": "Sempre preto, botões com contorno, pôsteres redondos",
+  "Search settings": "Buscar configurações",
+  "No settings match your search.": "Nenhuma configuração corresponde à sua busca.",
 };
 
 export default pt;

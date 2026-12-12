@@ -1044,6 +1044,12 @@ html[data-tv] {
 .cinema-settings .card-soft {
   border-radius: 1.75rem;
 }
+/* Hub rows are full pills, like the Collection and Discover controls. */
+.cinema-settings .settings-row {
+  border-radius: 9999px;
+  background: #161616;
+  box-shadow: none;
+}
 
 /* Cinema skin is always dark: keep the page behind the status bar and over-scroll black too. */
 html[data-skin="cinema"],

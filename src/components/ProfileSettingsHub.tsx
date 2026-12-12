@@ -31,6 +31,7 @@ import {
   useSkin,
 } from "../lib/skin";
 import { CinemaAppBar } from "./cinema/CinemaChrome";
+import { BlobDefs } from "./cinema/CinemaCollection";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { supabase } from "../lib/supabase";
 import {
@@ -69,6 +70,7 @@ import {
   UserCog,
   UserRound,
   X,
+  Search,
 } from "lucide-react";
 import { WatchlistIcon } from "./WatchlistIcon";
 import { BlockedTitlesPicker } from "./BlockedTitlesPicker";
@@ -219,7 +221,7 @@ function SettingsRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`card-soft group flex ${cinema ? "min-h-[76px] gap-4 px-4" : "min-h-[72px] gap-4 rounded-[26px] px-4"} w-full items-center py-3 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60 desk:min-h-[4.5rem] desk:rounded-2xl desk:hover:bg-foreground/[0.07]`}
+      className={`card-soft ${cinema ? "settings-row" : ""} group flex ${cinema ? "min-h-[76px] gap-4 px-4" : "min-h-[72px] gap-4 rounded-[26px] px-4"} w-full items-center py-3 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60 desk:min-h-[4.5rem] desk:rounded-2xl desk:hover:bg-foreground/[0.07]`}
     >
       {cinema ? (
         <span
@@ -842,6 +844,7 @@ export function ProfileSettingsHub() {
   const settings = profileSettings.settings;
   const [section, setSection] = useState<Section>("hub");
   const [toast, setToast] = useState("");
+  const [query, setQuery] = useState("");
   const [pinMode, setPinMode] = useState<"set" | "manage" | "verify" | null>(null);
   const [pendingSection, setPendingSection] = useState<Section | null>(null);
   const [pendingExitKidsMode, setPendingExitKidsMode] = useState(false);
@@ -1093,17 +1096,33 @@ export function ProfileSettingsHub() {
         <div className="grid gap-6 desk:grid-cols-[19rem_minmax(0,1fr)] desk:gap-8">
           <aside className="desk:sticky desk:top-24 desk:self-start">
             {cinema ? (
-              // Cinema: centred avatar with a soft blue glow, like the Profile screen.
-              <div
-                className={`flex-col items-center py-2 ${section === "hub" ? "flex" : "hidden"}`}
-              >
-                <div className="rounded-full p-1.5 shadow-[0_0_44px_rgba(56,140,255,0.4)] ring-1 ring-sky-300/40">
-                  <ProfileAvatar profile={profile} className="size-24 rounded-full text-3xl" />
-                </div>
-                <p className="mt-3 max-w-full truncate text-[28px] font-bold tracking-tight">
+              // Cinema: search pill, then a scalloped avatar with the name, like Collection.
+              <div className={`flex-col items-center py-1 ${section === "hub" ? "flex" : "hidden"}`}>
+                <BlobDefs />
+                <label className="flex h-14 w-full items-center gap-3 rounded-full px-5 ring-1 ring-white/25 focus-within:ring-white/60 desk:hidden">
+                  <Search className="size-5 shrink-0 text-white/70" strokeWidth={1.9} />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t("Search settings")}
+                    aria-label={t("Search settings")}
+                    className="min-w-0 flex-1 bg-transparent text-[17px] text-white outline-none placeholder:text-white/45"
+                  />
+                </label>
+                <span
+                  style={{ clipPath: "url(#cinema-blob)" }}
+                  className="mt-7 block aspect-square w-[44vw] max-w-[180px] overflow-hidden bg-white/[0.09]"
+                >
+                  <ProfileAvatar
+                    profile={profile}
+                    className="size-full scale-110 rounded-none text-5xl"
+                  />
+                </span>
+                <p className="mt-3 max-w-full truncate text-[30px] font-extrabold tracking-tight">
                   {settings?.display_name || profile.name}
                 </p>
-                <p className="text-[17px] font-medium text-white/50">
+                <p className="text-[17px] font-light text-white/60">
                   {profile.isKids ? t("Kids session") : t("Standard session")}
                 </p>
               </div>
@@ -1154,6 +1173,7 @@ export function ProfileSettingsHub() {
             </h1>
             {section === "hub" ? (
               <HubContent
+                query={query}
                 interface_language={settings.interface_language}
                 isAuthenticated={isAuthenticated}
                 isKids={profile?.isKids === true}
@@ -1201,6 +1221,7 @@ export function ProfileSettingsHub() {
 }
 
 function HubContent({
+  query,
   interface_language,
   isAuthenticated,
   isKids,
@@ -1210,6 +1231,7 @@ function HubContent({
   onOpenAccount,
   onSignOut,
 }: {
+  query: string;
   interface_language: string;
   isAuthenticated: boolean;
   /** Kids profiles don't get the YouTube-powered Videos page. */
@@ -1223,8 +1245,18 @@ function HubContent({
   const { t } = useTranslation();
   const cinema = useCinemaSkin();
   const headingClass = cinema
-    ? "mb-3 px-1 text-[26px] font-semibold leading-tight tracking-tight text-white/60"
+    ? "mb-3 px-1 text-[26px] leading-tight tracking-tight"
     : "mb-3 px-1 font-display text-xl font-bold desk:text-2xl";
+  const heading = (text: string) => {
+    if (!cinema) return text;
+    const [first, ...rest] = text.split(" ");
+    return (
+      <>
+        <span className="font-extrabold">{first}</span>
+        {rest.length > 0 && <span className="font-light text-white/85"> {rest.join(" ")}</span>}
+      </>
+    );
+  };
   const renderRows = (rows: SettingsRowData[]) =>
     rows.map((row) => (
       <SettingsRow
@@ -1240,10 +1272,30 @@ function HubContent({
       />
     ));
 
+  const needle = query.trim().toLowerCase();
+  if (needle) {
+    const everything = [
+      ...generalRows.filter((row) => !(isAuthenticated && row.href === "/signin")),
+      ...appRows.filter((row) => !(isKids && row.href === "/videos")),
+      ...preferenceRows,
+    ].filter((row) => t(row.label).toLowerCase().includes(needle));
+    return (
+      <div className="space-y-3">
+        {everything.length > 0 ? (
+          renderRows(everything)
+        ) : (
+          <p className="px-2 py-10 text-center text-[16px] text-muted-foreground">
+            {t("No settings match your search.")}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       <section>
-        <h2 className={headingClass}>{t("General")}</h2>
+        <h2 className={headingClass}>{heading(t("General"))}</h2>
         <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(
             isAuthenticated ? generalRows.filter((row) => row.href !== "/signin") : generalRows,
@@ -1251,13 +1303,13 @@ function HubContent({
         </div>
       </section>
       <section>
-        <h2 className={headingClass}>{t("App Settings")}</h2>
+        <h2 className={headingClass}>{heading(t("App Settings"))}</h2>
         <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(isKids ? appRows.filter((row) => row.href !== "/videos") : appRows)}
         </div>
       </section>
       <section>
-        <h2 className={headingClass}>{t("Preferences")}</h2>
+        <h2 className={headingClass}>{heading(t("Preferences"))}</h2>
         <div className="space-y-3 desk:grid desk:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))] desk:gap-4 desk:space-y-0">
           {renderRows(preferenceRows)}
           <SettingsRow label={t("Switch Profile")} icon={RefreshCw} onClick={onSwitchProfile} />

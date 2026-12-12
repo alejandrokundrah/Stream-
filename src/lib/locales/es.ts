@@ -1087,6 +1087,8 @@ const es: Record<string, string> = {
   "Later": "Más tarde",
   "Colourful, follows your light or dark theme": "Colorido, sigue tu tema claro u oscuro",
   "Always black, outlined buttons, round posters": "Siempre negro, botones con contorno, pósters redondos",
+  "Search settings": "Buscar ajustes",
+  "No settings match your search.": "Ningún ajuste coincide con tu búsqueda.",
 };
 
 export default es;

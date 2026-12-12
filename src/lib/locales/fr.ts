@@ -1096,6 +1096,8 @@ const fr: Record<string, string> = {
   "Later": "Plus tard",
   "Colourful, follows your light or dark theme": "Coloré, suit votre thème clair ou sombre",
   "Always black, outlined buttons, round posters": "Toujours noir, boutons contourés, affiches rondes",
+  "Search settings": "Rechercher dans les réglages",
+  "No settings match your search.": "Aucun réglage ne correspond à votre recherche.",
 };
 
 export default fr;
