@@ -19,7 +19,7 @@ import {
 import { isNativePlayerAvailable, openInExternalPlayer, playNative } from "../../lib/native-player";
 import { isDownloadsAvailable, startDownload } from "../../lib/downloads";
 import { webDownload } from "../../lib/web-download";
-import { openInVlc } from "../../lib/open-in-vlc";
+import { openInVlc, openInVlcChecked } from "../../lib/open-in-vlc";
 import { fetchSkipSegments, usePlayerPrefs, type SkipSegment } from "../../lib/skip-segments";
 import { loadLastSource, saveLastSource } from "../../lib/last-source";
 import { WebAddonPlayer } from "./WebAddonPlayer";
@@ -155,10 +155,9 @@ export function CinemaAddonStreams({
       // Website: sources are never played in the browser. Open VLC; if the page keeps focus,
       // nothing took over, so offer to install it.
       void navigator.clipboard?.writeText(stream.url).catch(() => undefined);
-      openInVlc(stream.url);
-      window.setTimeout(() => {
-        if (document.visibilityState === "visible" && document.hasFocus()) setVlcMissing(stream);
-      }, 2200);
+      void openInVlcChecked(stream.url).then((opened) => {
+        if (!opened) setVlcMissing(stream);
+      });
       return;
     }
     if (!isNativePlayerAvailable()) {
