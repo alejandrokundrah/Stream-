@@ -39,22 +39,29 @@ export function openInVlc(url: string): void {
 }
 
 /**
- * Opens VLC and says whether it took over: false when the page stayed in front (VLC is not
- * installed), so the caller can offer the download.
+ * Opens VLC and says whether anything took over, so the caller can offer the download when not.
+ * Each browser shows it differently: a phone switches apps (the page is hidden), Chrome, Edge,
+ * Firefox and desktop Safari ask "Open VLC?" in a prompt (the window loses focus), and with no
+ * VLC installed nothing at all happens and the page keeps focus.
  */
 export function openInVlcChecked(url: string): Promise<boolean> {
   return new Promise((resolve) => {
     let left = false;
-    const onHide = () => {
+    const mark = () => {
+      left = true;
+    };
+    const onVisibility = () => {
       if (document.visibilityState === "hidden") left = true;
     };
-    document.addEventListener("visibilitychange", onHide);
-    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", mark);
+    window.addEventListener("blur", mark);
     openInVlc(url);
     window.setTimeout(() => {
-      document.removeEventListener("visibilitychange", onHide);
-      window.removeEventListener("pagehide", onHide);
-      resolve(left);
-    }, 1800);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", mark);
+      window.removeEventListener("blur", mark);
+      resolve(left || document.visibilityState === "hidden" || !document.hasFocus());
+    }, 2500);
   });
 }
