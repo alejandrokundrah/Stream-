@@ -301,9 +301,12 @@ export function useAdultPinGate() {
         });
     };
     refresh();
+    // Changes made in the app arrive as events and update the saved value, so reading it here
+    // costs no request. The server is asked once on start and when the sign-in changes; the old
+    // 30-second check asked it again every time, for every screen that used this.
     const onChange = () => {
+      setHasPin(hasAdultPinSync());
       setBypassed(isAdultBypassed());
-      refresh();
     };
     window.addEventListener("streamplus:library-changed", onChange);
     const {
@@ -314,7 +317,8 @@ export function useAdultPinGate() {
       }
       refresh();
     });
-    const iv = window.setInterval(onChange, 30_000);
+    // The temporary unlock expires with time, so that part is still re-read locally.
+    const iv = window.setInterval(() => setBypassed(isAdultBypassed()), 30_000);
     return () => {
       active = false;
       window.removeEventListener("streamplus:library-changed", onChange);

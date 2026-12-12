@@ -18,9 +18,9 @@ export type DeviceRow = {
 
 const DEVICE_ID_KEY = "streamplus:device-id";
 const REGISTERED_KEY = "streamplus:device-registered";
-export const HEARTBEAT_MS = 2 * 60 * 1000;
+export const HEARTBEAT_MS = 10 * 60 * 1000;
 /** A device that reported in this recently counts as "active now". */
-export const ACTIVE_WINDOW_MS = 5 * 60 * 1000;
+export const ACTIVE_WINDOW_MS = 15 * 60 * 1000;
 
 function store(key: string, value?: string | null): string | null {
   try {
