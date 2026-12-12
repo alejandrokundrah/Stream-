@@ -30,9 +30,6 @@
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  /* Everything except the lowercase "t": the font draws it like an "f" (Fenty reads "Fenfy",
-     Edit reads "Edif"), so that one letter comes from the next font in the stack, Outfit. */
-  unicode-range: U+0000-0073, U+0075-FFFF;
 }
 
 @theme inline {
