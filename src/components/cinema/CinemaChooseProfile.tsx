@@ -51,7 +51,7 @@ export function CinemaChooseProfile({
       }`}
     >
       <div className="mx-auto w-full max-w-xl desk:max-w-6xl">
-        <header className="grid grid-cols-[3.5rem_1fr_3.5rem] items-center px-5 pb-2 pt-1">
+        <header className="grid grid-cols-[3.5rem_1fr_3.5rem] items-center px-5 pb-0 pt-8">
           {canGoBack ? (
             <button
               type="button"
@@ -72,7 +72,7 @@ export function CinemaChooseProfile({
           <span aria-hidden="true" />
         </header>
 
-        <div className="px-6 pb-6 pt-7 text-center desk:pb-12 desk:pt-2">
+        <div className="px-6 pb-7 pt-5 text-center desk:pb-12 desk:pt-2">
           <h1
             role={error ? "alert" : undefined}
             className={`font-bold leading-[1.1] tracking-tight ${error ? "text-[20px] text-[#ff6b78]" : "text-[34px] desk:text-[48px]"}`}
