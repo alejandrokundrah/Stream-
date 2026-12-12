@@ -23,6 +23,15 @@
    by TvNavigation). Very large screens are scaled up separately, by root font size. */
 @custom-variant tv (&:where([data-tv], [data-tv] *));
 
+@font-face {
+  font-family: "Orange Vintage";
+  src: url("/fonts/OrangeVintage.otf") format("opentype");
+  /* One weight only: declaring the whole range stops the browser faking bold on top of it. */
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -38,8 +47,9 @@
   --color-ring: var(--primary);
   --color-success: var(--success);
   --color-destructive: var(--destructive);
-  --font-sans: "Outfit", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
+  /* Orange Vintage first; letters it does not have (é, ñ, ç, –, …) fall back to Outfit per glyph. */
+  --font-sans: "Orange Vintage", "Outfit", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Orange Vintage", "Outfit", "Plus Jakarta Sans", sans-serif;
 }
 
 /* Light is the default look (white canvas, violet accent). `.dark` restores the
